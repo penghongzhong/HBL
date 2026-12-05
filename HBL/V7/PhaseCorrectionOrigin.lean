@@ -45,7 +45,7 @@ theorem log_quadratic_error (r : ℝ) :
   have hl := Real.one_sub_inv_le_log_of_pos hp
   have hb : r^2-r^4 ≤ 1-(1+r^2)⁻¹ := by
     have h : (1+r^2 : ℝ) ≠ 0 := hp.ne'
-    apply (le_iff_sub_nonneg).2
+    apply sub_nonneg.mp
     rw [show 1-(1+r^2)⁻¹-(r^2-r^4) = r^6/(1+r^2) by
       field_simp [h]; ring]
     positivity
@@ -105,7 +105,7 @@ theorem inverse_root_bounds (r : ℝ) :
   exact hh.trans (by nlinarith [mul_nonneg (sq_nonneg r) (sub_nonneg.mpr h1)])
 
 theorem Bregular_origin_expansion (β r : ℝ) (hr : 0 < r) (hr1 : r ≤ 1) :
-    |Bregular β r+β*r^2/12| ≤ 5*|β|*r^4 := by
+    |Bregular β r+β*r^2/12| ≤ 5 * |β| * r^4 := by
   have hQ := Qregular_origin_error r hr hr1
   obtain ⟨hw0,hw1,hwerr⟩ := inverse_root_bounds r
   have he : Bregular β r+β*r^2/12 =
@@ -116,12 +116,12 @@ theorem Bregular_origin_expansion (β r : ℝ) (hr : 0 < r) (hr1 : r ≤ 1) :
     (-(((root r)⁻¹-1)*(r^2/12)))
   rw [← sub_eq_add_neg,abs_neg,abs_mul,abs_mul,abs_of_nonneg hw0,
     abs_of_nonneg (by positivity : 0 ≤ r^2/12)] at ha
-  have hA : (root r)⁻¹*|Qregular r+r^2/12| ≤ 4*r^4 := by
+  have hA : (root r)⁻¹ * |Qregular r+r^2/12| ≤ 4*r^4 := by
     calc
-      _ ≤ 1*|Qregular r+r^2/12| :=
+      _ ≤ 1 * |Qregular r+r^2/12| :=
         mul_le_mul_of_nonneg_right hw1 (abs_nonneg _)
       _ ≤ _ := by simpa only [one_mul] using hQ
-  have hB : |(root r)⁻¹-1|*(r^2/12) ≤ r^4/12 := by
+  have hB : |(root r)⁻¹-1| * (r^2/12) ≤ r^4/12 := by
     calc
       _ ≤ r^2*(r^2/12) := mul_le_mul_of_nonneg_right hwerr (by positivity)
       _ = _ := by ring
@@ -129,7 +129,7 @@ theorem Bregular_origin_expansion (β r : ℝ) (hr : 0 < r) (hr1 : r ≤ 1) :
       ((root r)⁻¹-1)*(r^2/12)| ≤ 5*r^4 :=
     ha.trans (by linarith [pow_nonneg hr.le 4])
   calc
-    _ ≤ |β|*(5*r^4) := mul_le_mul_of_nonneg_left ht (abs_nonneg β)
+    _ ≤ |β| * (5*r^4) := mul_le_mul_of_nonneg_left ht (abs_nonneg β)
     _ = _ := by ring
 
 #print axioms atan_cubic_error
