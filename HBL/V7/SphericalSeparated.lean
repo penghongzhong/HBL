@@ -48,8 +48,8 @@ theorem separated_distance_lower (e : E3) (he : ‖e‖ = 1)
     (hsep : 2 * min r ρ ≤ max r ρ) (ω : S2) :
     max r ρ / 2 ≤ ‖r • e - ρ • (ω : E3)‖ := by
   have h := abs_norm_sub_norm_le (r • e) (ρ • (ω : E3))
-  rw [norm_smul,norm_smul,he,norm_sphere_point ω,Real.norm_eq_abs,
-    abs_of_pos hr,abs_of_pos hρ,mul_one,mul_one] at h
+  simp only [norm_smul,he,norm_sphere_point ω,Real.norm_eq_abs,
+    abs_of_pos hr,abs_of_pos hρ,mul_one] at h
   rcases le_total ρ r with hle | hle
   · rw [max_eq_left hle,min_eq_right hle] at hsep
     rw [max_eq_left hle]
