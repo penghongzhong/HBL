@@ -11,7 +11,7 @@ is used to obtain the nonintegrability result.
 -/
 noncomputable section
 open Set MeasureTheory
-open scoped ENNReal
+open scoped ENNReal ContDiff
 namespace HBL.V7.Phase
 open HBL.Modulation.Monopole
 
@@ -50,10 +50,9 @@ def scaleDerivative (f : ℝ → ℝ) (r : ℝ) : ℝ :=
 theorem Wphysical_deriv (r : ℝ) :
     HasDerivAt Wphysical (-r/(root r)^3) r := by
   have h := (root_deriv r).inv (root_pos r).ne'
+  change HasDerivAt Wphysical (-(r/root r)/(root r)^2) r at h
   convert h using 1
-  · rfl
-  · field_simp [(root_pos r).ne']
-    ring
+  field_simp [(root_pos r).ne']
 
 theorem scalingSource_physical (r : ℝ) :
     scalingSource r = r*scaleDerivative Wphysical r := by
@@ -63,13 +62,14 @@ theorem scalingSource_physical (r : ℝ) :
   rw [root_sq]
   ring
 
-theorem radial_operator_conjugation (f : ℝ → ℝ) (hf : ContDiff ℝ ∞ f)
+theorem radial_operator_conjugation (f : ℝ → ℝ) (hf : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f)
     (r : ℝ) (hr : 0 < r) :
     Hminus (fun x => x*f x) r = r*LminusRadial f r := by
   have h1 : Differentiable ℝ f := hf.differentiable (by simp)
   have hderiv : Differentiable ℝ (deriv f) := by
-    have hc : ContDiff ℝ 2 f := hf.of_le (by simp)
-    exact (hc.deriv' (by norm_num : (1 : WithTop ℕ∞) + 1 ≤ 2)).differentiable (by norm_num)
+    have hc : ContDiff ℝ ((1 : WithTop ℕ∞) + 1) f := hf.of_le (by simp)
+    have hd : ContDiff ℝ 1 (deriv f) := hc.deriv'
+    exact hd.differentiable (by norm_num)
   have hfirst (x : ℝ) : HasDerivAt (fun y : ℝ => y*f y)
       (f x+x*deriv f x) x := by
     have h := (hasDerivAt_id x).mul (h1 x).hasDerivAt
