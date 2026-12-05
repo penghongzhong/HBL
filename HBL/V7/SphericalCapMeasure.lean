@@ -27,7 +27,12 @@ theorem split3_preserves_volume :
   have h₁ := EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 3)
   have h₂ := volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) 0
   have h₃ := (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 2)).symm
-  have h₄ := MeasurePreserving.prod (MeasurePreserving.id (volume : Measure ℝ)) h₃
+  have h₄ : MeasurePreserving
+      (MeasurableEquiv.prodCongr (MeasurableEquiv.refl ℝ)
+        (MeasurableEquiv.toLp 2 (Fin 2 → ℝ)))
+      (volume : Measure (ℝ × (Fin 2 → ℝ)))
+      ((volume : Measure ℝ).prod (volume : Measure E2)) :=
+    MeasurePreserving.prod (MeasurePreserving.id (volume : Measure ℝ)) h₃
   exact h₁.trans (h₂.trans h₄)
 
 theorem split3_fst (x : E3) : (split3 x).1 = x 0 := rfl
@@ -114,7 +119,7 @@ theorem cap_cone_characterization (s : ℝ) (x : E3) :
       rw [PiLp.smul_apply,smul_eq_mul,← div_eq_inv_mul]
       exact (lt_div_iff₀ hn0).2 hc
     refine ⟨‖x‖,⟨hn0,hn1⟩,y,⟨ω,hω,rfl⟩,?_⟩
-    unfold y
+    change ‖x‖ • ((‖x‖)⁻¹ • x) = x
     rw [smul_smul,mul_inv_cancel₀ hn0.ne',one_smul]
 
 theorem cap_cone_preimage (s : ℝ) (hs : 0 < s) :
@@ -131,7 +136,8 @@ theorem positive_cap_measure (s : ℝ) (hs : 0 < s) (hs1 : s < 1) :
   unfold surface
   rw [Measure.toSphere_apply' _ (cap_measurable s),hdim,hp]
   have hnon : 0 ≤ 2*Real.pi*(1-s)/3 := by positivity
-  rw [show (3:ℝ≥0∞) = ENNReal.ofReal 3 by norm_num,← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 3)]
+  rw [show ((3:ℕ):ℝ≥0∞) = ENNReal.ofReal 3 by norm_num,
+    ← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 3)]
   congr 1
   ring
 
