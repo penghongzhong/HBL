@@ -49,8 +49,7 @@ theorem phi_deriv (r : ℝ) : HasDerivAt phi (phiD r) r := by
   change HasDerivAt phi ((1*root r-r*(r/root r))/(root r)^2) r at h
   convert h using 1
   unfold phiD
-  field_simp [(root_pos r).ne']
-  nlinarith [root_sq r]
+  field_simp [(root_pos r).ne'] <;> nlinarith [root_sq r]
 
 theorem theta_deriv (r : ℝ) : HasDerivAt theta (thetaD r) r := by
   have hnum : HasDerivAt (fun x : ℝ => x^2-1) (2*r) r := by
@@ -100,9 +99,7 @@ theorem phase_basis_zero (r : ℝ) : Hminus phi r = 0 ∧ Hminus theta r = 0 := 
 
 theorem wronskian (r : ℝ) : phi r * thetaD r - phiD r * theta r = 1 := by
   unfold phi theta phiD thetaD
-  field_simp [(root_pos r).ne']
-  rw [root_four]
-  ring
+  field_simp [(root_pos r).ne'] <;> rw [root_four] <;> ring
 
 theorem phase_basis_wronskian (r : ℝ) :
     phi r * deriv theta r - deriv phi r * theta r = 1 := by
@@ -188,9 +185,9 @@ theorem moment_eq_finite (g : ℝ → ℝ) (R r : ℝ) (hR : 0 ≤ R) (hr : R �
     (hg : ∀ x > R, g x = 0) :
     (∫ x in 0..r, g x) = ∫ x in Ioi (0 : ℝ), g x := by
   rw [intervalIntegral.integral_of_le (hR.trans hr)]
-  apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
+  symm
+  apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
   · exact fun _ hx => hx.1
-  · exact measurableSet_Ioc
   · intro x hx
     apply hg
     have hxr : r < x := by
