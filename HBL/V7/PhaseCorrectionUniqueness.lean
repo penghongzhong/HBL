@@ -41,12 +41,14 @@ theorem physical_regular_difference (F B₁ B₂ d₁ d₂ : ℝ → ℝ)
   have hd₀₁ : d₁ 0 = B₁ 0 := by
     have h := (hasDerivAt_id (0 : ℝ)).mul hDiff₁.hasDerivAt
     have hh : HasDerivAt (fun x : ℝ => x*B₁ x) (B₁ 0) 0 := by
-      simpa only [id_eq, Pi.mul_apply, one_mul, zero_mul, add_zero] using h
+      change HasDerivAt (id * B₁) (B₁ 0) 0
+      simpa only [id_eq, one_mul, zero_mul, add_zero] using h
     exact (h₁₁ 0 le_rfl).deriv.symm.trans hh.deriv
   have hd₀₂ : d₂ 0 = B₂ 0 := by
     have h := (hasDerivAt_id (0 : ℝ)).mul hDiff₂.hasDerivAt
     have hh : HasDerivAt (fun x : ℝ => x*B₂ x) (B₂ 0) 0 := by
-      simpa only [id_eq, Pi.mul_apply, one_mul, zero_mul, add_zero] using h
+      change HasDerivAt (id * B₂) (B₂ 0) 0
+      simpa only [id_eq, one_mul, zero_mul, add_zero] using h
     exact (h₁₂ 0 le_rfl).deriv.symm.trans hh.deriv
   rcases hr.eq_or_lt with hzero | hp
   · have h : r = 0 := hzero.symm
