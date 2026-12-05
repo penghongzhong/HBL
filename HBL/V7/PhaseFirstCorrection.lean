@@ -28,7 +28,8 @@ theorem Q_deriv (r : ℝ) (hr : r ≠ 0) :
   have hi := hasDerivAt_id r
   have hpow : HasDerivAt (fun x : ℝ => x^2) (2*r) r := by
     convert hi.pow 2 using 1
-    norm_num
+    · rfl
+    · norm_num [id]
   have hsum : HasDerivAt (fun x : ℝ => 1+x^2) (2*r) r := by
     convert (hasDerivAt_const r (1 : ℝ)).add hpow using 1
     norm_num
@@ -70,11 +71,10 @@ def scalingSource (r : ℝ) : ℝ :=
 theorem Q_source_identity (r : ℝ) (hr : r ≠ 0) :
     -2*phiD r*QD r-phi r*QDD r = scalingSource r := by
   unfold phiD phi QD QDD scalingSource
-  have hs := root_sq r
   field_simp [hr,(root_pos r).ne']
-  ring_nf at hs ⊢
-  nlinarith [congrArg (fun z : ℝ => z * r^2) hs,
-    congrArg (fun z : ℝ => z * r * Real.arctan r) hs, hs]
+  ring_nf
+  simp only [root_sq]
+  ring
 
 def correction (β r : ℝ) : ℝ := β*phi r*Q r
 
@@ -84,7 +84,7 @@ theorem correction_deriv (β r : ℝ) (hr : r ≠ 0) :
   have h := ((phi_deriv r).mul (Q_deriv r hr)).const_mul β
   convert h using 1
   · funext x
-    unfold correction
+    simp only [correction, Pi.mul_apply]
     ring
 
 theorem correction_second (β r : ℝ) (hr : r ≠ 0) :
@@ -94,7 +94,8 @@ theorem correction_second (β r : ℝ) (hr : r ≠ 0) :
     ((phi_deriv r).mul (QD_deriv r hr))).const_mul β
   have he : (deriv (correction β)) =ᶠ[nhds r]
       (fun x => β*(phiD x*Q x+phi x*QD x)) := by
-    filter_upwards [(isOpen_ne (continuous_id : Continuous (fun x : ℝ => x)) continuous_const).mem_nhds hr] with x hx
+    have hne : {x : ℝ | x ≠ 0} ∈ nhds r := isOpen_ne.mem_nhds hr
+    filter_upwards [hne] with x hx
     exact (correction_deriv β x hx).deriv
   have h2 : HasDerivAt (deriv (correction β))
       (β*((-pot r*phi r)*Q r+2*phiD r*QD r+phi r*QDD r)) r := by
