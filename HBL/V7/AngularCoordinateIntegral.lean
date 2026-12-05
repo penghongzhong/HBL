@@ -32,7 +32,7 @@ theorem primitive_derivative (r ρ u : ℝ)
     convert (hasDerivAt_const u (r^2+ρ^2)).sub
       ((hasDerivAt_id u).const_mul (2*r*ρ)) using 1
     · rfl
-    · simp only [id_eq,mul_one]
+    · simp only [mul_one]
       ring
   have hpos := denominator_pos r ρ u hr hρ hne hu
   have h := (hd.log hpos.ne').const_mul (-(2*r*ρ)⁻¹)
