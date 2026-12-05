@@ -1,5 +1,6 @@
 import HBL.V7.PhaseCorrectionOrigin
 import Mathlib.Tactic
+import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
 Quantitative far-field expansion of the v7 explicit first phase
@@ -180,7 +181,7 @@ theorem Bregular_far_expansion (β r : ℝ) (hr : 1 ≤ r) :
   rw [hEq,abs_mul]
   calc
     _ ≤ |β| *(16*t^2) := mul_le_mul_of_nonneg_left hz (abs_nonneg β)
-    _ = _ := by dsimp [t]; field_simp [hr0.ne']; ring
+    _ = _ := by dsimp [t]; field_simp [hr0.ne']
 
 #print axioms inverse_root_fourth_error
 #print axioms atan_linear_error
