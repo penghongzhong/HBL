@@ -112,7 +112,7 @@ theorem Bregular_radial_energy_diverges (β : ℝ) (hβ : β ≠ 0) :
       calc
         _ = 1 * (deriv (Bregular β) r)^2 := (one_mul _).symm
         _ ≤ _ := mul_le_mul_of_nonneg_right hr2 (sq_nonneg _))
-  have hfalse := (integrableOn_const_iff.mp hconst)
+  have hfalse := (integrableOn_const_iff (C := c)).mp hconst
   rcases hfalse with hz | hfinite
   · have : c = 0 := by simpa using hz
     exact hc.ne' this
