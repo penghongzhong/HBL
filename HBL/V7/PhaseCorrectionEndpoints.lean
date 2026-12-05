@@ -26,7 +26,8 @@ theorem atanRatio_ne_zero {r : ℝ} (hr : r ≠ 0) :
 theorem atanRatio_continuousAt_zero : ContinuousAt atanRatio 0 := by
   have h : HasDerivAt Real.arctan 1 (0 : ℝ) := by
     simpa using Real.hasDerivAt_arctan 0
-  simpa only [atanRatio, Real.arctan_zero, sub_zero] using h.continuousAt_div
+  change ContinuousAt (Function.update (fun x : ℝ => Real.arctan x / x) 0 1) 0
+  simpa only [Real.arctan_zero, sub_zero] using h.continuousAt_div
 
 theorem atanRatio_continuous : Continuous atanRatio := by
   apply continuous_iff_continuousAt.mpr
