@@ -206,8 +206,7 @@ theorem zero_tail_union : Ioi (0:ℝ) = ⋃ n : ℕ, Ioi (cut n) := by
 theorem zero_tail_agrees :
     coordMeasure (Ioi 0) = flatMeasure (Ioi 0) := by
   have hm : Monotone (fun n : ℕ => Ioi (cut n)) := by
-    intro a b hab
-    intro x hx
+    intro a b hab x hx
     exact lt_of_le_of_lt (cut_antitone hab) hx
   rw [zero_tail_union,hm.measure_iUnion,hm.measure_iUnion]
   exact iSup_congr fun n => positive_tails_agree (cut n) (cut_pos n)
@@ -245,8 +244,7 @@ theorem positive_closed_tail_inter (s : ℝ) (hs : 0 < s) :
 theorem positive_closed_tails_agree (s : ℝ) (hs : 0 < s) :
     coordMeasure (Ici s) = flatMeasure (Ici s) := by
   have hm : Antitone (fun n : ℕ => Ioi (lowerCut s n)) := by
-    intro a b hab
-    intro x hx
+    intro a b hab x hx
     exact lt_of_le_of_lt (lowerCut_monotone s hs hab) hx
   rw [positive_closed_tail_inter s hs,
     hm.measure_iInter (fun _ => measurableSet_Ioi.nullMeasurableSet)
