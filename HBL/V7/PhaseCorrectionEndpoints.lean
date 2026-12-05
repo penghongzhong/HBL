@@ -26,7 +26,7 @@ theorem atanRatio_ne_zero {r : ℝ} (hr : r ≠ 0) :
 theorem atanRatio_continuousAt_zero : ContinuousAt atanRatio 0 := by
   have h : HasDerivAt Real.arctan 1 (0 : ℝ) := by
     simpa using Real.hasDerivAt_arctan 0
-  simpa only [Real.arctan_zero, sub_zero] using h.continuousAt_div
+  simpa only [atanRatio, Real.arctan_zero, sub_zero] using h.continuousAt_div
 
 theorem atanRatio_continuous : Continuous atanRatio := by
   apply continuous_iff_continuousAt.mpr
@@ -54,6 +54,7 @@ theorem Qregular_continuous : Continuous Qregular := by
   have hlog : Continuous (fun x : ℝ => Real.log (1+x^2)) := by
     apply (continuous_const.add (continuous_id.pow 2)).log
     intro x
+    change (1 + x^2 : ℝ) ≠ 0
     positivity
   exact ((((continuous_id.pow 2).div_const 4).sub
     (continuous_id.mul Real.continuous_arctan)).add hlog).add
@@ -99,7 +100,7 @@ theorem phi_atTop_one : Tendsto phi atTop (𝓝 (1 : ℝ)) := by
 theorem log_over_square_limit :
     Tendsto (fun r : ℝ => Real.log (1+r^2) / r^2) atTop (𝓝 0) := by
   have hf : Tendsto (fun r : ℝ => 1+r^2) atTop atTop :=
-    tendsto_atTop_mono (fun r => by nlinarith [sq_nonneg (r-1/2)]) tendsto_id
+    tendsto_atTop_mono (fun r => by change r ≤ 1+r^2; nlinarith [sq_nonneg (r-1/2)]) tendsto_id
   have hlog : Tendsto (fun r : ℝ => Real.log (1+r^2)/(1+r^2)) atTop (𝓝 0) :=
     Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hf
   have hinv : Tendsto (fun r : ℝ => r⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
@@ -139,7 +140,6 @@ theorem Qregular_quadratic_limit :
   rw [Qregular_eq hr.ne']
   unfold Q
   field_simp [hr.ne']
-  ring
 
 theorem Bregular_linear_limit (β : ℝ) :
     Tendsto (fun r : ℝ => Bregular β r/r) atTop (𝓝 (β/4)) := by
