@@ -44,7 +44,7 @@ theorem coordMeasure_univ : coordMeasure univ = ENNReal.ofReal (4*Real.pi) := by
   rw [← surface_mass,measureReal_def,ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
 theorem flatMeasure_univ : flatMeasure univ = ENNReal.ofReal (4*Real.pi) := by
-  rw [flatMeasure,Measure.smul_apply,Measure.restrict_apply_univ,Real.volume_Icc,
+  rw [flatMeasure,Measure.smul_apply,Measure.restrict_apply_univ,Real.volume_Icc,smul_eq_mul,
     ← ENNReal.ofReal_mul (by positivity : 0 ≤ 2*Real.pi)]
   congr 1
   ring
@@ -59,7 +59,7 @@ theorem positive_tails_agree (s : ℝ) (hs : 0 < s) :
     · intro h
       exact ⟨h.1,by linarith [h.1],h.2⟩
   rw [flatMeasure,Measure.smul_apply,Measure.restrict_apply measurableSet_Ioi,
-    hset,Real.volume_Ioc,← ENNReal.ofReal_mul (by positivity : 0 ≤ 2*Real.pi)]
+    hset,Real.volume_Ioc,smul_eq_mul,← ENNReal.ofReal_mul (by positivity : 0 ≤ 2*Real.pi)]
   rw [coordMeasure,Measure.map_apply coord_measurable measurableSet_Ioi]
   change surface (cap s) = _
   by_cases hs1 : s < 1
@@ -115,6 +115,8 @@ theorem coneOf_measurable (A : Set ℝ) (hA : MeasurableSet A) :
     · rintro ⟨t,ht,y,⟨ω,hω,rfl⟩,rfl⟩
       have hn : ‖t • (ω : E3)‖ = t := by
         rw [norm_smul,Real.norm_eq_abs,abs_of_pos ht.1,norm_sphere_point,mul_one]
+      change 0 < ‖t • (ω : E3)‖ ∧ ‖t • (ω : E3)‖ < 1 ∧
+        ((t • (ω : E3)) 0 / ‖t • (ω : E3)‖) ∈ A
       rw [hn,PiLp.smul_apply,smul_eq_mul]
       have hq : t*(ω : E3) 0/t = (ω : E3) 0 := by field_simp [ht.1.ne']
       rw [hq]
@@ -181,7 +183,8 @@ theorem cut_antitone : Antitone cut := by
   intro n m h
   unfold cut
   apply (inv_le_inv₀ (by positivity) (by positivity)).2
-  exact add_le_add_right (Nat.cast_le.mpr h) 2
+  have hc : (n : ℝ) ≤ m := Nat.cast_le.mpr h
+  linarith
 
 theorem cut_below (ε : ℝ) (hε : 0 < ε) : ∃ n : ℕ, cut n < ε := by
   obtain ⟨n,hn⟩ := exists_nat_gt ε⁻¹
@@ -204,7 +207,8 @@ theorem zero_tail_agrees :
     coordMeasure (Ioi 0) = flatMeasure (Ioi 0) := by
   have hm : Monotone (fun n : ℕ => Ioi (cut n)) := by
     intro a b hab
-    exact Ioi_subset_Ioi.mpr (cut_antitone hab)
+    intro x hx
+    exact lt_of_le_of_lt (cut_antitone hab) hx
   rw [zero_tail_union,hm.measure_iUnion,hm.measure_iUnion]
   exact iSup_congr fun n => positive_tails_agree (cut n) (cut_pos n)
 
@@ -242,7 +246,8 @@ theorem positive_closed_tails_agree (s : ℝ) (hs : 0 < s) :
     coordMeasure (Ici s) = flatMeasure (Ici s) := by
   have hm : Antitone (fun n : ℕ => Ioi (lowerCut s n)) := by
     intro a b hab
-    exact Ioi_subset_Ioi.mpr (lowerCut_monotone s hs hab)
+    intro x hx
+    exact lt_of_le_of_lt (lowerCut_monotone s hs hab) hx
   rw [positive_closed_tail_inter s hs,
     hm.measure_iInter (fun _ => measurableSet_Ioi.nullMeasurableSet)
       ⟨0,measure_ne_top _ _⟩,
@@ -266,7 +271,7 @@ theorem coordMeasure_eq_flatMeasure : coordMeasure = flatMeasure := by
     have he : Iic s = (fun y : ℝ => -y) ⁻¹' Ici (-s) := by
       ext x
       simp only [mem_Iic,mem_preimage,mem_Ici]
-      linarith
+      constructor <;> intro h <;> linarith
     rw [he,coordMeasure_reflection _ measurableSet_Ici,
       flatMeasure_reflection _ measurableSet_Ici,
       positive_closed_tails_agree (-s) hp]
