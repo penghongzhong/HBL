@@ -41,7 +41,7 @@ theorem root_deriv (r : ℝ) :
   have hq : HasDerivAt (fun x : ℝ => 1 + x^2) (2*r) r := by
     have h := (hasDerivAt_const r (1 : ℝ)).add ((hasDerivAt_id r).pow 2)
     convert h using 1
-    all_goals first | rfl | (funext x; simp) | norm_num
+    all_goals first | rfl | norm_num
   have h := hq.sqrt (by positivity : (1+r^2 : ℝ) ≠ 0)
   change HasDerivAt root (2*r / (2 * root r)) r at h
   convert h using 1
@@ -59,7 +59,7 @@ theorem theta_deriv (r : ℝ) : HasDerivAt theta (thetaD r) r := by
   have hnum : HasDerivAt (fun x : ℝ => x^2-1) (2*r) r := by
     have h := ((hasDerivAt_id r).pow 2).sub (hasDerivAt_const r (1 : ℝ))
     convert h using 1
-    all_goals first | rfl | (funext x; simp) | norm_num
+    all_goals first | rfl | norm_num
   have h := hnum.div (root_deriv r) (root_pos r).ne'
   change HasDerivAt theta ((2*r*root r-(r^2-1)*(r/root r))/(root r)^2) r at h
   convert h using 1
@@ -79,7 +79,7 @@ theorem thetaD_deriv (r : ℝ) : HasDerivAt thetaD (-pot r * theta r) r := by
   have hp : HasDerivAt (fun x : ℝ => x^2+3) (2*r) r := by
     have h := ((hasDerivAt_id r).pow 2).add (hasDerivAt_const r (3 : ℝ))
     convert h using 1
-    all_goals first | rfl | (funext x; simp) | norm_num
+    all_goals first | rfl | norm_num
   have h := ((hasDerivAt_id r).mul hp).div ((root_deriv r).pow 3)
     (pow_ne_zero 3 (root_pos r).ne')
   change HasDerivAt thetaD
