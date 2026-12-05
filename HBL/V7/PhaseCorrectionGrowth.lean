@@ -43,7 +43,8 @@ theorem Bregular_deriv_pos (β r : ℝ) (hr : 0 < r) :
     · funext x
       simp only [Pi.mul_apply,Pi.inv_apply]
       ring
-    · field_simp [(root_pos r).ne']
+    · simp only [Pi.inv_apply]
+      field_simp [(root_pos r).ne']
       ring
   apply hh.congr_of_eventuallyEq
   have hn : ∀ᶠ x : ℝ in nhds r, x ≠ 0 := isOpen_ne.mem_nhds hr.ne'
@@ -107,8 +108,10 @@ theorem Bregular_radial_energy_diverges (β : ℝ) (hβ : β ≠ 0) :
     have hr1 : 1 ≤ r := hR1.trans (le_of_lt hr)
     have hr2 : 1 ≤ r^2 := by nlinarith
     rw [Real.norm_eq_abs,abs_of_pos hc]
-    exact hsq.trans (by nlinarith [mul_nonneg (sub_nonneg.mpr hr2)
-      (sq_nonneg (deriv (Bregular β) r))])
+    exact hsq.trans (by
+      calc
+        _ = 1 * (deriv (Bregular β) r)^2 := (one_mul _).symm
+        _ ≤ _ := mul_le_mul_of_nonneg_right hr2 (sq_nonneg _))
   have hfalse := (integrableOn_const_iff.mp hconst)
   rcases hfalse with hz | hfinite
   · have : c = 0 := by simpa using hz
