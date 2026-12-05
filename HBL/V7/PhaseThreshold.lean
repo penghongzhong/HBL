@@ -277,7 +277,6 @@ theorem theta_over_r_limit : Tendsto (fun r => theta r/r) atTop (𝓝 (1 : ℝ))
   rw [root_factor r hr]
   have hne : Real.sqrt (1+(r⁻¹)^2) ≠ 0 := by positivity
   field_simp [hr.ne', hne]
-  all_goals ring
 
 /-- The physical slope at infinity is exactly minus the threshold moment. -/
 theorem tail_slope (F psi : ℝ → ℝ) (C R : ℝ)
