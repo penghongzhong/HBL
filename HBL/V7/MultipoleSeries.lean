@@ -14,7 +14,7 @@ open HBL.Modulation.AffineTail
 
 def coeff (n : ℕ) : ℝ := 1/(2*(n:ℝ)+1)
 
-def partial (N : ℕ) (z : ℝ) : ℝ :=
+def partialSum (N : ℕ) (z : ℝ) : ℝ :=
   ∑ n ∈ Finset.range (N+1), coeff n*z^(2*n)
 
 theorem log_series (z : ℝ) (hz : |z| < 1) :
@@ -37,7 +37,7 @@ theorem normalized_series (z : ℝ) (hz : |z| < 1) (hne : z ≠ 0) :
 
 theorem normalized_remainder (N : ℕ) (z θ : ℝ)
     (hz : 0 < z) (hθ : z ≤ θ) (hθ1 : θ < 1) :
-    |Real.log ((1+z)/(1-z))/(2*z)-partial N z| ≤
+    |Real.log ((1+z)/(1-z))/(2*z)-partialSum N z| ≤
       (1-θ^2)⁻¹*z^(2*N+2) := by
   have hz1 : z < 1 := hθ.trans_lt hθ1
   have ht0 : 0 ≤ θ := hz.le.trans hθ
@@ -48,8 +48,8 @@ theorem normalized_remainder (N : ℕ) (z θ : ℝ)
   rw [abs_of_pos hz] at h
   have hsum :
       (∑ n ∈ Finset.range (N+1), z^(2*n+1)/(2*(n:ℝ)+1)) =
-        z*partial N z := by
-    rw [partial,Finset.mul_sum]
+        z*partialSum N z := by
+    rw [partialSum,Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro n hn
     rw [coeff,pow_succ]
@@ -58,17 +58,17 @@ theorem normalized_remainder (N : ℕ) (z θ : ℝ)
       fun n : ℕ => z^(2*n+1)/(↑(2*n+1) : ℝ) := by
     funext n
     push_cast
-  have hraw : |1/2*Real.log ((1+z)/(1-z))-z*partial N z| ≤
+  have hraw : |1/2*Real.log ((1+z)/(1-z))-z*partialSum N z| ≤
       z^(2*(N+1)+1)/(1-z^2) := by
     rw [← hsum,hcast]
     exact h
-  have he : 1/2*Real.log ((1+z)/(1-z))-z*partial N z =
-      z*(Real.log ((1+z)/(1-z))/(2*z)-partial N z) := by
+  have he : 1/2*Real.log ((1+z)/(1-z))-z*partialSum N z =
+      z*(Real.log ((1+z)/(1-z))/(2*z)-partialSum N z) := by
     field_simp [hz.ne']
   rw [he,abs_mul,abs_of_pos hz] at hraw
   have hpow : 2*(N+1)+1 = (2*N+2)+1 := by omega
   rw [hpow,pow_succ] at hraw
-  have hfirst : |Real.log ((1+z)/(1-z))/(2*z)-partial N z| ≤
+  have hfirst : |Real.log ((1+z)/(1-z))/(2*z)-partialSum N z| ≤
       (1-z^2)⁻¹*z^(2*N+2) := by
     apply (mul_le_mul_left₀ hz).mp
     calc
@@ -92,7 +92,6 @@ theorem radial_log_ratio (r ρ : ℝ) (hr : 0 < r) (hρ : 0 < ρ) (hlt : ρ < r)
   rw [abs_of_pos (sub_pos.mpr hlt)]
   congr 1
   field_simp [hr.ne',sub_ne_zero.mpr hlt.ne']
-  ring
 
 theorem separated_kernel_series (r ρ : ℝ)
     (hr : 0 < r) (hρ : 0 < ρ) (hlt : ρ < r) :
@@ -109,7 +108,8 @@ theorem separated_kernel_series (r ρ : ℝ)
     rw [div_pow,div_eq_mul_inv,← inv_pow]
     ring
   simp_rw [he] at h
-  unfold hartreeKernel
+  change HasSum (fun n => A n r*B n ρ)
+    (8*Real.pi*hartreeKappa*(kernelBracket r)⁻¹^3*(kernelBracket ρ)⁻¹^3*hartreeRadialLog r ρ)
   rw [radial_log_ratio r ρ hr hρ hlt]
   exact h
 
