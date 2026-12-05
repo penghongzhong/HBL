@@ -101,6 +101,7 @@ theorem reflected_cone (A : Set ℝ) :
       rw [PiLp.neg_apply,neg_neg]
       exact hω
     refine ⟨t,ht,(ω' : E3),⟨ω',hω',rfl⟩,?_⟩
+    change t • (ω : E3) = -x at he
     change t • (-(ω : E3)) = x
     rw [smul_neg,he,neg_neg]
 
@@ -130,7 +131,7 @@ theorem coneOf_measurable (A : Set ℝ) (hA : MeasurableSet A) :
         rw [PiLp.smul_apply,smul_eq_mul,inv_mul_eq_div]
         exact hx
       refine ⟨‖x‖,⟨hn0,hn1⟩,y,⟨ω,hω,rfl⟩,?_⟩
-      unfold y
+      change ‖x‖ • ((‖x‖)⁻¹ • x) = x
       rw [smul_smul,mul_inv_cancel₀ hn0.ne',one_smul]
   rw [he]
   measurability
