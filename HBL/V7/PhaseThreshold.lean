@@ -1,4 +1,5 @@
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -38,7 +39,9 @@ theorem root_four (r : ℝ) : (root r)^4 = (1 + r^2)^2 := by
 theorem root_deriv (r : ℝ) :
     HasDerivAt root (r / root r) r := by
   have hq : HasDerivAt (fun x : ℝ => 1 + x^2) (2*r) r := by
-    convert (hasDerivAt_const r (1 : ℝ)).add ((hasDerivAt_id r).pow 2) using 1 <;> simp
+    have h := (hasDerivAt_const r (1 : ℝ)).add ((hasDerivAt_id r).pow 2)
+    convert h using 1
+    all_goals first | rfl | (funext x; simp) | (norm_num; ring)
   have h := hq.sqrt (by positivity : (1+r^2 : ℝ) ≠ 0)
   change HasDerivAt root (2*r / (2 * root r)) r at h
   convert h using 1
@@ -49,11 +52,14 @@ theorem phi_deriv (r : ℝ) : HasDerivAt phi (phiD r) r := by
   change HasDerivAt phi ((1*root r-r*(r/root r))/(root r)^2) r at h
   convert h using 1
   unfold phiD
-  field_simp [(root_pos r).ne'] <;> nlinarith [root_sq r]
+  field_simp [(root_pos r).ne']
+  all_goals nlinarith [root_sq r]
 
 theorem theta_deriv (r : ℝ) : HasDerivAt theta (thetaD r) r := by
   have hnum : HasDerivAt (fun x : ℝ => x^2-1) (2*r) r := by
-    convert ((hasDerivAt_id r).pow 2).sub (hasDerivAt_const r (1 : ℝ)) using 1 <;> simp
+    have h := ((hasDerivAt_id r).pow 2).sub (hasDerivAt_const r (1 : ℝ))
+    convert h using 1
+    all_goals first | rfl | (funext x; simp) | (norm_num; ring)
   have h := hnum.div (root_deriv r) (root_pos r).ne'
   change HasDerivAt theta ((2*r*root r-(r^2-1)*(r/root r))/(root r)^2) r at h
   convert h using 1
@@ -67,11 +73,14 @@ theorem phiD_deriv (r : ℝ) : HasDerivAt phiD (-pot r * phi r) r := by
   convert h using 1
   unfold pot phi
   rw [← root_four r]
-  field_simp [(root_pos r).ne'] <;> ring
+  field_simp [(root_pos r).ne']
+  all_goals ring
 
 theorem thetaD_deriv (r : ℝ) : HasDerivAt thetaD (-pot r * theta r) r := by
   have hp : HasDerivAt (fun x : ℝ => x^2+3) (2*r) r := by
-    convert ((hasDerivAt_id r).pow 2).add (hasDerivAt_const r (3 : ℝ)) using 1 <;> simp
+    have h := ((hasDerivAt_id r).pow 2).add (hasDerivAt_const r (3 : ℝ))
+    convert h using 1
+    all_goals first | rfl | (funext x; simp) | (norm_num; ring)
   have h := ((hasDerivAt_id r).mul hp).div ((root_deriv r).pow 3)
     (pow_ne_zero 3 (root_pos r).ne')
   change HasDerivAt thetaD
@@ -99,7 +108,9 @@ theorem phase_basis_zero (r : ℝ) : Hminus phi r = 0 ∧ Hminus theta r = 0 := 
 
 theorem wronskian (r : ℝ) : phi r * thetaD r - phiD r * theta r = 1 := by
   unfold phi theta phiD thetaD
-  field_simp [(root_pos r).ne'] <;> rw [root_four] <;> ring
+  field_simp [(root_pos r).ne']
+  rw [root_four]
+  ring
 
 theorem phase_basis_wronskian (r : ℝ) :
     phi r * deriv theta r - deriv phi r * theta r = 1 := by
@@ -260,7 +271,8 @@ theorem theta_over_r_limit : Tendsto (fun r => theta r/r) atTop (𝓝 (1 : ℝ))
   unfold theta
   rw [root_factor r hr]
   have hne : Real.sqrt (1+(r⁻¹)^2) ≠ 0 := by positivity
-  field_simp [hr.ne', hne] <;> ring
+  field_simp [hr.ne', hne]
+  all_goals ring
 
 /-- The physical slope at infinity is exactly minus the threshold moment. -/
 theorem tail_slope (F psi : ℝ → ℝ) (C R : ℝ)
