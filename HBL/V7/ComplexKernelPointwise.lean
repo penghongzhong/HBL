@@ -43,7 +43,7 @@ theorem hartree_complex_pointwise (f : L2C hcMeasure) :
       IntegrableOn (out : ℝ → ℂ) s hcMeasure := by
     intro s hs hμs
     rw [IntegrableOn]
-    letI : IsFiniteMeasure (hcMeasure.restrict s) :=
+    let : IsFiniteMeasure (hcMeasure.restrict s) :=
       isFiniteMeasure_restrict.2 hμs.ne
     exact ((Lp.memLp out).mono_measure Measure.restrict_le_self).integrable
       (by norm_num)
