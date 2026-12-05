@@ -218,8 +218,7 @@ theorem complex_kernel_HS (K : K2C μ) (b : HilbertBasis ι ℂ (L2C μ)) :
       (inner ℂ x x).re at hp
     simp_rw [he] at hp
     have hh := hp.tsum_eq
-    rw [inner_self_eq_norm_sq_to_K] at hh
-    rw [← Complex.ofReal_pow,Complex.ofReal_re] at hh
+    rw [show (inner ℂ x x).re = ‖x‖ ^ 2 from inner_self_eq_norm_sq (𝕜 := ℂ) x] at hh
     exact hh
   have hsum := hs.prod
   have htotal := hs.tsum_prod
