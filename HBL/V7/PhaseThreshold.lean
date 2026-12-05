@@ -249,7 +249,10 @@ theorem phi_over_r_limit : Tendsto (fun r => phi r/r) atTop (𝓝 (0 : ℝ)) := 
   have hi : Tendsto (fun r : ℝ => r⁻¹) atTop (𝓝 (0 : ℝ)) := tendsto_inv_atTop_zero
   have h : Tendsto (fun r : ℝ => r⁻¹ / Real.sqrt (1+(r⁻¹)^2))
       atTop (𝓝 (0 : ℝ)) := by
-    simpa using hi.div sqrt_normal_limit one_ne_zero
+    have hh := hi.div sqrt_normal_limit one_ne_zero
+    change Tendsto (fun r : ℝ => r⁻¹ / Real.sqrt (1+(r⁻¹)^2))
+      atTop (𝓝 ((0 : ℝ)/1)) at hh
+    simpa only [zero_div] using hh
   apply h.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
   unfold phi
@@ -265,7 +268,10 @@ theorem theta_over_r_limit : Tendsto (fun r => theta r/r) atTop (𝓝 (1 : ℝ))
     simpa using tendsto_const_nhds.sub hi2
   have h : Tendsto (fun r : ℝ => (1-(r⁻¹)^2)/Real.sqrt (1+(r⁻¹)^2))
       atTop (𝓝 (1 : ℝ)) := by
-    simpa using hn.div sqrt_normal_limit one_ne_zero
+    have hh := hn.div sqrt_normal_limit one_ne_zero
+    change Tendsto (fun r : ℝ => (1-(r⁻¹)^2)/Real.sqrt (1+(r⁻¹)^2))
+      atTop (𝓝 ((1 : ℝ)/1)) at hh
+    simpa only [div_one] using hh
   apply h.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
   unfold theta
