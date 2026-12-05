@@ -169,10 +169,12 @@ theorem sectionArea_integral (s : ℝ) (hs : 0 < s) (hs1 : s < 1) :
     funext x
     unfold q
     ring
+  have hc : IntervalIntegrable (fun _ : ℝ => (1 : ℝ)) volume s 1 :=
+    continuous_const.intervalIntegrable s 1
+  have hp : IntervalIntegrable (fun x : ℝ => x^2) volume s 1 :=
+    (show Continuous (fun x : ℝ => x^2) by fun_prop).intervalIntegrable s 1
   rw [he,intervalIntegral.integral_const_mul,integral_pow,
-    intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_sub (continuous_const.intervalIntegrable s 1)
-      ((continuous_id.pow 2).intervalIntegrable s 1),
+    intervalIntegral.integral_const_mul,intervalIntegral.integral_sub hc hp,
     intervalIntegral.integral_const,integral_pow]
   simp only [zero_pow (by decide : (2+1:ℕ) ≠ 0),sub_zero,one_pow,
     smul_eq_mul,mul_one]
