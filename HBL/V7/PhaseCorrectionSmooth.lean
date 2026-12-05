@@ -107,7 +107,11 @@ theorem Bregular_smooth (β : ℝ) : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ�
         contDiffAt_id.pow 2
       have hs := seriesProfile_smooth_zero β
       have hp0 : (0:ℝ)^2 = 0 := by norm_num
-      exact (show ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (seriesProfile β) ((fun r : ℝ => r^2) 0) by simpa only [hp0] using hs).comp 0 hp
+      have hs' : ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (seriesProfile β) ((fun r : ℝ => r^2) 0) := by
+        change ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (seriesProfile β) ((0 : ℝ)^2)
+        rw [hp0]
+        exact hs
+      exact ContDiffAt.fun_comp (f := fun r : ℝ => r^2) (g := seriesProfile β) 0 hs' hp
     apply h.congr_of_eventuallyEq
     filter_upwards [Metric.ball_mem_nhds (0:ℝ) one_pos] with x hx
     have hnorm : ‖x‖ < 1 := by simpa only [Metric.mem_ball,dist_zero_right] using hx
@@ -117,7 +121,8 @@ theorem Bregular_smooth (β : ℝ) : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ�
       have hp : ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : ℝ => 1+x^2) r :=
         contDiffAt_const.add (contDiffAt_id.pow 2)
       have hl : ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : ℝ => Real.log (1+x^2)) r :=
-        (Real.contDiffAt_log.mpr (by positivity : (1+r^2:ℝ) ≠ 0)).comp r hp
+        ContDiffAt.fun_comp (f := fun x : ℝ => 1+x^2) (g := Real.log) r
+          (Real.contDiffAt_log.mpr (by positivity)) hp
       have hdiv : ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : ℝ => Real.arctan x/x) r :=
         ha.div contDiffAt_id hr
       unfold Q
@@ -147,7 +152,11 @@ theorem radial_Bregular_smooth {E : Type*} [NormedAddCommGroup E]
     have h : ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun x : E => seriesProfile β (‖x‖^2)) 0 := by
       have hp := seriesProfile_smooth_zero β
       have hp0 : ‖(0:E)‖^2=0 := by simp
-      exact (show ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (seriesProfile β) ((fun x : E => ‖x‖^2) 0) by simpa only [hp0] using hp).comp 0 hs
+      have hp' : ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (seriesProfile β) ((fun x : E => ‖x‖^2) 0) := by
+        change ContDiffAt ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (seriesProfile β) (‖(0:E)‖^2)
+        rw [hp0]
+        exact hp
+      exact ContDiffAt.fun_comp (f := fun x : E => ‖x‖^2) (g := seriesProfile β) 0 hp' hs
     apply h.congr_of_eventuallyEq
     filter_upwards [Metric.ball_mem_nhds (0:E) one_pos] with y hy
     have hn : ‖y‖ < 1 := by simpa only [Metric.mem_ball,dist_zero_right] using hy
