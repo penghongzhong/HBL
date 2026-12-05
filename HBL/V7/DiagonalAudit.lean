@@ -60,7 +60,7 @@ theorem majorant_le_one_add_log (r x : ℝ) :
     majorant r x ≤ 1 + |Real.log (|r-x| / max r x)| := by
   unfold majorant
   have hb : (kernelBracket (max r x))⁻¹ ^ 6 ≤ 1 :=
-    pow_le_one₀ (by positivity) (bracket_inv_le_one _)
+    pow_le_one₀ (inv_nonneg.mpr (kernelBracket_pos (max r x)).le) (bracket_inv_le_one _)
   calc
     _ ≤ 1 * (1 + |Real.log (|r-x| / max r x)|) :=
       mul_le_mul_of_nonneg_right hb (by positivity)
@@ -69,9 +69,9 @@ theorem majorant_le_one_add_log (r x : ℝ) :
 theorem inverse_sqrt_le_diagonal (y : ℝ) :
     (Real.sqrt |y|)⁻¹ ≤ 1 + diagonalSqrtKernel y := by
   by_cases h : |y| < 1
-  · rw [diagonalSqrtKernel, if_pos h]
+  · rw [diagonalSqrtKernel, ite_eq_left h]
     linarith
-  · rw [diagonalSqrtKernel, if_neg h, add_zero]
+  · rw [diagonalSqrtKernel, ite_eq_right h, add_zero]
     have hs : 1 ≤ Real.sqrt |y| := by
       simpa only [Real.sqrt_one] using
         Real.sqrt_le_sqrt (le_of_not_gt h)
@@ -126,6 +126,7 @@ theorem majorant_integrableOn (r B : ℝ) (hr : 0 < r) :
   refine hg.mono' (majorant_measurable r).aestronglyMeasurable.restrict ?_
   filter_upwards with x
   rw [Real.norm_eq_abs, abs_of_nonneg (majorant_nonneg r x)]
+  change majorant r x ≤ 1 + majorant r x ^ 2
   nlinarith [sq_nonneg (majorant r x - 1/2)]
 
 /-- Exact statement with one explicit positive constant and local
