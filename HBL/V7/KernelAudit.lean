@@ -51,7 +51,7 @@ theorem real_kernel_HS
           inner ℝ K (HBL.L2Kernel.tensor (b j) (b i)) := real_inner_comm _ _
       have hcomm' : inner ℝ (b j) (HBL.L2Kernel.operator K (b i)) =
           inner ℝ (HBL.L2Kernel.operator K (b i)) (b j) := real_inner_comm _ _
-      rw [hcomm, ← HBL.L2Kernel.inner_operator, hcomm', Real.norm_eq_abs, sq_abs, pow_two]
+      rw [hcomm, ← HBL.L2Kernel.inner_operator, hcomm', sq_abs, pow_two]
     simp_rw [he]
     rw [b.tsum_inner_mul_inner, real_inner_self_eq_norm_sq]
   have hs := hF.prod
@@ -84,7 +84,8 @@ theorem angularRow_separated_ordered (r ρ : ℝ)
     angularRow r ρ ≤ (2 * Real.pi / (r * ρ)) * (4 * ρ / r) :=
       mul_le_mul_of_nonneg_left hlog hcoef
     _ = 8 * Real.pi * r⁻¹ ^ 2 := by
-      field_simp [hr.ne', hρ.ne'] <;> norm_num
+      field_simp [hr.ne', hρ.ne']
+      norm_num
 
 theorem angularRow_separated (r ρ : ℝ)
     (hr : 0 < r) (hρ : 0 < ρ) (hsep : 2 * min r ρ ≤ max r ρ) :
