@@ -213,6 +213,92 @@ theorem phase_tail_formula (F psi dpsi : ℝ → ℝ)
       (fun x hx => by rw [hSupp x hx, mul_zero])]
   ring
 
+/-- Rescaled positive-radius denominator, with the exact normalization. -/
+theorem root_factor (r : ℝ) (hr : 0 < r) :
+    root r = r * Real.sqrt (1 + (r⁻¹)^2) := by
+  have hfac : (1+r^2 : ℝ) = r^2*(1+(r⁻¹)^2) := by
+    field_simp [hr.ne']
+    ring
+  unfold root
+  rw [hfac, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le]
+
+theorem sqrt_normal_limit :
+    Tendsto (fun r : ℝ => Real.sqrt (1+(r⁻¹)^2)) atTop (𝓝 (1 : ℝ)) := by
+  have hi : Tendsto (fun r : ℝ => r⁻¹) atTop (𝓝 (0 : ℝ)) := tendsto_inv_atTop_zero
+  have hi2 : Tendsto (fun r : ℝ => (r⁻¹)^2) atTop (𝓝 (0 : ℝ)) := by
+    simpa using hi.pow 2
+  have hq : Tendsto (fun r : ℝ => 1+(r⁻¹)^2) atTop (𝓝 (1 : ℝ)) := by
+    simpa using tendsto_const_nhds.add hi2
+  have h := Real.continuous_sqrt.continuousAt.tendsto.comp hq
+  change Tendsto (fun r : ℝ => Real.sqrt (1+(r⁻¹)^2)) atTop
+    (𝓝 (Real.sqrt (1 : ℝ))) at h
+  simpa only [Real.sqrt_one] using h
+
+theorem phi_over_r_limit : Tendsto (fun r => phi r/r) atTop (𝓝 (0 : ℝ)) := by
+  have hi : Tendsto (fun r : ℝ => r⁻¹) atTop (𝓝 (0 : ℝ)) := tendsto_inv_atTop_zero
+  have h : Tendsto (fun r : ℝ => r⁻¹ / Real.sqrt (1+(r⁻¹)^2))
+      atTop (𝓝 (0 : ℝ)) := by
+    simpa using hi.div sqrt_normal_limit one_ne_zero
+  apply h.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
+  unfold phi
+  rw [root_factor r hr]
+  have hne : Real.sqrt (1+(r⁻¹)^2) ≠ 0 := by positivity
+  field_simp [hr.ne', hne]
+
+theorem theta_over_r_limit : Tendsto (fun r => theta r/r) atTop (𝓝 (1 : ℝ)) := by
+  have hi : Tendsto (fun r : ℝ => r⁻¹) atTop (𝓝 (0 : ℝ)) := tendsto_inv_atTop_zero
+  have hi2 : Tendsto (fun r : ℝ => (r⁻¹)^2) atTop (𝓝 (0 : ℝ)) := by
+    simpa using hi.pow 2
+  have hn : Tendsto (fun r : ℝ => 1-(r⁻¹)^2) atTop (𝓝 (1 : ℝ)) := by
+    simpa using tendsto_const_nhds.sub hi2
+  have h : Tendsto (fun r : ℝ => (1-(r⁻¹)^2)/Real.sqrt (1+(r⁻¹)^2))
+      atTop (𝓝 (1 : ℝ)) := by
+    simpa using hn.div sqrt_normal_limit one_ne_zero
+  apply h.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
+  unfold theta
+  rw [root_factor r hr]
+  have hne : Real.sqrt (1+(r⁻¹)^2) ≠ 0 := by positivity
+  field_simp [hr.ne', hne] <;> ring
+
+/-- The physical slope at infinity is exactly minus the threshold moment. -/
+theorem tail_slope (F psi : ℝ → ℝ) (C R : ℝ)
+    (h : ∀ r ≥ R, psi r = C*phi r -
+      (∫ x in Ioi (0 : ℝ), phi x*F x)*theta r) :
+    Tendsto (fun r => psi r/r) atTop
+      (𝓝 (-(∫ x in Ioi (0 : ℝ), phi x*F x))) := by
+  let m : ℝ := ∫ x in Ioi (0 : ℝ), phi x*F x
+  have hA : Tendsto (fun r : ℝ => C*(phi r/r)) atTop (𝓝 (0 : ℝ)) := by
+    simpa using (tendsto_const_nhds (x := C)).mul phi_over_r_limit
+  have hB : Tendsto (fun r : ℝ => m*(theta r/r)) atTop (𝓝 m) := by
+    simpa using (tendsto_const_nhds (x := m)).mul theta_over_r_limit
+  have hlim : Tendsto (fun r : ℝ => C*(phi r/r)-m*(theta r/r))
+      atTop (𝓝 (-m)) := by simpa using hA.sub hB
+  apply hlim.congr'
+  filter_upwards [eventually_ge_atTop R] with r hr
+  rw [h r hr]
+  dsimp [m]
+  ring
+
+theorem no_linear_tail_iff (F psi : ℝ → ℝ) (C R : ℝ)
+    (h : ∀ r ≥ R, psi r = C*phi r -
+      (∫ x in Ioi (0 : ℝ), phi x*F x)*theta r) :
+    Tendsto (fun r => psi r/r) atTop (𝓝 (0 : ℝ)) ↔
+      (∫ x in Ioi (0 : ℝ), phi x*F x) = 0 := by
+  have hlim := tail_slope F psi C R h
+  constructor
+  · intro hz
+    have he := tendsto_nhds_unique hlim hz
+    linarith
+  · intro hz
+    simpa [hz] using hlim
+
+#print axioms phi_over_r_limit
+#print axioms theta_over_r_limit
+#print axioms tail_slope
+#print axioms no_linear_tail_iff
+
 #print axioms phase_basis_zero
 #print axioms phase_basis_wronskian
 #print axioms variation_of_parameters
