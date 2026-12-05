@@ -84,7 +84,8 @@ theorem Qregular_far_error (r : ℝ) (hr : 1 ≤ r) :
     rw [abs_div,abs_of_pos ht]
     apply (div_le_iff₀ ht).2
     have h := atan_linear_error t ht.le ht1
-    convert h using 1 <;> ring
+    convert h using 1
+    ring
   have hl : |Real.log (1+t^2)| ≤ t^2 := by
     rw [abs_of_nonneg (Real.log_nonneg (by nlinarith [sq_nonneg t]))]
     have h := Real.log_le_sub_one_of_pos (show 0 < 1+t^2 by positivity)
