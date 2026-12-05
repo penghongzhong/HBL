@@ -4,6 +4,9 @@ on:
     branches: [hbl-v7-audit-20261205]
     paths:
       - 'HBL/V7/ExplicitAngularKernel.lean'
+      - 'HBL/V7/SphericalCoordinateMeasure.lean'
+      - 'HBL/V7/SphericalCapMeasure.lean'
+      - 'HBL/V7/AngularCoordinateIntegral.lean'
       - '.github/workflows/hbl-v7-explicit-angular.yml'
   workflow_dispatch:
 permissions:
