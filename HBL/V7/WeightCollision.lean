@@ -26,10 +26,10 @@ def admissible (ν A : ℝ) : Finset (ℕ × ℕ) := by
 theorem mem_admissible_iff {ν A : ℝ} (hν : 0 < ν) (p : ℕ × ℕ) :
     p ∈ admissible ν A ↔ 0 < p.2 ∧ weight ν p ≤ A := by
   classical
-  simp only [admissible, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+  unfold admissible
   constructor
-  · rintro ⟨_, hn, hw⟩
-    exact ⟨hn, hw⟩
+  · intro hp
+    exact (Finset.mem_filter.mp hp).2
   · rintro ⟨hn, hw⟩
     have hq : 0 ≤ (p.1 : ℝ) := by positivity
     have hn' : 0 ≤ (p.2 : ℝ) := by positivity
@@ -43,8 +43,10 @@ theorem mem_admissible_iff {ν A : ℝ} (hν : 0 < ν) (p : ℕ × ℕ) :
       linarith
     have hAf : 0 ≤ A / ν := le_trans hq hqle
     have hAn : 0 ≤ 2 * A := le_trans hn' hnle
-    exact ⟨⟨Nat.lt_succ_of_le ((Nat.le_floor_iff hAf).2 hqle),
-      Nat.lt_succ_of_le ((Nat.le_floor_iff hAn).2 hnle)⟩, hn, hw⟩
+    apply Finset.mem_filter.mpr
+    refine ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, hn, hw⟩
+    · exact Finset.mem_range.mpr (Nat.lt_succ_of_le ((Nat.le_floor_iff hAf).2 hqle))
+    · exact Finset.mem_range.mpr (Nat.lt_succ_of_le ((Nat.le_floor_iff hAn).2 hnle))
 
 def weights (ν A : ℝ) : Finset ℝ := by
   classical
@@ -120,12 +122,10 @@ theorem weight_injective_of_irrational {ν : ℝ} (hi : Irrational ν) :
     have hn : (p.2 : ℝ) = (q.2 : ℝ) := by linarith
     exact Prod.ext hq (by exact_mod_cast hn)
   · exfalso
-    have hd : (p.1 : ℤ) - (q.1 : ℤ) ≠ 0 := by
-      exact sub_ne_zero.mpr (by exact_mod_cast hq)
     have hdR : (p.1 : ℝ) - (q.1 : ℝ) ≠ 0 := by
       exact sub_ne_zero.mpr (by exact_mod_cast hq)
     apply hi.ne_rational ((q.2 : ℤ) - (p.2 : ℤ))
-      (2 * ((p.1 : ℤ) - (q.1 : ℤ))) (mul_ne_zero (by norm_num) hd)
+      (2 * ((p.1 : ℤ) - (q.1 : ℤ)))
     push_cast
     apply (eq_div_iff (mul_ne_zero (by norm_num : (2 : ℝ) ≠ 0) hdR)).2
     unfold weight at he
