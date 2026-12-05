@@ -30,9 +30,9 @@ private theorem tensor_memLp (g f : L2C μ) :
     (Lp.memLp f)
   have hp := hg.mul_prod hf
   have hgm := (Lp.aestronglyMeasurable g).comp_quasiMeasurePreserving
-    Measure.quasiMeasurePreserving_fst
+    (Measure.quasiMeasurePreserving_fst (μ := μ) (ν := μ))
   have hfm := (Lp.aestronglyMeasurable f).comp_quasiMeasurePreserving
-    Measure.quasiMeasurePreserving_snd
+    (Measure.quasiMeasurePreserving_snd (μ := μ) (ν := μ))
   have hm : AEStronglyMeasurable (fun p : α × α => g p.1 * conj (f p.2))
       (μ.prod μ) :=
     hgm.mul (Complex.continuous_conj.comp_aestronglyMeasurable hfm)
@@ -57,7 +57,7 @@ theorem tensor_inner (g f h k : L2C μ) :
       fun p => inner ℂ (g p.1) (h p.1) * inner ℂ (k p.2) (f p.2) := by
     filter_upwards [tensor_ae g f, tensor_ae h k] with p h1 h2
     rw [h1,h2]
-    simp [RCLike.inner_apply, map_mul, mul_comm, mul_left_comm, mul_assoc]
+    simp [RCLike.inner_apply, map_mul, mul_comm, mul_left_comm]
   rw [integral_congr_ae he]
   rw [MeasureTheory.integral_prod_mul
     (fun x : α => inner ℂ (g x) (h x)) (fun y : α => inner ℂ (k y) (f y))]
@@ -120,7 +120,9 @@ def tensorRight (f : L2C μ) : L2C μ →L[ℂ] K2C μ :=
     { toFun := fun g => tensor g f
       map_add' := fun g h => tensor_add_left g h f
       map_smul' := fun c g => tensor_smul_left c g f }
-    ‖f‖ (fun g => by rw [tensor_norm,mul_comm ‖g‖ ‖f‖])
+    ‖f‖ (fun g => by
+      change ‖tensor g f‖ ≤ ‖f‖ * ‖g‖
+      rw [tensor_norm,mul_comm ‖g‖ ‖f‖])
 
 def functional (K : K2C μ) (f : L2C μ) : L2C μ →L[ℂ] ℂ :=
   (innerSL ℂ K) ∘L tensorRight f
@@ -209,7 +211,7 @@ theorem complex_kernel_HS (K : K2C μ) (b : HilbertBasis ι ℂ (L2C μ)) :
         (inner_conj_symm _ _).symm
       rw [hc,Complex.conj_mul']
       change ((‖inner ℂ (b j) x‖ : ℂ)^2).re = F (i,j)
-      simp only [Complex.ofReal_pow,Complex.ofReal_re]
+      rw [← Complex.ofReal_pow,Complex.ofReal_re]
       dsimp [F,v,x]
       rw [inner_operator_rev]
     change HasSum (fun j => (inner ℂ x (b j)*inner ℂ (b j) x).re)
@@ -217,7 +219,8 @@ theorem complex_kernel_HS (K : K2C μ) (b : HilbertBasis ι ℂ (L2C μ)) :
     simp_rw [he] at hp
     have hh := hp.tsum_eq
     rw [inner_self_eq_norm_sq_to_K] at hh
-    simpa [x] using hh
+    rw [← Complex.ofReal_pow,Complex.ofReal_re] at hh
+    exact hh
   have hsum := hs.prod
   have htotal := hs.tsum_prod
   simp_rw [hrow] at hsum htotal
@@ -233,6 +236,7 @@ theorem hartreeComplexK_ae :
     hartreeKernelL2_ae] with p h1 h2
   change (Complex.ofRealCLM.compLp hartreeKernelL2) p = _
   rw [h1,h2,Complex.ofRealCLM_apply]
+  rfl
 
 def hartreeComplexOperator : L2C halfLineMeasure →L[ℂ] L2C halfLineMeasure :=
   operator hartreeComplexK
@@ -252,7 +256,7 @@ theorem hartree_complex_weak_apply (f g : L2C halfLineMeasure) :
   apply integral_congr_ae
   filter_upwards [hartreeComplexK_ae,tensor_ae g f] with p hk ht
   rw [hk,ht]
-  simp [RCLike.inner_apply, map_mul, mul_comm, mul_left_comm, mul_assoc]
+  simp [RCLike.inner_apply, map_mul, mul_comm, mul_left_comm]
 
 #print axioms tensor_inner
 #print axioms tensor_norm
