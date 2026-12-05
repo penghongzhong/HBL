@@ -3,7 +3,7 @@ on:
   push:
     branches: [hbl-v7-audit-20261205]
     paths:
-      - 'HBL/V7/**'
+      - 'HBL/V7/WeightCollision.lean'
       - '.github/workflows/hbl-v7-weight-collision.yml'
   workflow_dispatch:
 permissions:
