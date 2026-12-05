@@ -62,7 +62,8 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=['phase_basis_zero','phase_basis_wronskian','variation_of_parameters','phase_tail_formula']
+          targets=['phase_basis_zero','phase_basis_wronskian','variation_of_parameters','phase_tail_formula',
+          'phi_over_r_limit','theta_over_r_limit','tail_slope','no_linear_tail_iff']
           for n in targets:
               name='HBL.V7.Phase.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
