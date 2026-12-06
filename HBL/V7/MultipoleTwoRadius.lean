@@ -72,8 +72,7 @@ theorem leftEuler_lift (F : ℝ → ℝ) (M m : ℝ) (hM : M ≠ 0)
           (4*Real.pi)*((2:ℝ)*M⁻¹^(2-1)*(-1/M^2))*F (m/M) +
           (4*Real.pi)*(M⁻¹)^2*(deriv F (m/M)*(-m/M^2))
       norm_num
-      field_simp [hM]
-      <;> ring
+      field_simp [hM] <;> ring
   unfold leftEuler
   rw [hd'.deriv]
   unfold lift EulerLeft
