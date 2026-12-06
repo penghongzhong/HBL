@@ -70,7 +70,10 @@ theorem reversed_cutoff_adjoint (outer inside : ℝ → ℝ)
   rw [actual_complex_adjoint]
   congr 2
   apply Lp.ext (μ := halfLineMeasure.prod halfLineMeasure)
-  exact ht.coeFn_toLp.trans (hfun ▸ hr.coeFn_toLp.symm)
+  have hleft := ht.coeFn_toLp
+  filter_upwards [hleft,hr.coeFn_toLp] with p hp hq
+  rw [hp,hq]
+  exact congrFun hfun p
 
 theorem adjoint_rank_one {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] [CompleteSpace E] (a b : E) :
