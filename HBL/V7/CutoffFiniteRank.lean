@@ -30,6 +30,7 @@ theorem outer_factor_memLp (R : ℝ) (n : ℕ) (outer : ℝ → ℝ)
   apply bounded_weight_memLp _ (outerWeight R (2*n+1))
     (hm.mul (A_measurable n)) (outerWeight_memLp R (2*n+1) hR) |c|
   filter_upwards with r
+  change |outer r * A n r| ≤ |c| * |outerWeight R (2*n+1) r|
   by_cases hr : r ∈ Ici (2*R)
   · have he : A n r = c * outerWeight R (2*n+1) r := by
       rw [outerWeight,indicator_of_mem hr]
@@ -55,6 +56,7 @@ theorem inner_factor_memLp (R : ℝ) (n : ℕ) (inside : ℝ → ℝ)
   have hp : ∀ᵐ r ∂halfLineMeasure, r ∈ Ioi (0:ℝ) :=
     ae_restrict_mem measurableSet_Ioi
   filter_upwards [hp] with r hr
+  change |B n r * inside r| ≤ 1 * |innerWeight R (2*n+1) r|
   by_cases hri : r ∈ Icc (0:ℝ) R
   · have he : B n r = innerWeight R (2*n+1) r := by
       rw [innerWeight,indicator_of_mem hri]
@@ -97,7 +99,7 @@ theorem finite_tensor_ae (s : Finset ℕ)
   induction s using Finset.induction_on with
   | empty =>
     simp only [Finset.sum_empty]
-    exact Lp.coeFn_zero
+    exact Lp.coeFn_zero ℝ 2 (halfLineMeasure.prod halfLineMeasure)
   | @insert n s hn ih =>
     simp only [Finset.sum_insert hn]
     have h1 := (Measure.quasiMeasurePreserving_fst
@@ -146,7 +148,9 @@ theorem actual_finite_rank_expansion (R : ℝ) (N : ℕ) (outer inside : ℝ →
     change E p = cutoffRemainder outer inside N p.1 p.2 at hE
     rw [hp,Pi.add_apply,hs,hE]
     exact (cutoff_split outer inside N p.1 p.2).symm
-  let hk := (Lp.memLp (S+E)).congr hK
+  have hSE : MemLp (S+E : RealKernelL2 halfLineMeasure) 2
+      (halfLineMeasure.prod halfLineMeasure) := Lp.memLp (S+E)
+  let hk := hSE.congr hK
   refine ⟨hk,he,?_⟩
   change operator (hk.toLp _) = _ + operator E
   have hEq : hk.toLp (Function.uncurry (cutoffKernel outer inside)) = S+E := by
