@@ -62,8 +62,9 @@ theorem actual_complex_weak_apply (k : ℝ → ℝ → ℝ)
   apply integral_congr_ae
   filter_upwards [liftReal_ae (hk.toLp (Function.uncurry k)),
     hk.coeFn_toLp,tensor_ae g f] with p h0 h1 ht
+  change (hk.toLp (Function.uncurry k)) p = k p.1 p.2 at h1
   rw [h0,h1,ht]
-  simp [RCLike.inner_apply,map_mul,mul_comm,mul_left_comm]
+  simp [RCLike.inner_apply,map_mul,mul_comm]
 
 theorem complex_rankOne_at_most_one {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] (a b : E) :
