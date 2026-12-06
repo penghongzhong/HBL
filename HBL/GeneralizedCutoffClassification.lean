@@ -15,8 +15,7 @@ theorem nonlogCoeff_ne_zero (alpha : ℝ) (n : ℕ)
   unfold nonlogCoeff
   apply div_ne_zero (div_ne_zero ?_ ?_) (sub_ne_zero.mpr h1)
   · apply Finset.prod_ne_zero_iff.mpr
-    intro j _
-    intro hj
+    intro j _ hj
     by_cases hz : j = 0
     · subst j
       simp at hj
@@ -74,9 +73,11 @@ theorem rankOne_coeff_exact {E : Type*} [NormedAddCommGroup E]
     (InnerProductSpace.rankOne ℝ (coeff alpha n • a) b).rank =
       if alpha = 2 then 0 else 1 := by
   by_cases h : alpha = 2
-  · simp only [h, if_true, (coeff_zero_iff alpha n ha hn).2 h, zero_smul, zero_rankOne]
-    simp
-  · simp only [h, if_false]
+  · have hc : coeff alpha n = 0 := (coeff_zero_iff alpha n ha hn).2 h
+    rw [hc,zero_smul,zero_rankOne]
+    simp [h]
+  · have ht : (if alpha = 2 then (0 : Cardinal) else 1) = 1 := by simp [h]
+    rw [ht]
     have hc : coeff alpha n ≠ 0 := fun hz => h ((coeff_zero_iff alpha n ha hn).1 hz)
     exact InnerProductSpace.rank_rankOne (smul_ne_zero hc hau) hbu
 
