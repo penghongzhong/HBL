@@ -4,6 +4,9 @@ on:
     branches: [hbl-v7-audit-20261205]
     paths:
       - 'HBL/V7/MultipoleRatioRemainder.lean'
+      - 'HBL/V7/MultipoleEulerDerivative.lean'
+      - 'HBL/V7/MultipoleEulerMajorant.lean'
+      - 'HBL/V7/MultipoleSeries.lean'
       - '.github/workflows/hbl-v7-ratio-remainder.yml'
   workflow_dispatch:
 permissions:
