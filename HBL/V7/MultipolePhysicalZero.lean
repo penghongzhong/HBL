@@ -15,7 +15,8 @@ theorem coordMeasure_neg_map :
     coordMeasure.map (fun x : ℝ => -x) = coordMeasure := by
   apply Measure.ext
   intro A hA
-  rw [Measure.map_apply measurable_id.neg hA,coordMeasure_reflection A hA]
+  have hn : Measurable (fun x : ℝ => -x) := measurable_id.neg
+  rw [Measure.map_apply hn hA,coordMeasure_reflection A hA]
 
 theorem angular_even (M m : ℝ) :
     angularIntegral axis M (-m) = angularIntegral axis M m := by
@@ -31,12 +32,13 @@ theorem angular_even (M m : ℝ) :
       pointKernel axis M m ω = F (coord ω) := pointKernel_axis M m ω
   unfold angularIntegral
   simp_rw [he,he']
+  have hn : Measurable (fun x : ℝ => -x) := measurable_id.neg
   have h1 := integral_map_of_stronglyMeasurable (μ := surface)
-    coord_measurable (hm.comp measurable_id.neg).stronglyMeasurable
+    coord_measurable (hm.comp hn).stronglyMeasurable
   have h2 := integral_map_of_stronglyMeasurable (μ := surface)
     coord_measurable hm.stronglyMeasurable
   have h3 := integral_map_of_stronglyMeasurable (μ := coordMeasure)
-    measurable_id.neg hm.stronglyMeasurable
+    hn hm.stronglyMeasurable
   change (∫ u, F (-u) ∂coordMeasure) = _ at h1
   change (∫ u, F u ∂coordMeasure) = _ at h2
   rw [coordMeasure_neg_map] at h3
@@ -59,7 +61,7 @@ theorem tailSeries_even (N j l : ℕ) (z : ℝ) :
   rw [pow_mul,neg_sq,pow_mul]
 
 theorem angularRemainder_signed (N : ℕ) (M m : ℝ)
-    (hM : 0 < M) (hm : |m| < M) :
+    (_hM : 0 < M) (hm : |m| < M) :
     angularRemainder N M m = lift (tailSeries N 0 0) M m := by
   rcases lt_trichotomy m 0 with hn | hz | hp
   · have hpos : 0 < -m := neg_pos.mpr hn
@@ -83,6 +85,8 @@ theorem angularRemainder_hasDerivAt_zero (N : ℕ) (M : ℝ) (hM : 0 < M) :
     exact ht
   have hh := (ht'.comp 0 harg).const_mul ((4*Real.pi)*(M⁻¹)^2)
   have h : HasDerivAt (fun m => lift (tailSeries N 0 0) M m) 0 0 := by
+    change HasDerivAt (fun m => lift (tailSeries N 0 0) M m)
+      ((4*Real.pi)*(M⁻¹)^2*(0*(1/M))) 0 at hh
     simpa only [mul_zero,zero_mul] using hh
   apply h.congr_of_eventuallyEq
   have hn : Ioo (-M) M ∈ nhds (0:ℝ) := isOpen_Ioo.mem_nhds ⟨by linarith,hM⟩
