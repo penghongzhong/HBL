@@ -37,9 +37,15 @@ theorem finite_kernel_measurable (s : Finset ℕ) :
   induction s using Finset.induction_on with
   | empty => simp
   | @insert n s hn ih =>
-    simpa only [Finset.sum_insert hn] using
-      (((A_measurable n).comp measurable_fst).mul
-        ((B_measurable n).comp measurable_snd)).add ih
+    have he :
+        (fun p : ℝ × ℝ => ∑ j ∈ insert n s, A j p.1 * B j p.2) =
+        ((A n ∘ Prod.fst) * (B n ∘ Prod.snd) +
+          (fun p : ℝ × ℝ => ∑ j ∈ s, A j p.1 * B j p.2)) := by
+      funext p
+      simp only [Finset.sum_insert hn, Pi.add_apply, Pi.mul_apply, Function.comp_apply]
+    rw [he]
+    exact (((A_measurable n).comp measurable_fst).mul
+      ((B_measurable n).comp measurable_snd)).add ih
 
 theorem remainder_measurable (outer inner : ℝ → ℝ) (ho : Measurable outer)
     (hi : Measurable inner) (N : ℕ) :
