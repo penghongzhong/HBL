@@ -4,6 +4,7 @@ on:
     branches: [hbl-v7-env19-cutoff-20261206]
     paths:
       - 'HBL/V7/Env19MomentBasis.lean'
+      - 'HBL/V7/Env19MomentTests.lean'
       - '.github/workflows/hbl-v7-env19-moment-basis.yml'
   workflow_dispatch:
 permissions:
