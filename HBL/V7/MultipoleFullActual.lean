@@ -20,7 +20,7 @@ theorem tail_summable_abs (N j l : ℕ) (z : ℝ) (hz : |z| < 1) :
   obtain ⟨C,hC,h⟩ := shiftedEulerTail_bound N j l θ hθ hθ1
   have hs := (h |z| (abs_nonneg z) hzθ).1
   apply Summable.of_norm
-  simpa only [term_norm_abs] using hs
+  exact hs.congr (fun k => (term_norm_abs N j l k z).symm)
 
 theorem tail_right_abs (N j l : ℕ) (z : ℝ) (hz : |z| < 1) :
     EulerRight (tailSeries N j l) z = tailSeries N j (l+1) z := by
@@ -51,7 +51,8 @@ theorem fullProfile_hasDerivAt (j l : ℕ) (z : ℝ) (hz : |z| < 1) :
     HasDerivAt (fullProfile j l) (∑' k,derivativeTerm 0 j l k z) z := by
   have h := (hasDerivAt_const z ((-(2:ℝ))^j*(0:ℝ)^l)).add
     (tailSeries_hasDerivAt_abs 0 j l z hz)
-  simpa only [zero_add,fullProfile] using h
+  change HasDerivAt (fullProfile j l) (0 + ∑' k,derivativeTerm 0 j l k z) z at h
+  rwa [zero_add] at h
 
 theorem fullProfile_right (j l : ℕ) (z : ℝ) (hz : |z| < 1) :
     EulerRight (fullProfile j l) z = fullProfile j (l+1) z := by
@@ -86,7 +87,9 @@ theorem fullProfile_hasSum (j l : ℕ) (z : ℝ) (hz : |z| < 1) :
     intro k
     rw [mode_succ]
   rw [Finset.sum_range_one,mode_zero,ht] at h
-  exact hs.hasSum.congr_right h.symm
+  change fullProfile j l z = ∑' n, mode j l n z at h
+  rw [h]
+  exact hs.hasSum
 
 def agreeSigned (f g : ℝ → ℝ → ℝ) : Prop :=
   ∀ M m : ℝ, |m| < M → f M m = g M m
@@ -123,8 +126,10 @@ theorem signed_full_base :
   unfold angularRemainder lift at h
   rw [hp,mul_one] at h
   unfold lift fullProfile
-  norm_num
-  linarith
+  simp only [pow_zero,one_mul]
+  calc
+    _ = (4*Real.pi)*(M⁻¹)^2 + (4*Real.pi)*(M⁻¹)^2*tailSeries 0 0 0 (m/M) := by linarith only [h]
+    _ = _ := by ring
 
 theorem signed_full_right (j l : ℕ) :
     agreeSigned (rightEuler (lift (fullProfile j l))) (lift (fullProfile j (l+1))) := by
