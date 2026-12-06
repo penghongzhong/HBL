@@ -21,7 +21,6 @@ theorem liftReal_ae (u : Lp ℝ 2 ν) :
   filter_upwards [Complex.ofRealCLM.coeFn_compLp' u] with x hx
   change (Complex.ofRealCLM.compLp u) x = _
   rw [hx,Complex.ofRealCLM_apply]
-  rfl
 
 theorem liftReal_norm (u : Lp ℝ 2 ν) : ‖liftReal u‖ = ‖u‖ := by
   have hn : ∀ᵐ x ∂ν, ‖liftReal u x‖ = ‖u x‖ := by
@@ -72,7 +71,7 @@ theorem complex_operator_add (K L : K2C μ) :
   intro f
   apply ext_inner_right ℂ
   intro g
-  simp only [ContinuousLinearMap.add_apply,inner_operator,inner_add_left]
+  simp only [add_apply,inner_operator,inner_add_left]
 
 theorem complex_operator_zero : operator (0 : K2C μ) = 0 := by
   apply ContinuousLinearMap.ext
