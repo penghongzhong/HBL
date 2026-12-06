@@ -1,5 +1,7 @@
 import HBL.V7.MultipoleEulerMajorant
 import Mathlib.Analysis.Calculus.SmoothSeries
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Tactic
 
 /-!
@@ -23,11 +25,10 @@ theorem term_hasDerivAt (N j l k : ℕ) (z : ℝ) :
     HasDerivAt (fun z => term N j l z k) (derivativeTerm N j l k z) z := by
   let n := (nIndex N k : ℝ)
   let a := (1/(2*n+1))*(-(2*n+2))^j*(2*n)^l
-  have h := ((hasDerivAt_id z).pow (2*nIndex N k)).const_mul a
+  have h := (hasDerivAt_pow (2*nIndex N k) z).const_mul a
   change HasDerivAt (fun y : ℝ => a*y^(2*nIndex N k))
     (a*(2*n)*z^(2*nIndex N k-1)) z
   convert h using 1
-  simp only [id_eq,mul_one]
   unfold n
   push_cast
   ring
@@ -79,7 +80,7 @@ theorem derivativeTerm_bound (N j l k : ℕ) (z θ : ℝ)
 
 theorem term_euler_right (N j l k : ℕ) (z : ℝ) :
     z*derivativeTerm N j l k z = term N j (l+1) z k := by
-  unfold derivativeTerm term
+  dsimp only [derivativeTerm,term]
   have hp : 2*nIndex N k-1+1 = 2*nIndex N k := by unfold nIndex; omega
   have hzpow : z^(2*nIndex N k) = z^(2*nIndex N k-1)*z :=
     (congrArg (fun m : ℕ => z^m) hp).symm.trans (pow_succ z _)
@@ -90,7 +91,7 @@ theorem term_euler_left (N j l k : ℕ) (z : ℝ) :
     -2*term N j l z k-z*derivativeTerm N j l k z =
       term N (j+1) l z k := by
   rw [term_euler_right]
-  unfold term
+  dsimp only [term]
   rw [pow_succ (2*(nIndex N k:ℝ)) l,pow_succ (-(2*(nIndex N k:ℝ)+2)) j]
   ring
 
