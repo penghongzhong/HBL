@@ -34,7 +34,7 @@ theorem coeff_recurrence (alpha : ℝ) (n : ℕ) :
     have h1 : 2*(n:ℝ)+1 ≠ 0 := by positivity
     have h2 : 2*(n:ℝ)+2 ≠ 0 := by positivity
     have h3 : 2*(n:ℝ)+3 ≠ 0 := by positivity
-    field_simp [h1,h2,h3] <;> ring
+    field_simp [h1,h2,h3]; ring
   · simpa only [coeff,ite_eq_right h] using nonlog_recurrence alpha n h
 
 theorem abs_ratio_le_one (alpha : ℝ) (n : ℕ)
