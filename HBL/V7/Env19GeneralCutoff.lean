@@ -17,7 +17,7 @@ theorem compact_difference_bounded
     (hlo : ∀ x ≤ (1 : ℝ), d x = 0)
     (hhi : ∀ x ≥ (2 : ℝ), d x = 0) :
     ∃ B : ℝ, ∀ x, |d x| ≤ B := by
-  obtain ⟨a, ha, hmax⟩ := isCompact_Icc.exists_isMaxOn
+  obtain ⟨a, _ha, hmax⟩ := isCompact_Icc.exists_isMaxOn
     (nonempty_Icc.mpr (by norm_num : (1 : ℝ) ≤ 2)) hd.abs.continuousOn
   refine ⟨|d a|, ?_⟩
   intro x
@@ -74,10 +74,31 @@ theorem weighted_nonlocal_add_ae
   change resonancePlus r * (∫ rho, hartreeKernel r rho * (q rho + d rho) ∂halfLineMeasure) =
     resonancePlus r * (∫ rho, hartreeKernel r rho * q rho ∂halfLineMeasure) +
       resonancePlus r * (∫ rho, hartreeKernel r rho * d rho ∂halfLineMeasure)
-  rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul, ← integral_add hqr hdr]
-  apply integral_congr_ae
-  filter_upwards with rho
-  ring
+  calc
+    resonancePlus r * (∫ rho, hartreeKernel r rho * (q rho + d rho) ∂halfLineMeasure) =
+      ∫ rho, resonancePlus r * hartreeKernel r rho * q rho +
+        resonancePlus r * hartreeKernel r rho * d rho ∂halfLineMeasure := by
+          rw [← integral_const_mul]
+          apply integral_congr_ae
+          filter_upwards with rho
+          ring
+    _ = (∫ rho, resonancePlus r * hartreeKernel r rho * q rho ∂halfLineMeasure) +
+        (∫ rho, resonancePlus r * hartreeKernel r rho * d rho ∂halfLineMeasure) :=
+      integral_add hqr hdr
+    _ = _ := by
+      have hQ : (∫ rho, resonancePlus r * hartreeKernel r rho * q rho ∂halfLineMeasure) =
+          resonancePlus r * (∫ rho, hartreeKernel r rho * q rho ∂halfLineMeasure) := by
+        rw [← integral_const_mul]
+        apply integral_congr_ae
+        filter_upwards with rho
+        ring
+      have hD : (∫ rho, resonancePlus r * hartreeKernel r rho * d rho ∂halfLineMeasure) =
+          resonancePlus r * (∫ rho, hartreeKernel r rho * d rho ∂halfLineMeasure) := by
+        rw [← integral_const_mul]
+        apply integral_congr_ae
+        filter_upwards with rho
+        ring
+      rw [hQ, hD]
 
 theorem general_cutoff_charge
     (ch : HartreeChannel) (chi : ℝ → ℝ)
@@ -127,10 +148,13 @@ theorem general_cutoff_charge
   refine ⟨(hfix.add hzero.1).congr hsum.symm, ?_⟩
   change (∫ r, channelResonance ch r *
       channelApply ch (fun x => model x + d x) r ∂halfLineMeasure) = -channelLimit ch
-  rw [integral_congr_ae hsum, integral_add hfix hzero.1]
-  change channelPairing ch (channelAffineSource ch) +
-      channelPairing ch (channelApply ch d) = -channelLimit ch
-  rw [hval, hzero.2, add_zero]
+  rw [integral_congr_ae hsum]
+  calc
+    (∫ r, channelResonance ch r * channelAffineSource ch r +
+      channelResonance ch r * channelApply ch d r ∂halfLineMeasure) =
+      channelPairing ch (channelAffineSource ch) + channelPairing ch (channelApply ch d) := by
+        simpa only [channelPairing, Pi.add_apply] using integral_add hfix hzero.1
+    _ = -channelLimit ch := by rw [hval, hzero.2, add_zero]
 
 #print axioms compact_difference_bounded
 #print axioms actual_plus_compact_charge_zero
