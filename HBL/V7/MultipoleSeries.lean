@@ -54,13 +54,9 @@ theorem normalized_remainder (N : ℕ) (z θ : ℝ)
     intro n hn
     rw [coeff,pow_succ]
     ring
-  have hcast : (fun n : ℕ => z^(2*n+1)/(2*(n:ℝ)+1)) =
-      fun n : ℕ => z^(2*n+1)/(↑(2*n+1) : ℝ) := by
-    funext n
-    push_cast
   have hraw : |1/2*Real.log ((1+z)/(1-z))-z*partialSum N z| ≤
       z^(2*(N+1)+1)/(1-z^2) := by
-    rw [← hsum,hcast]
+    rw [← hsum]
     exact h
   have he : 1/2*Real.log ((1+z)/(1-z))-z*partialSum N z =
       z*(Real.log ((1+z)/(1-z))/(2*z)-partialSum N z) := by
@@ -70,10 +66,13 @@ theorem normalized_remainder (N : ℕ) (z θ : ℝ)
   rw [hpow,pow_succ] at hraw
   have hfirst : |Real.log ((1+z)/(1-z))/(2*z)-partialSum N z| ≤
       (1-z^2)⁻¹*z^(2*N+2) := by
-    apply (mul_le_mul_left₀ hz).mp
-    calc
-      _ ≤ z^(2*N+2)*z/(1-z^2) := hraw
-      _ = _ := by ring
+    have hmul : z * |Real.log ((1+z)/(1-z))/(2*z)-partialSum N z| ≤
+        z*((1-z^2)⁻¹*z^(2*N+2)) := by
+      calc
+        _ ≤ z^(2*N+2)*z/(1-z^2) := hraw
+        _ = _ := by ring
+    by_contra! hbad
+    exact (not_lt_of_ge hmul) (mul_lt_mul_of_pos_left hbad hz)
   have hinv : (1-z^2)⁻¹ ≤ (1-θ^2)⁻¹ := by
     apply (inv_le_inv₀ hd hdt).2
     have hs := pow_le_pow_left₀ hz.le hθ 2
