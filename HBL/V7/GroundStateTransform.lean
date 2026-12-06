@@ -55,11 +55,12 @@ theorem inner_basis (x : E3) (i : Fin 3) :
 theorem R_deriv (x : E3) :
     HasFDerivAt R ((1/R x) • innerSL ℝ x) x := by
   have h := (Q_deriv x).sqrt (Q_pos x).ne'
-  change HasFDerivAt R ((1/(2*R x)) • (2 • innerSL ℝ x)) x at h
+  change HasFDerivAt R ((1/(2*R x)) • ((2:ℕ) • innerSL ℝ x)) x at h
   have he : (1/(2*R x))*(2:ℝ) = 1/R x := by
     field_simp [(R_pos x).ne']
-  have he' : ((1/(2*R x)) • ((2:ℝ) • innerSL ℝ x)) =
-      (1/R x) • innerSL ℝ x := by rw [smul_smul,he]
+  have he' : ((1/(2*R x)) • ((2:ℕ) • innerSL ℝ x)) =
+      (1/R x) • innerSL ℝ x := by
+    rw [← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_ofNat,smul_smul,he]
   rw [he'] at h
   exact h
 
