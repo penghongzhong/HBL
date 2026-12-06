@@ -48,7 +48,7 @@ theorem real_L2_square_integral (a : RealL2 μ) :
 
 theorem dominated_kernel_memLp (k : α × α → ℝ)
     (hk : AEStronglyMeasurable k (μ.prod μ))
-    (a b : RealL2 μ) (C : ℝ) (hC : 0 ≤ C)
+    (a b : RealL2 μ) (C : ℝ) (_hC : 0 ≤ C)
     (hbound : ∀ᵐ p ∂(μ.prod μ), |k p| ≤ C * |a p.1| * |b p.2|) :
     MemLp k 2 (μ.prod μ) := by
   have ha : Integrable (fun x : α => (a x)^2) μ := (Lp.memLp a).integrable_sq
@@ -86,8 +86,12 @@ theorem dominated_kernel_norm_sq (k : α × α → ℝ)
         _ ≤ (C * |a p.1| * |b p.2|)^2 := hs
         _ = C^2 * ((a p.1)^2 * (b p.2)^2) := by rw [mul_pow,mul_pow,sq_abs,sq_abs]; ring
     _ = _ := by
-      rw [integral_const_mul,integral_prod_mul,real_L2_square_integral,
-        real_L2_square_integral]
+      rw [integral_const_mul]
+      have hprod : (∫ p : α × α, (a p.1)^2 * (b p.2)^2 ∂(μ.prod μ)) =
+          (∫ x, (a x)^2 ∂μ) * (∫ x, (b x)^2 ∂μ) :=
+        MeasureTheory.integral_prod_mul (μ := μ) (ν := μ)
+          (fun x : α => (a x)^2) (fun x : α => (b x)^2)
+      rw [hprod,real_L2_square_integral,real_L2_square_integral]
       ring
 
 theorem dominated_kernel_HS (k : α × α → ℝ)
