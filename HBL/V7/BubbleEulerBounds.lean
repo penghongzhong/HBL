@@ -51,7 +51,7 @@ theorem q_euler (r : ℝ) : D q r = 2*q r*(1-q r) := by
 
 theorem w_nonneg (r : ℝ) : 0 ≤ w r := by
   unfold w phiD
-  positivity
+  exact inv_nonneg.mpr (pow_nonneg (root_pos r).le 3)
 
 theorem w_euler (r : ℝ) : D w r = -3*q r*w r := by
   unfold D w
@@ -59,7 +59,6 @@ theorem w_euler (r : ℝ) : D w r = -3*q r*w r := by
   unfold pot q phi phiD
   rw [← root_sq r]
   field_simp [(root_pos r).ne']
-  ring
 
 theorem polynomial_step (p : ℝ[X]) (r : ℝ) :
     D (fun x => p.eval (q x)*w x) r =
@@ -68,7 +67,7 @@ theorem polynomial_step (p : ℝ[X]) (r : ℝ) :
   have h2 : HasDerivAt w (-pot r*phi r) r := phiD_deriv r
   have h := h1.mul h2
   change HasDerivAt (fun x => p.eval (q x)*w x)
-    (p.eval (q r)*(-pot r*phi r)+w r*(p.derivative.eval (q r)*(2*r/(1+r^2)^2))) r at h
+    (p.derivative.eval (q r)*(2*r/(1+r^2)^2)*w r+p.eval (q r)*(-pot r*phi r)) r at h
   unfold D
   rw [h.deriv]
   simp only [eval_sub,eval_mul,eval_C,eval_X,eval_one]
