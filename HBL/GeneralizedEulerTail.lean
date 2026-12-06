@@ -26,7 +26,7 @@ theorem mode_polynomial_bound (alpha : ℝ) (j l n : ℕ) (z : ℝ)
   calc
     _ ≤ 1 * (2*(n:ℝ)+3)^j * (2*(n:ℝ)+3)^l * |z|^(2*n) := by
       apply mul_le_mul_of_nonneg_right _ (pow_nonneg (abs_nonneg _) _)
-      apply mul_le_mul _ hl (pow_nonneg (abs_nonneg _) _) (by positivity)
+      apply mul_le_mul _ hl (pow_nonneg (mul_nonneg (abs_nonneg _) (abs_nonneg _)) _) (by positivity)
       exact mul_le_mul (coeff_abs_le_one alpha n ha hb) hj
         (pow_nonneg (abs_nonneg _) _) (by norm_num)
     _ = _ := by rw [one_mul,← pow_add]
