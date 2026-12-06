@@ -24,18 +24,18 @@ theorem nonlog_recurrence (alpha : ℝ) (n : ℕ) (ha : alpha ≠ 1) :
   have h1 : alpha-1 ≠ 0 := sub_ne_zero.mpr ha
   have h2 : 2*(n:ℝ)+2 ≠ 0 := by positivity
   have h3 : 2*(n:ℝ)+3 ≠ 0 := by positivity
-  field_simp [hfact,h1,h2,h3] <;> ring
+  field_simp [hfact,h1,h2,h3]; ring
 
 theorem coeff_recurrence (alpha : ℝ) (n : ℕ) :
     coeff alpha (n+1) = coeff alpha n * ratio alpha n := by
   by_cases h : alpha = 1
   · subst alpha
-    simp only [coeff,if_true,ratio,Nat.cast_add,Nat.cast_one]
+    simp only [coeff,ite_true,ratio,Nat.cast_add,Nat.cast_one]
     have h1 : 2*(n:ℝ)+1 ≠ 0 := by positivity
     have h2 : 2*(n:ℝ)+2 ≠ 0 := by positivity
     have h3 : 2*(n:ℝ)+3 ≠ 0 := by positivity
     field_simp [h1,h2,h3] <;> ring
-  · simpa only [coeff,if_neg h] using nonlog_recurrence alpha n h
+  · simpa only [coeff,ite_eq_right h] using nonlog_recurrence alpha n h
 
 theorem abs_ratio_le_one (alpha : ℝ) (n : ℕ)
     (ha : 0 < alpha) (hb : alpha < 3) : |ratio alpha n| ≤ 1 := by
