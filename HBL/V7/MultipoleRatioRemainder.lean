@@ -37,7 +37,7 @@ theorem shifted_tail_identity (N : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z < 1) :
     Real.log ((1+z)/(1-z))/(2*z) at hsum
   rw [he] at hsum
   unfold actualRemainder normalizedRow
-  rw [if_neg hz.ne']
+  rw [ite_eq_right hz.ne']
   linarith
 
 theorem partialSum_zero (N : ℕ) : partialSum N 0 = 1 := by
@@ -78,8 +78,8 @@ theorem uniform_tail_series (N j l : ℕ) (θ : ℝ)
   intro k z hz
   have hzpow : z^(2*N+2) ≤ 1 := pow_le_one₀ hz.1 (hz.2.trans hθ1.le)
   exact (term_bound N j l z θ hz.1 hz.2 k).trans
-    (by simpa only [one_mul] using mul_le_mul_of_nonneg_right hzpow
-      (weight_nonneg N (j+l) θ hθ.le k))
+    (by simpa only [one_mul] using (mul_le_mul_of_nonneg_right hzpow
+      (weight_nonneg N (j+l) θ hθ.le k)))
 
 def iterRight : ℕ → (ℝ → ℝ) → (ℝ → ℝ)
   | 0, f => f
