@@ -9,7 +9,7 @@ noncomputable section
 open Set MeasureTheory
 namespace HBL.V7.CutoffWeights
 open HBL.V7.CutoffMultipole HBL.V7.BubbleEuler HBL.V7.KernelEuler
-open HBL.Modulation.AffineTail
+open HBL.Modulation HBL.Modulation.AffineTail
 
 def outerWeight (R : ℝ) (m : ℕ) : ℝ → ℝ :=
   (Ici (2*R)).indicator (fun r => (r⁻¹)^m*w r)
