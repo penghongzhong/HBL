@@ -67,16 +67,20 @@ theorem leftEuler_lift (F : ℝ → ℝ) (M m : ℝ) (hM : M ≠ 0)
         (4*Real.pi)*(M⁻¹)^2*(deriv F (m/M)*(-m/M^2))) M := by
     convert hd using 1
     · rfl
-    · simp only [id_eq]
+    · change (4*Real.pi)*(-2/M^3)*F (m/M) +
+          (4*Real.pi)*(M⁻¹)^2*(deriv F (m/M)*(-m/M^2)) =
+          (4*Real.pi)*((2:ℝ)*M⁻¹^(2-1)*(-1/M^2))*F (m/M) +
+          (4*Real.pi)*(M⁻¹)^2*(deriv F (m/M)*(-m/M^2))
+      norm_num
       field_simp [hM]
-      ring
+      <;> ring
   unfold leftEuler
   rw [hd'.deriv]
   unfold lift EulerLeft
   field_simp [hM]
   ring
 
-theorem rightEuler_lift (F : ℝ → ℝ) (M m : ℝ) (hM : M ≠ 0)
+theorem rightEuler_lift (F : ℝ → ℝ) (M m : ℝ) (_hM : M ≠ 0)
     (hF : DifferentiableAt ℝ F (m/M)) :
     rightEuler (lift F) M m = lift (EulerRight F) M m := by
   have ha := (hasDerivAt_id m).div_const M
