@@ -94,7 +94,9 @@ theorem compact_test_bounds
   let a := min l 1 / 2
   let b := max r 2 + 1
   have hl0 : 0 < l := hpos hl
-  have ha0 : 0 < a := by dsimp [a]; positivity
+  have ha0 : 0 < a := by
+    dsimp [a]
+    exact div_pos (lt_min hl0 (by norm_num)) (by norm_num)
   have ha1 : a < 1 := by
     dsimp [a]
     linarith [min_le_right l (1 : ℝ)]
@@ -171,7 +173,7 @@ theorem affine_test_representation
       (fun r hr => by rw [hhi r hr, mul_zero])
   dsimp only [B] at hz
   rw [hA, hQ, hF] at hz
-  linarith
+  linear_combination hz
 
 #print axioms compact_test_pair_integrable
 #print axioms pair_eq_full
