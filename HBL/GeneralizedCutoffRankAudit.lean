@@ -44,7 +44,7 @@ theorem zero_rankOne {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E
     (b : E) : InnerProductSpace.rankOne ℝ (0:E) b = 0 := by
   apply ContinuousLinearMap.ext
   intro x
-  simp [InnerProductSpace.rankOne_apply]
+  simp
 
 #print axioms alpha_two_coeff_zero
 #print axioms alpha_two_coeff_zero_order
