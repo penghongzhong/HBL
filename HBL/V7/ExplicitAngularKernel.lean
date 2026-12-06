@@ -33,7 +33,7 @@ theorem angular_distance_sq (r ρ : ℝ) (ω : S2) :
 theorem pointKernel_axis (r ρ : ℝ) (ω : S2) :
     pointKernel axis r ρ ω = (denominator r ρ (coord ω))⁻¹ := by
   unfold pointKernel
-  rw [← inv_pow,angular_distance_sq]
+  rw [inv_pow,angular_distance_sq]
 
 theorem explicit_angular_kernel (r ρ : ℝ)
     (hr : 0 < r) (hρ : 0 < ρ) (hne : r ≠ ρ) :
@@ -45,7 +45,7 @@ theorem explicit_angular_kernel (r ρ : ℝ)
   unfold angularIntegral
   simp_rw [pointKernel_axis]
   rw [angular_coordinate_pushforward _ hm,
-    ← integral_Ioc_eq_integral_Icc,
+    integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by norm_num : (-1:ℝ) ≤ 1),
     explicit_logarithmic_row_from_coordinate_integral r ρ hr hρ hne]
   rfl
