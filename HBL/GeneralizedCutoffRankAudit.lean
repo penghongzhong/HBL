@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.l2Space
 
 noncomputable section
 open scoped BigOperators
@@ -32,8 +32,7 @@ theorem alpha_two_angular_separated (M m : ℝ)
     (2*Real.pi)/(M*m)*((M+m)-|M-m|) = 4*Real.pi/M := by
   have hM : 0 < M := hm.trans h
   rw [abs_of_nonneg (sub_nonneg.mpr h.le)]
-  field_simp [hm.ne',hM.ne']
-  <;> ring
+  field_simp [hm.ne',hM.ne']; ring
 
 theorem alpha_two_outer_factor_zero (n : ℕ) (hn : 1 ≤ n)
     (kappa r w : ℝ) :
