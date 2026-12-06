@@ -4,6 +4,8 @@ on:
     branches: [hbl-v7-audit-20261205]
     paths:
       - 'HBL/V7/MultipoleKernelTerminal.lean'
+      - 'HBL/V7/MultipoleKernelProduct.lean'
+      - 'HBL/V7/MultipoleTwoRadius.lean'
       - '.github/workflows/hbl-v7-kernel-terminal.yml'
   workflow_dispatch:
 permissions:
