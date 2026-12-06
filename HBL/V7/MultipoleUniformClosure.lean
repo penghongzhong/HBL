@@ -167,7 +167,7 @@ theorem reflected_kernel_remainder_bound (N j l : ℕ) :
   change |iterR j (iterL l (kernelRemainder N)) ρ r| ≤ _
   calc
     _ ≤ C*envelope N ρ r := h ρ r hr hlt hz
-    _ = _ := by unfold envelope; field_simp [hρ.ne']; ring
+    _ = _ := by unfold envelope; field_simp [hρ.ne']
 
 #print axioms kernel_iterEuler_zero
 #print axioms kernel_uniform_orders
