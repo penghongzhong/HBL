@@ -74,7 +74,7 @@ theorem term_bound (N j l : ℕ) (z θ : ℝ)
   change ‖(1/(2*n+1))*(-(2*n+2))^j*(2*n)^l*z^(2*nIndex N k)‖ ≤ _
   simp only [norm_mul,norm_pow,norm_neg,Real.norm_eq_abs,
     abs_of_nonneg hc,abs_of_nonneg (by positivity : 0 ≤ 2*n+2),
-    abs_of_nonneg (by positivity : 0 ≤ 2*n),abs_of_nonneg hz]
+    abs_of_nonneg hn,abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2),abs_of_nonneg hz]
   have he : 2*n+2 = 2*((k+N+2:ℕ):ℝ) := by
     unfold n nIndex
     push_cast
@@ -82,7 +82,9 @@ theorem term_bound (N j l : ℕ) (z θ : ℝ)
   calc
     _ ≤ (2*n+2)^(j+l)*(z^(2*N+2)*θ^(2*k)) :=
       mul_le_mul hcoeff hzpow (by positivity) (by positivity)
-    _ = _ := by rw [he]; ring
+    _ = z^(2*N+2)*((2*((k+N+2:ℕ):ℝ))^(j+l)*θ^(2*k)) := by
+      rw [he]
+      ring
 
 theorem shiftedEulerTail_bound (N j l : ℕ) (θ : ℝ)
     (hθ : 0 < θ) (hθ1 : θ < 1) :
