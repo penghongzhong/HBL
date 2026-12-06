@@ -150,7 +150,8 @@ theorem actual_finite_rank_expansion (R : ℝ) (N : ℕ) (outer inside : ℝ →
     exact (cutoff_split outer inside N p.1 p.2).symm
   have hSE : MemLp (S+E : RealKernelL2 halfLineMeasure) 2
       (halfLineMeasure.prod halfLineMeasure) := Lp.memLp (S+E)
-  let hk := hSE.congr hK
+  have hk : MemLp (Function.uncurry (cutoffKernel outer inside)) 2
+      (halfLineMeasure.prod halfLineMeasure) := (memLp_congr_ae hK).mp hSE
   refine ⟨hk,he,?_⟩
   change operator (hk.toLp _) = _ + operator E
   have hEq : hk.toLp (Function.uncurry (cutoffKernel outer inside)) = S+E := by
