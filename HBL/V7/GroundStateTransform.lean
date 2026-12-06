@@ -58,7 +58,9 @@ theorem R_deriv (x : E3) :
   change HasFDerivAt R ((1/(2*R x)) • (2 • innerSL ℝ x)) x at h
   have he : (1/(2*R x))*(2:ℝ) = 1/R x := by
     field_simp [(R_pos x).ne']
-  rw [smul_smul,he] at h
+  have he' : ((1/(2*R x)) • ((2:ℝ) • innerSL ℝ x)) =
+      (1/R x) • innerSL ℝ x := by rw [smul_smul,he]
+  rw [he'] at h
   exact h
 
 theorem dR (x : E3) (i : Fin 3) : d R i x = x i/R x := by
@@ -89,7 +91,7 @@ theorem db (i : Fin 3) (x : E3) :
       exact div_eq_mul_inv _ _
     · ext y
       simp only [add_apply,smul_apply,smul_eq_mul,
-        innerSL_apply_apply,EuclideanSpace.coe_proj]
+        innerSL_apply_apply,EuclideanSpace.coe_proj,Function.comp_apply]
       ring
   unfold d
   rw [hb'.fderiv]
@@ -220,7 +222,7 @@ theorem ground_state_transform (g : E3 → ℝ) (hg : ContDiff ℝ 1 g)
         (fun x => pow_ne_zero 2 (Q_pos x).ne')
     have h := compact_mul_integrable (hg.continuous.mul hg.continuous) hp hc.mul_right
     apply h.congr
-    exact Filter.Eventually.of_forall (fun x => by simp only [Pi.mul_apply, Pi.pow_apply, pow_two]; ring)
+    exact Filter.Eventually.of_forall (fun x => by simp only [Pi.mul_apply, pow_two]; ring)
   have hD (i : Fin 3) : Integrable (fun x => d (b i) i x*(g x)^2) := by
     have h := compact_mul_integrable (hg.continuous.mul hg.continuous)
       (db_continuous i) hc.mul_right
@@ -258,7 +260,12 @@ theorem ground_state_transform (g : E3 → ℝ) (hg : ContDiff ℝ 1 g)
   rw [integral_add hAD (hC i),integral_sub (hA i) (hD i),
     integral_add hAB (hC i),integral_add (hA i) (hB i)]
   have h := ibp_b hg hc i
-  simp only [← pow_two] at h
+  have h' : (∫ x, b i x*d (fun y => g y*g y) i x) =
+      -(∫ x, d (b i) i x*(g x)^2) := by
+    rw [h]
+    congr 1
+    apply integral_congr_ae
+    exact Filter.Eventually.of_forall (fun x => by ring)
   linarith
 
 theorem ground_state_nonnegative (g : E3 → ℝ) (hg : ContDiff ℝ 1 g)
