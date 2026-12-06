@@ -4,6 +4,8 @@ on:
     branches: [hbl-v7-audit-20261205]
     paths:
       - 'HBL/V7/MultipoleAngularEndpoint.lean'
+      - 'HBL/V7/MultipoleTwoRadius.lean'
+      - 'HBL/V7/MultipoleZeroRatio.lean'
       - '.github/workflows/hbl-v7-angular-endpoint.yml'
   workflow_dispatch:
 permissions:
