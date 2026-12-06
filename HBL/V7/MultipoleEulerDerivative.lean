@@ -67,7 +67,7 @@ theorem derivativeTerm_bound (N j l k : ℕ) (z θ : ℝ)
   change ‖(1/(2*n+1))*(-(2*n+2))^j*(2*n)^l*(2*n)*z^(2*nIndex N k-1)‖ ≤ _
   simp only [norm_mul,norm_pow,norm_neg,Real.norm_eq_abs,
     abs_of_nonneg hc,abs_of_nonneg (by positivity : 0 ≤ 2*n+2),
-    abs_of_nonneg (by positivity : 0 ≤ 2*n),abs_of_nonneg hz]
+    abs_of_nonneg hn,abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2),abs_of_nonneg hz]
   have he : 2*n+2 = 2*((k+N+2:ℕ):ℝ) := by
     unfold n nIndex
     push_cast
@@ -75,13 +75,15 @@ theorem derivativeTerm_bound (N j l k : ℕ) (z θ : ℝ)
   calc
     _ ≤ (2*n+2)^(j+l+1)*θ^(2*k) :=
       mul_le_mul hcoeff hzpow (by positivity) (by positivity)
-    _ = _ := by rw [he]
+    _ = (2*((k+N+2:ℕ):ℝ))^(j+l+1)*θ^(2*k) := by rw [he]
 
 theorem term_euler_right (N j l k : ℕ) (z : ℝ) :
     z*derivativeTerm N j l k z = term N j (l+1) z k := by
   unfold derivativeTerm term
   have hp : 2*nIndex N k-1+1 = 2*nIndex N k := by unfold nIndex; omega
-  rw [pow_succ (2*(nIndex N k:ℝ)) l,← hp, pow_succ z]
+  have hzpow : z^(2*nIndex N k) = z^(2*nIndex N k-1)*z :=
+    (congrArg (fun m : ℕ => z^m) hp).symm.trans (pow_succ z _)
+  rw [pow_succ (2*(nIndex N k:ℝ)) l,hzpow]
   ring
 
 theorem term_euler_left (N j l k : ℕ) (z : ℝ) :
