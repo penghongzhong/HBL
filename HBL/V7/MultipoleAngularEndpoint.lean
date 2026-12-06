@@ -52,7 +52,11 @@ theorem angular_series_absolute (M m : ℝ) (hm : 0 ≤ m) (hlt : m < M) :
   have hs := (angular_series M m hm hlt).summable
   apply hs.congr
   intro n
-  exact (Real.norm_of_nonneg (by unfold coeff; positivity)).symm
+  have hM : 0 < M := hm.trans_lt hlt
+  have h : 0 ≤ (4*Real.pi)*(M⁻¹)^2*(coeff n*(m/M)^(2*n)) :=
+    mul_nonneg (by positivity) (mul_nonneg (by unfold coeff; positivity)
+      (pow_nonneg (div_nonneg hm hM.le) _))
+  exact (Real.norm_of_nonneg h).symm
 
 theorem angularRemainder_zero (N : ℕ) (M : ℝ) :
     angularRemainder N M 0 = 0 := by
