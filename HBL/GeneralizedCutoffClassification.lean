@@ -1,4 +1,5 @@
 import HBL.GeneralizedCutoffRankAudit
+import Mathlib.Analysis.InnerProductSpace.Dual
 
 noncomputable section
 open scoped BigOperators
@@ -19,7 +20,7 @@ theorem nonlogCoeff_ne_zero (alpha : ℝ) (n : ℕ)
     by_cases hz : j = 0
     · subst j
       simp at hj
-      exact h1 hj
+      exact h1 (by linarith)
     by_cases ho : j = 1
     · subst j
       norm_num at hj
@@ -33,7 +34,7 @@ theorem coeff_zero_order (alpha : ℝ) : coeff alpha 0 = 1 := by
   by_cases h : alpha = 1
   · simp [coeff,h]
   · have h' : alpha - 1 ≠ 0 := sub_ne_zero.mpr h
-    simp [coeff,h,nonlogCoeff,Finset.prod_range_succ,h']
+    simp [coeff,h,nonlogCoeff,h']
 
 theorem coeff_zero_iff (alpha : ℝ) (n : ℕ) (ha : alpha < 3)
     (hn : 1 ≤ n) : coeff alpha n = 0 ↔ alpha = 2 := by
@@ -73,9 +74,9 @@ theorem rankOne_coeff_exact {E : Type*} [NormedAddCommGroup E]
     (InnerProductSpace.rankOne ℝ (coeff alpha n • a) b).rank =
       if alpha = 2 then 0 else 1 := by
   by_cases h : alpha = 2
-  · rw [if_pos h,(coeff_zero_iff alpha n ha hn).2 h,zero_smul,zero_rankOne]
+  · simp only [h, if_true, (coeff_zero_iff alpha n ha hn).2 h, zero_smul, zero_rankOne]
     simp
-  · rw [if_neg h]
+  · simp only [h, if_false]
     have hc : coeff alpha n ≠ 0 := fun hz => h ((coeff_zero_iff alpha n ha hn).1 hz)
     exact InnerProductSpace.rank_rankOne (smul_ne_zero hc hau) hbu
 
