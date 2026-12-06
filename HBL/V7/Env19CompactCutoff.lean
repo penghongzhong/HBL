@@ -10,7 +10,7 @@ noncomputable section
 open Set MeasureTheory Filter
 open scoped Topology ContDiff
 namespace HBL.V7.Env19
-open HBL.Modulation.AffineTail
+open HBL.Modulation HBL.Modulation.AffineTail
 
 private theorem deriv_zero_left (d : ℝ → ℝ)
     (hd : ∀ x ≤ (1 : ℝ), d x = 0) {r : ℝ} (hr : r < 1) :
@@ -155,7 +155,18 @@ theorem plus_compact_charge_zero
   have hI := (hg.1.add hb).sub ha
   refine ⟨hI.congr he.symm, ?_⟩
   change (∫ r, resonancePlus r * hPlusApply d r ∂halfLineMeasure) = 0
-  rw [integral_congr_ae he, integral_sub (hg.1.add hb) ha, integral_add hg.1 hb, hg.2, zero_add, hpair, sub_self]
+  rw [integral_congr_ae he]
+  calc
+    (∫ r, compactComm resonancePlus d r + d r * nonlocalApply resonancePlus r -
+        resonancePlus r * nonlocalApply d r ∂halfLineMeasure) =
+      (∫ r, compactComm resonancePlus d r + d r * nonlocalApply resonancePlus r ∂halfLineMeasure) -
+        (∫ r, resonancePlus r * nonlocalApply d r ∂halfLineMeasure) := by
+          simpa only [Pi.add_apply, Pi.sub_apply] using integral_sub (hg.1.add hb) ha
+    _ = (∫ r, compactComm resonancePlus d r ∂halfLineMeasure) +
+        (∫ r, d r * nonlocalApply resonancePlus r ∂halfLineMeasure) -
+        (∫ r, resonancePlus r * nonlocalApply d r ∂halfLineMeasure) := by
+          rw [integral_add hg.1 hb]
+    _ = 0 := by rw [hg.2, zero_add, hpair, sub_self]
 
 /-- Every admissible smooth cutoff has a compact affine difference from
 the already validated fixed cutoff. -/
