@@ -227,7 +227,7 @@ theorem ground_state_transform (g : E3 → ℝ) (hg : ContDiff ℝ 1 g)
     have h := compact_mul_integrable (hg.continuous.mul hg.continuous)
       (db_continuous i) hc.mul_right
     apply h.congr
-    exact Filter.Eventually.of_forall (fun x => by simp only [Pi.mul_apply, Pi.pow_apply, pow_two]; ring)
+    exact Filter.Eventually.of_forall (fun x => by simp only [Pi.mul_apply, pow_two]; ring)
   have hE (i : Fin 3) : Integrable (fun x => W x^2*(d (fun y => g y*R y) i x)^2) := by
     have h := compact_mul_integrable
       ((d_continuous hGR i).mul (d_continuous hGR i))
