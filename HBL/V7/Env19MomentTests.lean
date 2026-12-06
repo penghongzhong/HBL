@@ -1,5 +1,6 @@
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Tactic
 
 /-! Compact double primitives of tests with zero zeroth and first moments.
@@ -34,7 +35,11 @@ theorem doublePrimitive_derivative (f : ℝ → ℝ) (hf : Continuous f) (r : �
   have h₁ := primitive_derivative f hf r
   have h₂ := primitive_derivative (fun x => x * f x) (continuous_id.mul hf) r
   have h := ((hasDerivAt_id r).mul h₁).sub h₂
-  convert h using 1 <;> simp [doublePrimitive] <;> ring
+  convert h using 1
+  · funext x
+    simp only [doublePrimitive, Pi.sub_apply, Pi.mul_apply, id_eq]
+  · simp only [id_eq, one_mul]
+    ring
 
 theorem doublePrimitive_smooth_second
     (f : ℝ → ℝ) (hf : ContDiff ℝ ∞ f) :
@@ -74,7 +79,7 @@ private theorem primitive_zero_right
         exact hfar x (by simpa [min_eq_left hr] using hx.1)
       _ = 0 := intervalIntegral.integral_zero
   have hsplit := intervalIntegral.integral_add_adjacent_intervals
-    (hf.intervalIntegrable 0 b) (hf.intervalIntegrable b r)
+    (hf.intervalIntegrable (μ := volume) 0 b) (hf.intervalIntegrable (μ := volume) b r)
   change primitive f b + (∫ x in b..r, f x) = primitive f r at hsplit
   rw [hzero, hz, zero_add] at hsplit
   exact hsplit.symm
