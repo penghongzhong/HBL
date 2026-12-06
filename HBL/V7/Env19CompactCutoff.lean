@@ -106,7 +106,7 @@ theorem minus_compact_charge_zero
     have hz := hMinus_resonanceMinus_zero r
     unfold hMinusApply at hz ⊢
     unfold compactComm
-    linear_combination -d r * hz
+    linear_combination d r * hz
   rw [he]
   exact h
 
@@ -150,12 +150,12 @@ theorem plus_compact_charge_zero
     have hz := hPlus_resonancePlus_zero r hr
     unfold hPlusApply at hz ⊢
     unfold compactComm
-    linear_combination -d r * hz
+    linear_combination d r * hz
   have hpair := hartree_nonlocal_pairing_of_integrable resonancePlus d hprod
   have hI := (hg.1.add hb).sub ha
   refine ⟨hI.congr he.symm, ?_⟩
   change (∫ r, resonancePlus r * hPlusApply d r ∂halfLineMeasure) = 0
-  rw [integral_congr_ae he, integral_sub (hg.1.add hb) ha, integral_add hg.1 hb, hg.2, zero_add, hpair]
+  rw [integral_congr_ae he, integral_sub (hg.1.add hb) ha, integral_add hg.1 hb, hg.2, zero_add, hpair, sub_self]
 
 /-- Every admissible smooth cutoff has a compact affine difference from
 the already validated fixed cutoff. -/
