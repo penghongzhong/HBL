@@ -35,8 +35,8 @@ theorem bubble_cube_le_weight (r : ℝ) : bubble r ^ 3 ≤ w r := by
     nlinarith
   have hi : (Real.sqrt (1 + r ^ 2))⁻¹ ≤ 1 := (inv_le_one₀ hp).2 h1
   have hs : (Real.sqrt (1 + r ^ 2))⁻¹ ^ 2 = w r := by
+    unfold w
     rw [inv_pow, Real.sq_sqrt (by positivity : 0 ≤ 1 + r ^ 2)]
-    rfl
   calc
     bubble r ^ 3 = (Real.sqrt (1 + r ^ 2))⁻¹ *
         (Real.sqrt (1 + r ^ 2))⁻¹ ^ 2 := by unfold bubble; ring
@@ -48,13 +48,13 @@ theorem sqrt_bubble_cube_le_weight (r : ℝ) :
     Real.sqrt r * bubble r ^ 3 ≤ w r := by
   have hp : 0 < Real.sqrt (1 + r ^ 2) := by positivity
   have h1 : Real.sqrt r ≤ Real.sqrt (1 + r ^ 2) :=
-    Real.sqrt_le_sqrt (by nlinarith [sq_nonneg (r - 1)])
+    Real.sqrt_le_sqrt (by nlinarith [sq_nonneg (r - 1 / 2)])
   have hi : Real.sqrt r * (Real.sqrt (1 + r ^ 2))⁻¹ ≤ 1 := by
     rw [← div_eq_mul_inv, div_le_one hp]
     exact h1
   have hs : (Real.sqrt (1 + r ^ 2))⁻¹ ^ 2 = w r := by
+    unfold w
     rw [inv_pow, Real.sq_sqrt (by positivity : 0 ≤ 1 + r ^ 2)]
-    rfl
   calc
     Real.sqrt r * bubble r ^ 3 =
         (Real.sqrt r * (Real.sqrt (1 + r ^ 2))⁻¹) *
@@ -86,7 +86,7 @@ theorem major_integrable : Integrable major (volume.prod volume) := by
   ring
 
 theorem bounded_real_pairing_majorant
-    (d : ℝ → ℝ) (B : ℝ) (hB : 0 ≤ B)
+    (d : ℝ → ℝ) (B : ℝ)
     (hb : ∀ x, |d x| ≤ B)
     (r rho : ℝ) (hr : 0 < r) (hrho : 0 < rho) :
     ‖resonancePlus r * hartreeKernel r rho * d rho‖ ≤
@@ -158,7 +158,7 @@ theorem bounded_real_pairing_majorant
       ring
 
 theorem bounded_real_pairing_integrable
-    (d : ℝ → ℝ) (hd : Measurable d) (B : ℝ) (hB : 0 ≤ B)
+    (d : ℝ → ℝ) (hd : Measurable d) (B : ℝ)
     (hb : ∀ x, |d x| ≤ B) :
     Integrable (Function.uncurry (fun r rho =>
       resonancePlus r * hartreeKernel r rho * d rho))
@@ -175,7 +175,7 @@ theorem bounded_real_pairing_integrable
     (major_integrable.const_mul (4 * |8 * Real.pi * hartreeKappa| * B)).integrableOn
   refine hmajor.mono' hm.aestronglyMeasurable.restrict ?_
   filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Ioi)] with p hp
-  exact bounded_real_pairing_majorant d B hB hb p.1 p.2 hp.1 hp.2
+  exact bounded_real_pairing_majorant d B hb p.1 p.2 hp.1 hp.2
 
 #print axioms bubble_cube_le_weight
 #print axioms sqrt_bubble_cube_le_weight
