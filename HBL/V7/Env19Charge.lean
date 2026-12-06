@@ -61,6 +61,7 @@ theorem general_charge_iff
     refine ⟨hI, ?_⟩
     rw [hP, he]
     field_simp [channelLimit_ne_zero ch]
+    ring
 
 theorem general_charge_existsUnique
     (ch : HartreeChannel) (chi F : ℝ → ℝ) (sigma : ℝ)
