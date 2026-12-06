@@ -2,13 +2,13 @@
 
 - 原稿：`hartree_typeII_blowup_reduction_v13.tex`（310323 bytes，8767行；文件库版本1）。目前没有 Dot 独立交接的源码哈希或仓库提交，不能确认是其第二项目。
 - 分母：按源文件顺序统计 theorem/lemma/proposition/corollary，共73项；不计 definition 或 remark，不以辅助定理代替原稿环境。
-- 当前本会话证据口径：0/73 个完整环境已验收（不是断言历史其他环境无成果）；独立辅助10项已严格成功（CI 47677745137 和 47690133432）。第3项原文 rank one 必须更正，alpha=2 的高阶项恒零；没有统一截断界时，余项估计也需增加截断范数因子。第2项多极系数已分类，仍缺真实级数识别和全阶余项。
+- 当前本会话证据口径：0/73 个完整环境已验收（不是断言历史其他环境无成果）；独立辅助15项已严格成功（CI 47677745137、47690133432、47701962404）。第3项原文 rank one 必须更正，alpha=2 的高阶项恒零；没有统一截断界时，余项估计也需增加截断范数因子。第2项多极系数分类、递推、模界与逐项几何主控已严格通过；真实归一化标量全级数、全阶 Euler 尾项正在严格验证，尚缺真实角核回接。
 - 本稿最终爆破结论保留原稿的条件性闭合假设；不将条件性归约等同无条件证明。
 
 | 顺序号 | TeX行 | 原环境 | 当前审计 |
 |---:|---:|---|---|
 | 1 | 209 | `\begin{theorem}[Radial short-range reduction]\label{thm:radial-reduction}` | 待完整环境对照 |
-| 2 | 278 | `\begin{theorem}[Separated-radii multipole expansion]\label{thm:multipole}` | 系数辅助通过；整项未验收 |
+| 2 | 278 | `\begin{theorem}[Separated-radii multipole expansion]\label{thm:multipole}` | 系数分类、递推和模界已严格通过；整项未验收 |
 | 3 | 317 | `\begin{corollary}[Finite-rank expansion between separated cutoffs]\label{cor:cutoff-multipole}` | 原陈述有反例；整项未验收 |
 | 4 | 339 | `\begin{proposition}[Exact Hilbert--Schmidt threshold]\label{prop:HS-threshold}` | 待完整环境对照 |
 | 5 | 364 | `\begin{theorem}[Morse index and threshold channels]\label{thm:morse}` | 待完整环境对照 |
