@@ -83,7 +83,6 @@ theorem kernel_Euler_remainder_bound (N j l : ℕ) :
     _ = _ := by
       unfold envelope
       field_simp [hM.ne']
-      ring
 
 #print axioms finite_term_identity
 #print axioms actual_kernel_factor
