@@ -45,7 +45,8 @@ theorem Q_deriv (x : E3) :
     HasFDerivAt Q (2 • innerSL ℝ x) x := by
   have h := (hasFDerivAt_const (1:ℝ) x).add
     (hasStrictFDerivAt_norm_sq x).hasFDerivAt
-  simpa only [zero_add] using h
+  change HasFDerivAt Q (0 + 2 • innerSL ℝ x) x at h
+  rwa [zero_add] at h
 
 theorem inner_basis (x : E3) (i : Fin 3) :
     inner ℝ x (basis i) = x i := by
@@ -54,10 +55,11 @@ theorem inner_basis (x : E3) (i : Fin 3) :
 theorem R_deriv (x : E3) :
     HasFDerivAt R ((1/R x) • innerSL ℝ x) x := by
   have h := (Q_deriv x).sqrt (Q_pos x).ne'
-  convert h using 1
-  ext y
-  change (1/R x)*inner ℝ x y = (1/(2*R x))*(2*inner ℝ x y)
-  field_simp [(R_pos x).ne']
+  change HasFDerivAt R ((1/(2*R x)) • (2 • innerSL ℝ x)) x at h
+  have he : (1/(2*R x))*(2:ℝ) = 1/R x := by
+    field_simp [(R_pos x).ne']
+  rw [smul_smul,he] at h
+  exact h
 
 theorem dR (x : E3) (i : Fin 3) : d R i x = x i/R x := by
   unfold d
@@ -86,12 +88,12 @@ theorem db (i : Fin 3) (x : E3) :
       change y i/Q y = y i*(Q y)⁻¹
       exact div_eq_mul_inv _ _
     · ext y
-      simp only [ContinuousLinearMap.add_apply,ContinuousLinearMap.smul_apply,smul_eq_mul,
+      simp only [add_apply,smul_apply,smul_eq_mul,
         innerSL_apply_apply,EuclideanSpace.coe_proj]
       ring
   unfold d
   rw [hb'.fderiv]
-  change (Q x)⁻¹*(basis i) i+x i*(-((Q x)^2)⁻¹*(2*inner ℝ x (basis i))) = _
+  simp only [add_apply,smul_apply,smul_eq_mul,innerSL_apply_apply,EuclideanSpace.coe_proj]
   rw [inner_basis]
   have he : (basis i) i = 1 := by simp [basis]
   rw [he]
@@ -104,7 +106,7 @@ theorem W_continuous : Continuous W := R_continuous.inv₀ (fun x => (R_pos x).n
 theorem b_continuous (i : Fin 3) : Continuous (b i) :=
   continuous_iff_continuousAt.mpr fun x => (b_diff i x).continuousAt
 theorem db_continuous (i : Fin 3) : Continuous (d (b i) i) := by
-  simp_rw [db]
+  rw [show d (b i) i = fun x => 1/Q x-2*(x i)^2/(Q x)^2 from funext (db i)]
   have hp := Q_continuous
   have hcoord : Continuous (fun x : E3 => x i) :=
     (EuclideanSpace.proj i).continuous
@@ -126,9 +128,10 @@ theorem compact_mul_integrable {f h : E3 → ℝ} (hf : Continuous f) (hh : Cont
 theorem d_square {g : E3 → ℝ} (hg : Differentiable ℝ g) (i : Fin 3) (x : E3) :
     d (fun y => g y*g y) i x = 2*g x*d g i x := by
   have h := (hg x).hasFDerivAt.mul (hg x).hasFDerivAt
+  change HasFDerivAt (fun y => g y*g y) (g x • fderiv ℝ g x + g x • fderiv ℝ g x) x at h
   unfold d
   rw [h.fderiv]
-  simp only [ContinuousLinearMap.add_apply,ContinuousLinearMap.smul_apply,smul_eq_mul]
+  simp only [add_apply,smul_apply,smul_eq_mul]
   ring
 
 theorem directional_ground_identity {g : E3 → ℝ} (hg : Differentiable ℝ g)
@@ -137,11 +140,12 @@ theorem directional_ground_identity {g : E3 → ℝ} (hg : Differentiable ℝ g)
       (d g i x)^2+b i x*d (fun y => g y*g y) i x+
         (x i)^2/(Q x)^2*(g x)^2 := by
   have h := (hg x).hasFDerivAt.mul (R_deriv x)
+  change HasFDerivAt (fun y => g y*R y) (g x • ((1/R x) • innerSL ℝ x) + R x • fderiv ℝ g x) x at h
   have he : d (fun y => g y*R y) i x =
       g x*(x i/R x)+R x*d g i x := by
     unfold d
     rw [h.fderiv]
-    simp only [ContinuousLinearMap.add_apply,ContinuousLinearMap.smul_apply,
+    simp only [add_apply,smul_apply,
       smul_eq_mul,innerSL_apply_apply,inner_basis]
     ring
   rw [he,d_square hg]
@@ -215,32 +219,44 @@ theorem ground_state_transform (g : E3 → ℝ) (hg : ContDiff ℝ 1 g)
       ((EuclideanSpace.proj i).continuous.pow 2).div (Q_continuous.pow 2)
         (fun x => pow_ne_zero 2 (Q_pos x).ne')
     have h := compact_mul_integrable (hg.continuous.mul hg.continuous) hp hc.mul_right
-    simpa only [pow_two,mul_comm] using h
+    apply h.congr
+    exact Filter.Eventually.of_forall (fun x => by simp only [Pi.mul_apply, Pi.pow_apply, pow_two]; ring)
   have hD (i : Fin 3) : Integrable (fun x => d (b i) i x*(g x)^2) := by
     have h := compact_mul_integrable (hg.continuous.mul hg.continuous)
       (db_continuous i) hc.mul_right
-    simpa only [pow_two,mul_comm] using h
+    apply h.congr
+    exact Filter.Eventually.of_forall (fun x => by simp only [Pi.mul_apply, Pi.pow_apply, pow_two]; ring)
   have hE (i : Fin 3) : Integrable (fun x => W x^2*(d (fun y => g y*R y) i x)^2) := by
     have h := compact_mul_integrable
       ((d_continuous hGR i).mul (d_continuous hGR i))
       (W_continuous.pow 2) (d_compact hGRc i).mul_right
-    simpa only [pow_two,mul_comm] using h
+    apply h.congr
+    exact Filter.Eventually.of_forall (fun x => by simp only [Pi.mul_apply, Pi.pow_apply, pow_two]; ring)
   have hpoint (x : E3) : density g x =
       ∑ i : Fin 3, ((d g i x)^2-d (b i) i x*(g x)^2+
         (x i)^2/(Q x)^2*(g x)^2) := by
     unfold density kinetic
     have hdiv := divergence_identity x
-    simp_rw [sub_eq_add_neg, ← neg_mul,← add_mul,Finset.sum_add_distrib,← Finset.sum_mul]
-    rw [hdiv]
-    ring
+    calc
+      _ = (∑ i : Fin 3,(d g i x)^2) + (-V x)*g x^2 := by ring
+      _ = (∑ i : Fin 3,(d g i x)^2) +
+          (∑ i : Fin 3, (-(d (b i) i x)+(x i)^2/(Q x)^2))*g x^2 := by rw [hdiv]
+      _ = _ := by
+        rw [Finset.sum_mul, ← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl
+        intro i _
+        ring
   simp_rw [grad_sq,Finset.mul_sum,hpoint]
-  rw [integral_finsetSum _ (fun i _ => ((hA i).sub (hD i)).add (hC i)),
-    integral_finsetSum _ (fun i _ => hE i)]
+  have hF (i : Fin 3) : Integrable (fun x => (d g i x)^2-d (b i) i x*(g x)^2+(x i)^2/(Q x)^2*(g x)^2) := ((hA i).sub (hD i)).add (hC i)
+  rw [integral_finsetSum Finset.univ (fun i _ => hF i),
+    integral_finsetSum Finset.univ (fun i _ => hE i)]
   apply Finset.sum_congr rfl
   intro i hi
   simp_rw [directional_ground_identity hdiff i]
-  rw [integral_add ((hA i).sub (hD i)) (hC i),integral_sub (hA i) (hD i),
-    integral_add ((hA i).add (hB i)) (hC i),integral_add (hA i) (hB i)]
+  have hAD : Integrable (fun x => (d g i x)^2-d (b i) i x*(g x)^2) := (hA i).sub (hD i)
+  have hAB : Integrable (fun x => (d g i x)^2+b i x*d (fun y => g y*g y) i x) := (hA i).add (hB i)
+  rw [integral_add hAD (hC i),integral_sub (hA i) (hD i),
+    integral_add hAB (hC i),integral_add (hA i) (hB i)]
   have h := ibp_b hg hc i
   simp only [← pow_two] at h
   linarith
