@@ -7,7 +7,7 @@ open scoped ENNReal ComplexConjugate BigOperators
 namespace HBL.V7.CutoffCombined
 open HBL.V7.CutoffTerminal HBL.V7.CutoffComplexBridge HBL.V7.ComplexKernel
 open HBL.V7.CutoffAdjoint HBL.V7.CutoffFiniteRank HBL.V7.CutoffWeights
-open HBL.V7.CutoffMultipole HBL.V7.KernelEuler HBL.Modulation.AffineTail
+open HBL.V7.CutoffMultipole HBL.V7.KernelEuler HBL.V7.Multipole HBL.Modulation.AffineTail
 
 theorem actual_rank_one_apply (outer inside : ℝ → ℝ) (n : ℕ)
     (ha : MemLp (fun r => outer r * A n r) 2 halfLineMeasure)
