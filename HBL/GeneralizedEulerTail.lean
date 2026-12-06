@@ -20,6 +20,7 @@ theorem mode_polynomial_bound (alpha : ℝ) (j l n : ℕ) (z : ℝ)
     linarith
   have hj := pow_le_pow_left₀ (abs_nonneg _) hp j
   have hl := pow_le_pow_left₀ (abs_nonneg _) hq l
+  rw [abs_mul] at hl
   unfold mode
   simp only [abs_mul,abs_pow]
   calc
@@ -34,7 +35,6 @@ theorem shifted_mode_bound (alpha : ℝ) (N j l k : ℕ) (z θ : ℝ)
     (ha : 0 < alpha) (hb : alpha < 3) (hz : |z| ≤ θ) :
     |mode alpha j l (N+1+k) z| ≤
       |z|^(2*N+2) * HBL.V7.EulerTail.weight (N+1) (j+l) θ k := by
-  have hθ : 0 ≤ θ := (abs_nonneg z).trans hz
   have hp : 2*((N+1+k:ℕ):ℝ)+3 ≤ 2*((k+(N+1)+2:ℕ):ℝ) := by
     push_cast
     linarith
