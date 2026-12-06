@@ -18,6 +18,7 @@ theorem weight_nonneg (N J : ℕ) (θ : ℝ) (hθ : 0 ≤ θ) (k : ℕ) :
   unfold weight
   positivity
 
+set_option maxHeartbeats 1500000 in
 theorem weight_summable (N J : ℕ) (θ : ℝ) (hθ : 0 < θ) (hθ1 : θ < 1) :
     Summable (weight N J θ) := by
   let q := θ^2
@@ -71,8 +72,8 @@ theorem term_bound (N j l : ℕ) (z θ : ℝ)
     exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hz hzθ _) (pow_nonneg hz _)
   unfold term weight
   change ‖(1/(2*n+1))*(-(2*n+2))^j*(2*n)^l*z^(2*nIndex N k)‖ ≤ _
-  rw [norm_mul,norm_mul,norm_mul,norm_pow,norm_neg,norm_pow,norm_pow,
-    Real.norm_eq_abs,abs_of_nonneg hc,abs_of_nonneg (by positivity : 0 ≤ 2*n+2),
+  simp only [norm_mul,norm_pow,norm_neg,Real.norm_eq_abs,
+    abs_of_nonneg hc,abs_of_nonneg (by positivity : 0 ≤ 2*n+2),
     abs_of_nonneg (by positivity : 0 ≤ 2*n),abs_of_nonneg hz]
   have he : 2*n+2 = 2*((k+N+2:ℕ):ℝ) := by
     unfold n nIndex
