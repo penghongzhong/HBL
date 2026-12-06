@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import Mathlib.Analysis.InnerProductSpace.l2Space
+import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 noncomputable section
 open scoped BigOperators
