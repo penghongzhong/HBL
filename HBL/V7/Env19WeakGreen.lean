@@ -87,7 +87,6 @@ theorem test_second_first_moment_interval
       simp only [Pi.add_apply, Pi.mul_apply, Pi.neg_apply, id_eq]
       ring
     · simp only [Pi.neg_apply, id_eq]
-      ring
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun r _ => hb r)
     ((continuous_id.mul hp2.continuous.neg).intervalIntegrable 0 rho)
