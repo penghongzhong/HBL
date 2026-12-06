@@ -82,7 +82,12 @@ theorem test_second_first_moment_interval
       (r * (-deriv (deriv phi) r)) r := by
     have h1 := ((contDiff_infty_iff_deriv.mp hphi).1 r).hasDerivAt
     have h2 := ((contDiff_infty_iff_deriv.mp hp1).1 r).hasDerivAt
-    convert (((hasDerivAt_id r).neg.mul h2).add h1) using 1 <;> ring
+    convert (((hasDerivAt_id r).neg.mul h2).add h1) using 1
+    · funext x
+      simp only [Pi.add_apply, Pi.mul_apply, Pi.neg_apply, id_eq]
+      ring
+    · simp only [Pi.neg_apply, id_eq]
+      ring
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun r _ => hb r)
     ((continuous_id.mul hp2.continuous.neg).intervalIntegrable 0 rho)
@@ -97,7 +102,8 @@ theorem min_green_test_identity
       phi rho - phi 0 := by
   have hp2 := (contDiff_infty_iff_deriv.mp
     ((contDiff_infty_iff_deriv.mp hphi).2)).2
-  rw [halfLineMinGreen_split hp2.continuous.neg
+  have hcont : Continuous (fun r => -deriv (deriv phi) r) := hp2.continuous.neg
+  rw [halfLineMinGreen_split hcont
     (test_second_integrable phi hphi R hR hfar) hrho,
     test_second_first_moment_interval phi hphi rho]
   unfold halfLineGreenTail
