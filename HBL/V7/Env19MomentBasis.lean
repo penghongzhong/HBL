@@ -56,7 +56,11 @@ theorem moment_basis_integrals (b : ℝ) (hb : 2 < b) :
     ((contDiff_infty_iff_deriv.mp q_smooth).1 r).hasDerivAt
   have hmul (r : ℝ) : HasDerivAt (fun x => x * q x - cutoff x) (r * dq r) r := by
     have h := ((hasDerivAt_id r).mul (hq r)).sub (hcut r)
-    convert h using 1 <;> ring
+    convert h using 1
+    · funext x
+      simp only [Pi.sub_apply, Pi.mul_apply, id_eq]
+    · simp only [id_eq, one_mul]
+      ring
   have h0 := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun r _ => hcut r) (q_smooth.continuous.intervalIntegrable 0 b)
   have h1 := intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -93,12 +97,12 @@ theorem balanced_zero_moments (b : ℝ) (hb : 2 < b)
   obtain ⟨h0, h1, h2⟩ := moment_basis_integrals b hb
   let A := primitive f b
   let B := A * firstMoment b q - firstMoment b f
-  have hqi := q_smooth.continuous.intervalIntegrable (0 : ℝ) b
-  have hdqi := dq_smooth.continuous.intervalIntegrable (0 : ℝ) b
-  have hfi := hf.continuous.intervalIntegrable (0 : ℝ) b
-  have hqri := (continuous_id.mul q_smooth.continuous).intervalIntegrable (0 : ℝ) b
-  have hdqri := (continuous_id.mul dq_smooth.continuous).intervalIntegrable (0 : ℝ) b
-  have hfri := (continuous_id.mul hf.continuous).intervalIntegrable (0 : ℝ) b
+  have hqi := q_smooth.continuous.intervalIntegrable (μ := volume) (0 : ℝ) b
+  have hdqi := dq_smooth.continuous.intervalIntegrable (μ := volume) (0 : ℝ) b
+  have hfi := hf.continuous.intervalIntegrable (μ := volume) (0 : ℝ) b
+  have hqri := (continuous_id.mul q_smooth.continuous).intervalIntegrable (μ := volume) (0 : ℝ) b
+  have hdqri := (continuous_id.mul dq_smooth.continuous).intervalIntegrable (μ := volume) (0 : ℝ) b
+  have hfri := (continuous_id.mul hf.continuous).intervalIntegrable (μ := volume) (0 : ℝ) b
   constructor
   · change (∫ r in (0 : ℝ)..b, f r - A * q r - B * dq r) = 0
     rw [intervalIntegral.integral_sub (hfi.sub (hqi.const_mul A)) (hdqi.const_mul B),
