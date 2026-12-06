@@ -95,8 +95,13 @@ theorem laplacian_pair (g : E3 → ℝ) (hg : ContDiff ℝ 2 g)
       fun x => (∑ i : Fin 3,-(g x*d (d g i) i x))-V x*g x^2 := by
     funext x
     unfold Lminus
-    rw [laplacian_coordinates g hg]
-    rw [← Finset.sum_neg_distrib, ← Finset.mul_sum]
+    rw [laplacian_coordinates g hg,sub_mul,← Finset.sum_neg_distrib,Finset.sum_mul]
+    have hsum : (∑ i : Fin 3, (-d (d g i) i x)*g x) =
+        ∑ i : Fin 3, -(g x*d (d g i) i x) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      ring
+    rw [hsum]
     ring
   rw [he,integral_sub hS1 hV]
   unfold density kinetic
