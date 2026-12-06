@@ -4,6 +4,9 @@ on:
     branches: [hbl-v7-audit-20261205]
     paths:
       - 'HBL/V7/MultipoleKernelProduct.lean'
+      - 'HBL/V7/MultipoleTwoRadius.lean'
+      - 'HBL/V7/BubbleEulerBounds.lean'
+      - 'HBL/V7/MultipoleRatioRemainder.lean'
       - '.github/workflows/hbl-v7-kernel-product.yml'
   workflow_dispatch:
 permissions:
