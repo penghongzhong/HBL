@@ -75,6 +75,7 @@ theorem major_integrable : Integrable major (volume.prod volume) := by
   have hnear := hconv.bdd_mul
     (w_cont.comp continuous_fst).aestronglyMeasurable
     (Filter.Eventually.of_forall fun p : ℝ × ℝ => by
+      change ‖w p.1‖ ≤ (1 : ℝ)
       rw [Real.norm_eq_abs, abs_of_nonneg (w_nonneg p.1)]
       exact w_le_one p.1)
   have hfar := w_int.mul_prod w_int
