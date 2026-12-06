@@ -21,11 +21,9 @@ theorem actual_rank_one_apply (outer inside : ℝ → ℝ) (n : ℕ)
   let b := liftReal (hb.toLp (fun r => B n r * inside r))
   have hA : (a : ℝ → ℂ) =ᵐ[halfLineMeasure] fun r => (outer r * A n r : ℝ) := by
     filter_upwards [liftReal_ae (ha.toLp _),ha.coeFn_toLp] with r h1 h2
-    change a r = _
     rw [h1,h2]
   have hB : (b : ℝ → ℂ) =ᵐ[halfLineMeasure] fun r => (B n r * inside r : ℝ) := by
     filter_upwards [liftReal_ae (hb.toLp _),hb.coeFn_toLp] with r h1 h2
-    change b r = _
     rw [h1,h2]
   have hinner : inner ℂ b f =
       ∫ ρ, (B n ρ * inside ρ : ℝ) * f ρ ∂halfLineMeasure := by
