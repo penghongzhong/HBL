@@ -124,7 +124,7 @@ private theorem freq_sq : freq ^ 2 = aMinus * aPlus :=
 private theorem square_eq : M0 * M0 = (- (aMinus * aPlus)) • (1 : Mat) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [M0, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+    (simp [M0, Matrix.mul_apply, Fin.sum_univ_two]; ring)
 
 /-- Explicit matrix from the original zero-mode block. -/
 def rotation (theta : ℝ) : Mat :=
@@ -150,9 +150,9 @@ private theorem rotation_mul (theta phi : ℝ) :
     field_simp [hne]
   all_goals
     first
-    | ring
     | rw [he]
       ring
+    | ring
 
 private theorem angle_deriv (c : ℝ → ℝ) (hc : Continuous c) (s sigma : ℝ) :
     HasDerivAt (fun u => angle c u sigma) (hartreeKappa * freq * c s) s := by
