@@ -13,7 +13,7 @@ theorem transported_residual_difference_bound {E : Type*} [NormedAddCommGroup E]
     (hfg : ‖f-g‖ ≤ L*rho*v) (hg : ‖g‖ ≤ M*v) :
     ‖P f - Q g‖ ≤ ((L+K*M)*rho)*(w*v) := by
   have he : P f - Q g = P (f-g) + (P-Q) g := by
-    simp only [map_sub, ContinuousLinearMap.sub_apply]
+    simp only [map_sub, sub_apply]
     abel
   have h1 : ‖P (f-g)‖ ≤ w*(L*rho*v) :=
     (P.le_opNorm (f-g)).trans
