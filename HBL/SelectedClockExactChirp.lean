@@ -19,7 +19,9 @@ theorem clockPrimitive_hasDerivAt (ell b : ℝ → ℝ) (s : ℝ)
     (hlog : HasDerivAt (fun u => Real.log (ell u)) (-b s) s) :
     HasDerivAt (clockPrimitive ell) (1/2-b s) s := by
   have h := ((hasDerivAt_id s).div_const (2:ℝ)).add hlog
-  convert h using 1 <;> simp [clockPrimitive, sub_eq_add_neg, Pi.add_apply, one_div]
+  change HasDerivAt ((fun x : ℝ => id x / 2) + fun u => Real.log (ell u)) (1/2-b s) s
+  rw [sub_eq_add_neg]
+  exact h
 
 /-- The integral is explicit: the time-varying scale cancels pointwise
 inside the chirp. No derivative bounds on the clock are required. -/
@@ -38,7 +40,7 @@ theorem selectedTerminalChirp_exact (ell : ℝ → ℝ) (s t : ℝ)
   have hI : (∫ u in s..t, Real.exp (-u)) = Real.exp (-s)-Real.exp (-t) := by
     have hd (u : ℝ) : HasDerivAt (fun v : ℝ => -Real.exp (-v))
         (Real.exp (-u)) u := by
-      convert (((hasDerivAt_id u).neg.exp).neg) using 1 <;> simp
+      convert (((hasDerivAt_id u).neg.exp).neg) using 1 <;> first | rfl | ring
     have hc : Continuous (fun u : ℝ => Real.exp (-u)) := by fun_prop
     have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun u _ => hd u) (hc.intervalIntegrable s t)
