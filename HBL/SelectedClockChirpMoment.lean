@@ -24,7 +24,7 @@ private theorem chord (u v : ℝ) :
     (Real.norm_exp_I_mul_ofReal_sub_one_le (x := u-v))
 
 private theorem pointwise_bound (a b r : ℝ) (f : ℝ → ℂ) :
-    ‖weightedDiff a b f r‖ ≤ |a-b|*(|r|*‖f r‖) := by
+    ‖weightedDiff a b f r‖ ≤ |a-b| *(|r| *‖f r‖) := by
   have hp : 0 < Real.sqrt (1+r^2) := Real.sqrt_pos.2 (by positivity)
   have hs := Real.sq_sqrt (show 0 ≤ 1+r^2 by positivity)
   have hr : |r| ≤ Real.sqrt (1+r^2) := by
@@ -32,20 +32,20 @@ private theorem pointwise_bound (a b r : ℝ) (f : ℝ → ℂ) :
   have hratio : r^2 / Real.sqrt (1+r^2) ≤ |r| := by
     apply (div_le_iff₀ hp).2
     calc
-      r^2 = |r|*|r| := by rw [← pow_two,sq_abs]
-      _ ≤ |r|*Real.sqrt (1+r^2) := mul_le_mul_of_nonneg_left hr (abs_nonneg _)
-  have hc : ‖phase a r-phase b r‖ ≤ |a-b|*r^2 := by
+      r^2 = |r| *|r| := by rw [← pow_two,sq_abs]
+      _ ≤ |r| *Real.sqrt (1+r^2) := mul_le_mul_of_nonneg_left hr (abs_nonneg _)
+  have hc : ‖phase a r-phase b r‖ ≤ |a-b| *r^2 := by
     unfold phase
     refine (chord _ _).trans_eq ?_
     rw [show a*r^2-b*r^2 = (a-b)*r^2 by ring,abs_mul,abs_of_nonneg (sq_nonneg r)]
   unfold weightedDiff
   rw [norm_smul,norm_mul,Real.norm_of_nonneg (inv_nonneg.mpr hp.le)]
   calc
-    _ ≤ (Real.sqrt (1+r^2))⁻¹ * (|a-b|*r^2*‖f r‖) :=
+    _ ≤ (Real.sqrt (1+r^2))⁻¹ * (|a-b| *r^2*‖f r‖) :=
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hc (norm_nonneg _))
         (inv_nonneg.mpr hp.le)
-    _ = |a-b|*(r^2 / Real.sqrt (1+r^2))*‖f r‖ := by rw [div_eq_mul_inv]; ring
-    _ ≤ |a-b|*|r|*‖f r‖ :=
+    _ = |a-b| *(r^2 / Real.sqrt (1+r^2))*‖f r‖ := by rw [div_eq_mul_inv]; ring
+    _ ≤ |a-b| *|r| *‖f r‖ :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hratio (abs_nonneg _))
         (norm_nonneg _)
     _ = _ := by ring
@@ -65,9 +65,9 @@ private theorem weightedDiff_measurable (a b : ℝ) {f : ℝ → ℂ}
 spectral L2 space whenever the first frequency moment is in L2. -/
 theorem weighted_chirp_difference_memLp (a b : ℝ) (f : ℝ → ℂ) (ν : Measure ℝ)
     (hf : AEStronglyMeasurable f ν)
-    (hg : MemLp (fun r => |r|*‖f r‖) 2 ν) :
+    (hg : MemLp (fun r => |r| *‖f r‖) 2 ν) :
     MemLp (weightedDiff a b f) 2 ν := by
-  refine (hg.const_mul |a-b|).mono' (weightedDiff_measurable a b hf) ?_
+  refine (hg.const_mul (|a-b|)).mono' (weightedDiff_measurable a b hf) ?_
   exact Filter.Eventually.of_forall (fun r => pointwise_bound a b r f)
 
 /-- Actual integrated spectral estimate (not just a scalar multiplier
@@ -75,19 +75,19 @@ estimate). Taking the square root gives the H^{-1} versus gradient
 bound for any radial spectral measure, in particular r^2 dr. -/
 theorem weighted_chirp_difference_sq (a b : ℝ) (f : ℝ → ℂ) (ν : Measure ℝ)
     (hf : AEStronglyMeasurable f ν)
-    (hg : MemLp (fun r => |r|*‖f r‖) 2 ν) :
+    (hg : MemLp (fun r => |r| *‖f r‖) 2 ν) :
     (∫ r, ‖weightedDiff a b f r‖^2 ∂ν) ≤
-      |a-b|^2 * ∫ r, (|r|*‖f r‖)^2 ∂ν := by
+      |a-b|^2 * ∫ r, (|r| *‖f r‖)^2 ∂ν := by
   have hD := weighted_chirp_difference_memLp a b f ν hf hg
   have hi := (memLp_two_iff_integrable_sq_norm
     (weightedDiff_measurable a b hf)).1 hD
   have hu := hg.integrable_sq.const_mul (|a-b|^2)
   calc
-    _ ≤ ∫ r, |a-b|^2*(|r|*‖f r‖)^2 ∂ν := by
+    _ ≤ ∫ r, |a-b|^2*(|r| *‖f r‖)^2 ∂ν := by
       apply integral_mono_ae hi hu
       filter_upwards with r
       calc
-        ‖weightedDiff a b f r‖^2 ≤ (|a-b|*(|r|*‖f r‖))^2 :=
+        ‖weightedDiff a b f r‖^2 ≤ (|a-b| *(|r| *‖f r‖))^2 :=
           pow_le_pow_left₀ (norm_nonneg _) (pointwise_bound a b r f) 2
         _ = _ := by rw [mul_pow]
     _ = _ := integral_const_mul _ _
