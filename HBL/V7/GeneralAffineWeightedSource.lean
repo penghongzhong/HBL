@@ -15,7 +15,8 @@ theorem general_weighted_source_of_tail (sigma R : ℝ) (hR : 0 ≤ R)
     InWeightedL2 sigma f := by
   have hc := (affineJapaneseWeight_continuous sigma).mul hf
   have hd := (affineJapaneseWeight_continuous sigma).mul hg
-  have hgi := (memLp_two_iff_integrable_sq hd.aestronglyMeasurable.restrict).1 hw
+  have hgi : IntegrableOn (fun r => (affineJapaneseWeight sigma r * g r)^2)
+      (Ioi 0) := (memLp_two_iff_integrable_sq hd.aestronglyMeasurable.restrict).1 hw
   have hcompact : IntegrableOn (fun r => (affineJapaneseWeight sigma r * f r)^2)
       (Ioc 0 R) := (hc.pow 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self
   have htail : IntegrableOn (fun r => (affineJapaneseWeight sigma r * f r)^2)
