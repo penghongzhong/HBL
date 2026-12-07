@@ -23,7 +23,7 @@ theorem interval_weak_second_derivative (h g φ : ℝ → ℝ)
   have hφ1 := (contDiff_infty_iff_deriv.mp hφ).2
   have hφ2 := (contDiff_infty_iff_deriv.mp hφ1).2
   have hφac : AbsolutelyContinuousOnInterval φ a b :=
-    (hφ.contDiffOn.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ ∞)).absolutelyContinuousOnInterval
+    (hφ.contDiffOn.of_le (by norm_num)).absolutelyContinuousOnInterval
   have hpos : uIcc a b ⊆ Ioi (0:ℝ) := by
     rw [uIcc_of_le hab]
     intro x hx
@@ -36,8 +36,8 @@ theorem interval_weak_second_derivative (h g φ : ℝ → ℝ)
     hd' (fun r _ => ((contDiff_infty_iff_deriv.mp hφ1).1 r).hasDerivAt)
     hac.continuousOn.intervalIntegrable (hφ2.continuous.intervalIntegrable a b)
   have hj := hac.integral_mul_deriv_eq_deriv_mul hφac
-  rw [hφda,hφdb,mul_zero,mul_zero,sub_self,zero_sub] at hi
-  rw [hφa,hφb,mul_zero,mul_zero,sub_self,zero_sub] at hj
+  simp only [hφda,hφdb,mul_zero,sub_self,zero_sub] at hi
+  simp only [hφa,hφb,mul_zero,sub_self,zero_sub] at hj
   have hode' : ∀ᵐ r ∂(volume : Measure ℝ), r ∈ Ioi (0:ℝ) →
       deriv (deriv h) r = -g r := (ae_restrict_iff' measurableSet_Ioi).mp hode
   have hk : (∫ r in a..b, deriv (deriv h) r * φ r) =
