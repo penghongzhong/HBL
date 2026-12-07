@@ -124,7 +124,7 @@ private theorem freq_sq : freq ^ 2 = aMinus * aPlus :=
 private theorem square_eq : M0 * M0 = (- (aMinus * aPlus)) • (1 : Mat) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [M0, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] <;> ring
+    simp [M0, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- Explicit matrix from the original zero-mode block. -/
 def rotation (theta : ℝ) : Mat :=
@@ -147,7 +147,12 @@ private theorem rotation_mul (theta phi : ℝ) :
   fin_cases i <;> fin_cases j <;>
     simp [rotation, M0, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply,
       Real.sin_add, Real.cos_add] <;>
-    field_simp [hne] <;> nlinarith [he]
+    field_simp [hne]
+  all_goals
+    first
+    | ring
+    | rw [he]
+      ring
 
 private theorem angle_deriv (c : ℝ → ℝ) (hc : Continuous c) (s sigma : ℝ) :
     HasDerivAt (fun u => angle c u sigma) (hartreeKappa * freq * c s) s := by
@@ -199,7 +204,7 @@ private theorem entry_bound (theta : ℝ) (i j : Fin 2) :
     _ ≤ 1 * 1 + (1 / freq) * (aMinus + aPlus) := by
       exact add_le_add (mul_le_mul hC hI (abs_nonneg _) zero_le_one)
         (mul_le_mul (div_le_div_of_nonneg_right hS freq_pos.le) hM
-          (abs_nonneg _) (by positivity))
+          (abs_nonneg _) (one_div_nonneg.mpr freq_pos.le))
     _ = _ := by ring
 
 /-- Full environment 39, using the actual W and threshold profiles.
@@ -229,7 +234,8 @@ theorem original39_slow_zero_block :
     rw [rotation_mul]
     congr 1
     have h := intervalIntegral.integral_add_adjacent_intervals
-      (hc.intervalIntegrable tau sigma) (hc.intervalIntegrable sigma s)
+      (hc.intervalIntegrable (μ := volume) tau sigma)
+      (hc.intervalIntegrable (μ := volume) sigma s)
     unfold angle
     linarith only [congrArg (fun x : ℝ => hartreeKappa * freq * x) h]
   · exact ⟨1+(aMinus+aPlus)/freq, fun s sigma i j =>
