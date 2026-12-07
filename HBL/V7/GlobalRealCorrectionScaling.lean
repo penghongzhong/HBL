@@ -42,28 +42,31 @@ theorem hPlus_add (q h : ℝ → ℝ) (r : ℝ)
     simp only [mul_add]
     exact integral_add hiq hih
   unfold hPlusApply
-  rw [hd,deriv_add hqd hhd,hnon]
+  have hdd : deriv (fun x => deriv q x+deriv h x) r = deriv (deriv q) r + deriv (deriv h) r :=
+    deriv_add hqd hhd
+  rw [hd,hdd,hnon]
   ring
 
 /-- Once a unit source solution has been constructed, all real source
 parameters have a simultaneous exact solution family. -/
 theorem real_correction_family (a : ℝ → ℝ)
     (ha : hPlusApply a =ᵐ[halfLineMeasure] resonanceMinus) :
-    ∀ ω : ℝ, hPlusApply (fun r => ω*a r) =ᵐ[halfLineMeasure]
-      fun r => ω*resonanceMinus r := by
-  intro ω
+    ∀ omega : ℝ, hPlusApply (fun r => omega*a r) =ᵐ[halfLineMeasure]
+      fun r => omega*resonanceMinus r := by
+  intro omega
   filter_upwards [ha] with r hr
+  change hPlusApply (fun x => omega*a x) r = omega*resonanceMinus r
   rw [hPlus_const_mul,hr]
 
 /-- The entire correction and its affine and constant tail coordinates
 scale together, without a new Fredholm solve for each parameter. -/
 theorem real_correction_scaled_tail (a : ℝ → ℝ) (ell d : ℝ)
     (ht : Tendsto (fun r => a r-(-r^2/2+ell*r-5*Real.log r+d))
-      atTop (𝓝 0)) (ω : ℝ) :
-    Tendsto (fun r => ω*a r-(-ω/2*r^2+(ω*ell)*r-5*ω*Real.log r+ω*d))
+      atTop (𝓝 0)) (omega : ℝ) :
+    Tendsto (fun r => omega*a r-(-omega/2*r^2+(omega*ell)*r-5*omega*Real.log r+omega*d))
       atTop (𝓝 0) := by
-  have h := ht.const_mul ω
-  apply (show Tendsto (fun r => ω*(a r-(-r^2/2+ell*r-5*Real.log r+d)))
+  have h := ht.const_mul omega
+  apply (show Tendsto (fun r => omega*(a r-(-r^2/2+ell*r-5*Real.log r+d)))
     atTop (𝓝 0) from by simpa only [mul_zero] using h).congr'
   filter_upwards with r
   ring
