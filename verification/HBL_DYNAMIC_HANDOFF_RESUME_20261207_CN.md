@@ -7,3 +7,7 @@
 ## 2026-12-07 终端积分严格通过，截断尾误差接续
 - CI 47727215379 job 146328146637 completed/success；原始日志确认 shifted_decay_integral、integrated_clock_terminal_bound 两目标均仅 Classical.choice、Quot.sound、propext。独立公开辅助3→5，原历史完整环境11/13不变。
 - 新候选 HBL/SelectedClockIntegratedTail.lean commit d10509959352c039f27ea9b54b4a63782cbdb6bc，CI 47734201789（工作流 b19dd8905095fbb5c367e0150cb1d2251cf213c8）。保留初始尺度 ell(s)，给出任意 T≥s 的终端尾积分指数衰减 M ell(s)^gamma exp((gamma+theta)A) exp(-d(T-s))/d，d=kappa-(gamma+theta)eps>0。仍依赖同一真实源的范数主控、Bochner 可测性和实际选定轨道预算，尚未完成§2.13。没有重新验证11根，未将早稿当修订稿，未公开私有交接源码。
+
+## 2026-12-07 终端尾误差验收与传播源联合差分
+- CI 47734201789 job 146350311858 completed/success；直接查原始日志，integrated_clock_tail_bound 唯一 STRICT TARGET 仅 propext、Classical.choice、Quot.sound；接续后公共辅助5→6，历史11/13不变。
+- 新候选 HBL/SelectedClockTransportDifference.lean commit 96c8eafabe14558aba0b27100997ca1ab89c8a21，两目标 transported_residual_difference_bound、integrated_clock_transport_difference。将差分拆成 P(F-J)+(P-Q)J；同一参考尺度与传播权下，源 Lipschitz L、传播差分 K、参考源界 M 给出有效系数 (L+KM)rho，结合已验尾界形成终端差分估计。必须提供实际两个传播源的可积性、算子范数差分、真实残差 Lipschitz 和轨道预算，故仍是条件接口，并非§2.13完整验证。严格工作流 commit 829db0afcd36837e7b154594126c9238cff9f9a0，待CI确认。未上传私有交接源码。源码包9209项SHA256成功；修订原稿仍未获得。
