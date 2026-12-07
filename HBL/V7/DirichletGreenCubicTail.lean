@@ -125,7 +125,7 @@ theorem green_cubic_tail_error (g : ℝ → ℝ)
     have hd : halfLineMinGreen g r - (∫ t, t*g t ∂halfLineMeasure) =
         -(∫ t in Ioi r, (t-r)*g t) := by linarith only [hdef]
     rw [hd]
-    field_simp [hr.ne'] <;> ring
+    field_simp [hr.ne'] ; ring
   rw [he,abs_mul,abs_neg,abs_of_pos hr]
   calc
     _ ≤ r*(ε*(2*r)⁻¹) := mul_le_mul_of_nonneg_left hB hr.le
