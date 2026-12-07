@@ -112,7 +112,7 @@ theorem green_cubic_tail_error (g : ℝ → ℝ)
         have hp : 0 < t := hr.trans ht
         have he : (t-r)*g t-C*((t-r)*(t^3)⁻¹) =
             ((t-r)*(t^3)⁻¹)*(t^3*g t-C) := by
-          field_simp [hp.ne'] <;> ring
+          field_simp [hp.ne']
         change |(t-r)*g t-C*((t-r)*(t^3)⁻¹)| ≤ ε*((t-r)*(t^3)⁻¹)
         have hk0 : 0 ≤ (t-r)*(t^3)⁻¹ := mul_nonneg (sub_nonneg.mpr ht.le) (inv_nonneg.mpr (pow_nonneg hp.le 3))
         rw [he,abs_mul,abs_of_nonneg hk0]
@@ -129,7 +129,7 @@ theorem green_cubic_tail_error (g : ℝ → ℝ)
   rw [he,abs_mul,abs_neg,abs_of_pos hr]
   calc
     _ ≤ r*(ε*(2*r)⁻¹) := mul_le_mul_of_nonneg_left hB hr.le
-    _ = _ := by field_simp [hr.ne'] <;> ring
+    _ = _ := by field_simp [hr.ne']
 
 #print axioms green_firstMoment_defect
 #print axioms cubic_green_kernel_integral
