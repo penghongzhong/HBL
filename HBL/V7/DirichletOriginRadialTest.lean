@@ -47,7 +47,6 @@ theorem green_radial_flux_zero (g : ℝ → ℝ)
   rw [he]
   simp only [id_eq, mul_one]
   field_simp [hp.ne']
-  ring
 
 /-- The origin is included in the weak integration by parts identity.
 The admissible test need not have vanishing first derivative at zero:
