@@ -36,13 +36,13 @@ theorem dilate_difference_pointwise (f : ℝ → ℂ) (hf : Differentiable ℝ f
     exact hG d ⟨hd'.1,hd'.2.le⟩
   have hh := norm_image_sub_le_of_norm_deriv_le_segment' hd hg b
     (right_mem_Icc.2 hab)
-  simpa only [mul_comm G (b-a)] using hh
+  exact hh
 
 /-- An integrated spectral dilation estimate with a source derivative
 envelope. The same measure can be chosen as the radial Fourier weight. -/
 theorem dilate_difference_sq (f : ℝ → ℂ) (hf : Differentiable ℝ f)
     (a b : ℝ) (hab : a ≤ b) (G : ℝ → ℝ) (nu : Measure ℝ)
-    (hG : MemLp G 2 nu) (hG0 : ∀ r, 0 ≤ G r)
+    (hG : MemLp G 2 nu)
     (hbound : ∀ r d, d ∈ Icc a b →
       |Real.exp (-d)*r| * ‖deriv f (Real.exp (-d)*r)‖ ≤ G r) :
     (∫ r, ‖dilate f b r-dilate f a r‖^2 ∂nu) ≤
