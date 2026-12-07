@@ -35,7 +35,7 @@ theorem arctan_rational_tail (r : ℝ) (hr : 0 < r) :
   have hpoint (t : ℝ) : Real.pi*r/(t^2+r^2) =
       (Real.pi*r⁻¹) * (1+(t*r⁻¹)^2)⁻¹ := by
     have h₁ : t^2+r^2 ≠ 0 := ne_of_gt (by positivity)
-    have h₂ : 1+(t*r⁻¹)^2 ≠ 0 := by positivity
+    have h₂ : 1+(t*r⁻¹)^2 ≠ 0 := ne_of_gt (by positivity)
     field_simp
     ring
   simp_rw [hpoint]
