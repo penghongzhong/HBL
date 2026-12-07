@@ -23,7 +23,7 @@ theorem changedRow_first_moment_scale_sq (c₀ c₁ : ℂ) (p₀ p₁ a b δ C M
     (hcd : ‖c₁-c₀‖ ≤ C*δ) (hd : b-a ≤ δ) (hp : |p₁-p₀| ≤ δ^2)
     (hGI : (∫ r, (G r)^2 ∂nu) ≤ M^2)
     (hBI : (∫ r, ‖dilate f₀ a r‖^2 ∂nu) ≤ M^2)
-    (hMI : (∫ r, (|r|*‖dilate f₀ a r‖)^2 ∂nu) ≤ M^2)
+    (hMI : (∫ r, (|r| * ‖dilate f₀ a r‖)^2 ∂nu) ≤ M^2)
     (hII : (∫ r, ‖dilate f₁ b r-dilate f₀ b r‖^2 ∂nu) ≤ δ^2*M^2) :
     (∫ r, ‖changedRow c₀ c₁ p₀ p₁ a b f₀ f₁ r‖^2 ∂nu) ≤
       26*C^2*δ^2*M^2 := by
@@ -47,10 +47,10 @@ theorem changedRow_first_moment_scale_sq (c₀ c₁ : ℂ) (p₀ p₁ a b δ C M
       _ ≤ ‖c₁-c₀‖^2*M^2 := mul_le_mul_of_nonneg_left hBI (sq_nonneg _)
       _ ≤ (C*δ)^2*M^2 := mul_le_mul_of_nonneg_right h2 (sq_nonneg _)
       _ = _ := by ring
-  have hF : ‖c₀‖^2*(2*|p₁-p₀|)*(∫ r, (|r|*‖dilate f₀ a r‖)^2 ∂nu) ≤
+  have hF : ‖c₀‖^2*(2 * |p₁-p₀|)*(∫ r, (|r| * ‖dilate f₀ a r‖)^2 ∂nu) ≤
       2*(C^2*δ^2*M^2) := by
     calc
-      _ ≤ ‖c₀‖^2*(2*|p₁-p₀|)*M^2 := mul_le_mul_of_nonneg_left hMI (by positivity)
+      _ ≤ ‖c₀‖^2*(2 * |p₁-p₀|)*M^2 := mul_le_mul_of_nonneg_left hMI (by positivity)
       _ ≤ C^2*(2*δ^2)*M^2 :=
         mul_le_mul_of_nonneg_right
           (mul_le_mul h0 (mul_le_mul_of_nonneg_left hp (by norm_num))
