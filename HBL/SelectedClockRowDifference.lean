@@ -110,7 +110,13 @@ theorem row_difference_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
   have hboundInt :
       (∫ r, ‖rowDiff c₀ c₁ p₀ p₁ a b f r‖^2 ∂nu) ≤
         3*((∫ r, (A r)^2 ∂nu)+(∫ r, (B r)^2 ∂nu)+(∫ r, (E r)^2 ∂nu)) := by
-    rw [← integral_add hiA hiB, ← integral_add (hiA.add hiB) hiE, ← integral_const_mul]
+    have hiAB : Integrable (fun r => (A r)^2 + (B r)^2) nu := hiA.add hiB
+    have heAB : (∫ r, (A r)^2 + (B r)^2 ∂nu) =
+        (∫ r, (A r)^2 ∂nu) + (∫ r, (B r)^2 ∂nu) := integral_add hiA hiB
+    have heABE : (∫ r, (A r)^2 + (B r)^2 + (E r)^2 ∂nu) =
+        (∫ r, (A r)^2 + (B r)^2 ∂nu) + (∫ r, (E r)^2 ∂nu) :=
+      integral_add hiAB hiE
+    rw [← heAB, ← heABE, ← integral_const_mul]
     apply integral_mono_ae hi (((hiA.add hiB).add hiE).const_mul 3)
     filter_upwards with r
     have hp := pow_le_pow_left₀ (norm_nonneg _) (hpoint r) 2
