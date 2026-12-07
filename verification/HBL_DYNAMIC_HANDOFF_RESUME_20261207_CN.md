@@ -20,3 +20,6 @@
 ## 2026-12-07 具体源的联合差分验收，实际频率矩接续
 - CI 47741304923（job 146372875385）completed/Success，逐项核查 sourcewise_transport_difference_bound、integrated_clock_sourcewise_difference，仅 Classical.choice、Quot.sound、propext；接续公共辅助8→10，历史整环境11/13不变。
 - 对照 Dot 2045 已验标量 chirp 和 2245 传播权重，不重复计标量弦长界。独立公开新增 HBL/SelectedClockChirpMoment.lean，将 |r| |f(r)| 的 L² 矩直接用于实际频率积分：||(e^{iar²}-e^{ibr²})f/sqrt(1+r²)||_{L²(dν)}² ≤ |a-b|² ∫r²|f|² dν。2个候选目标为加权 MemLp 与积分平方界。首次 CI 47742204199 失败于绝对值与乘号连写词法错误，修订 26571286a06c5a2282a5466348a0e6d6185da053，复验 CI 47742563265 运行中。尚未回接真实传播算子伸缩、物理 Fourier Plancherel 或真实四区残差，不提前验收。未公开上传交接包私有文件。
+
+## 2026-12-07 实际频率加权 chirp 差分严格验收
+- CI 47742563265（job 146376923079）失败于缺少 memLp_two_iff_integrable_sq_norm 所在的 Mathlib.MeasureTheory.Function.L2Space 导入，首个目标公理报告合格但整批未验收。对照固定 Mathlib 源码，补充导入（commit dc28081d63a0cae9f6b636d80ca2f7ca66e5b305）。CI 47744405087 completed/Success；原始日志确认 weighted_chirp_difference_memLp、weighted_chirp_difference_sq 两个 STRICT TARGET 仅 Classical.choice、Quot.sound、propext。公共辅助10→12，历史原稿11/13不变。实际任意谱测度的积分平方界已证，尚需 Fourier 物理范数识别、伸缩差分、同一真实选定轨道及四区残差。未重验历史目标、未上传私有稿件。
