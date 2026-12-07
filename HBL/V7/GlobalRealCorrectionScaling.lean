@@ -27,24 +27,27 @@ theorem hPlus_const_mul (c : ℝ) (q : ℝ → ℝ) (r : ℝ) :
 /-- Superposition for the physical operator on the regularity class
 needed by the Fredholm representative. The hypotheses explicitly ensure
 linearity of both the second derivative and the nonlocal integral. -/
-theorem hPlus_add (q h : ℝ → ℝ) (r : ℝ)
-    (hq : Differentiable ℝ q) (hqd : DifferentiableAt ℝ (deriv q) r)
-    (hh : Differentiable ℝ h) (hhd : DifferentiableAt ℝ (deriv h) r)
+theorem hPlus_add (q h : ℝ → ℝ) (r : ℝ) (hr : 0 < r)
+    (hq : DifferentiableOn ℝ q (Ioi 0)) (hqd : DifferentiableAt ℝ (deriv q) r)
+    (hh : DifferentiableOn ℝ h (Ioi 0)) (hhd : DifferentiableAt ℝ (deriv h) r)
     (hiq : IntegrableOn (fun t => hartreeKernel r t*q t) (Ioi 0))
     (hih : IntegrableOn (fun t => hartreeKernel r t*h t) (Ioi 0)) :
     hPlusApply (fun x => q x+h x) r = hPlusApply q r+hPlusApply h r := by
-  have hd : deriv (fun x => q x+h x) = fun x => deriv q x+deriv h x := by
-    funext x
-    exact deriv_add (hq x) (hh x)
+  have hd : deriv (fun x => q x+h x) =ᶠ[𝓝 r] fun x => deriv q x+deriv h x := by
+    filter_upwards [Ioi_mem_nhds hr] with x hx
+    have hqx := (hq x hx).differentiableAt (isOpen_Ioi.mem_nhds hx)
+    have hhx := (hh x hx).differentiableAt (isOpen_Ioi.mem_nhds hx)
+    exact (hqx.hasDerivAt.add hhx.hasDerivAt).deriv
+  have hdd : deriv (deriv (fun x => q x+h x)) r =
+      deriv (deriv q) r+deriv (deriv h) r :=
+    hd.deriv_eq.trans (hqd.hasDerivAt.add hhd.hasDerivAt).deriv
   have hnon : nonlocalApply (fun x => q x+h x) r =
       nonlocalApply q r+nonlocalApply h r := by
     unfold nonlocalApply
     simp only [mul_add]
     exact integral_add hiq hih
   unfold hPlusApply
-  have hdd : deriv (fun x => deriv q x+deriv h x) r = deriv (deriv q) r + deriv (deriv h) r :=
-    deriv_add hqd hhd
-  rw [hd,hdd,hnon]
+  rw [hdd,hnon]
   ring
 
 /-- Once a unit source solution has been constructed, all real source
