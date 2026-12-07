@@ -16,3 +16,7 @@
 - CI 47740813842（job 146371332925）失败于弃用 ContinuousLinearMap.sub_apply，两目标公理报告合格但不验收。修复提交 a9a49dcbe10b18ec8422ed55e919b9522943acf0；复验 CI 47741046765（job 146372068652）completed/Success，原始日志两个 STRICT TARGET 均仅 Classical.choice、Quot.sound、propext。接续公共辅助6→8，历史完整环境11/13不变。
 - 真实 chirp 和尺度变换一般不在全 L² 的算子范数拓扑中连续。不能把先前抽象算子范数差分假设当成实际 PDE 已证。新增 HBL/SelectedClockSourcewiseDifference.lean（commit 0d7921195c9c4a25af218d5b5ae2c2f65c4d467f），两项候选：sourcewise_transport_difference_bound、integrated_clock_sourcewise_difference，以实际源 J 上的 ||P J-Q J|| 替代 ||P-Q|| 上界，余项系数由 L+KM 改为 L+K，其中 K 已包含源的矩/导数控制。严格工作流 c62cd512268c5d6c86daceb57e072ffd67b71f67，CI 47741304923 待验。仍须实际 chirp 与 dilation 的源加权矩/导数界、Fourier/物理空间回接、真实同一选定轨道、四区残差和有限层递推。
 - 已实际重新核验交接包9209文件，并对照 2245 真实 Kummer 检查点；范数指数的 L²/齐次 H¹ 对应 theta=0/1（若使用平方范数，指数需相应翻倍），不混淆二者。不重跑11个历史证明根，不与v7计数合并，不上传私有检查点。修订稿原件仍未取得。
+
+## 2026-12-07 具体源的联合差分验收，实际频率矩接续
+- CI 47741304923（job 146372875385）completed/Success，逐项核查 sourcewise_transport_difference_bound、integrated_clock_sourcewise_difference，仅 Classical.choice、Quot.sound、propext；接续公共辅助8→10，历史整环境11/13不变。
+- 对照 Dot 2045 已验标量 chirp 和 2245 传播权重，不重复计标量弦长界。独立公开新增 HBL/SelectedClockChirpMoment.lean，将 |r| |f(r)| 的 L² 矩直接用于实际频率积分：||(e^{iar²}-e^{ibr²})f/sqrt(1+r²)||_{L²(dν)}² ≤ |a-b|² ∫r²|f|² dν。2个候选目标为加权 MemLp 与积分平方界。首次 CI 47742204199 失败于绝对值与乘号连写词法错误，修订 26571286a06c5a2282a5466348a0e6d6185da053，复验 CI 47742563265 运行中。尚未回接真实传播算子伸缩、物理 Fourier Plancherel 或真实四区残差，不提前验收。未公开上传交接包私有文件。
