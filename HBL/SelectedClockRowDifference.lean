@@ -19,7 +19,7 @@ private theorem rowWeight_bounds (r : ℝ) : 0 ≤ rowWeight r ∧ rowWeight r �
   have h1 : 1 ≤ Real.sqrt (1+r^2) := by
     nlinarith [Real.sqrt_nonneg (1+r^2),sq_nonneg r]
   unfold rowWeight
-  exact ⟨inv_nonneg.mpr hs.le, inv_le_one_of_one_le₀ h1⟩
+  exact ⟨inv_nonneg.mpr hs.le, (inv_le_one₀ hs).2 h1⟩
 
 private theorem phase_norm (p r : ℝ) : ‖phase p r‖ = 1 := by
   exact Complex.norm_exp_I_mul_ofReal _
@@ -110,7 +110,7 @@ theorem row_difference_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
   have hboundInt :
       (∫ r, ‖rowDiff c₀ c₁ p₀ p₁ a b f r‖^2 ∂nu) ≤
         3*((∫ r, (A r)^2 ∂nu)+(∫ r, (B r)^2 ∂nu)+(∫ r, (E r)^2 ∂nu)) := by
-    rw [← integral_const_mul, ← integral_add (hiA.add hiB) hiE, ← integral_add hiA hiB]
+    rw [← integral_add hiA hiB, ← integral_add (hiA.add hiB) hiE, ← integral_const_mul]
     apply integral_mono_ae hi (((hiA.add hiB).add hiE).const_mul 3)
     filter_upwards with r
     have hp := pow_le_pow_left₀ (norm_nonneg _) (hpoint r) 2
@@ -129,8 +129,13 @@ theorem row_difference_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
     (weighted_chirp_difference_sq p₁ p₀ (dilate f a) nu
       (hc a).aestronglyMeasurable hmoment) (sq_nonneg ‖c₀‖)
   dsimp [D,C] at h1 h2 ⊢
-  rw [mul_assoc,mul_assoc]
-  exact add_le_add (add_le_add_right h1 _) h2
+  have h1' : ‖c₁‖^2*(∫ r, ‖dilate f b r-dilate f a r‖^2 ∂nu) ≤
+      ‖c₁‖^2*(b-a)^2*(∫ r, (G r)^2 ∂nu) := by
+    simpa only [mul_assoc] using h1
+  have h2' : ‖c₀‖^2*(∫ r, ‖weightedDiff p₁ p₀ (dilate f a) r‖^2 ∂nu) ≤
+      ‖c₀‖^2*|p₁-p₀|^2*(∫ r, (|r|*‖dilate f a r‖)^2 ∂nu) := by
+    simpa only [mul_assoc] using h2
+  exact add_le_add (add_le_add_right h1' _) h2'
 
 #print axioms row_difference_pointwise
 #print axioms row_difference_sq
