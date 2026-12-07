@@ -34,32 +34,32 @@ theorem smooth_model_green_C1 (m g : ℝ → ℝ)
 The exterior identity and regularity of the reconstructed solution
 are consequences of the model; only the actual exterior source
 identity remains to be supplied by the normalized inverse. -/
-theorem smooth_model_green_refined_tail (m g : ℝ → ℝ) (ω ell : ℝ)
+theorem smooth_model_green_refined_tail (m g : ℝ → ℝ) (omega ell : ℝ)
     (hm : ContDiff ℝ ∞ m) (hm0 : m 0 = 0)
     (hg : Integrable g halfLineMeasure)
     (hgm : Integrable (fun t => t*g t) halfLineMeasure)
-    (hModel : ∀ᶠ r in atTop, m r = -ω/2*r^2+ell*r-5*ω*Real.log r)
+    (hModel : ∀ᶠ r in atTop, m r = -omega/2*r^2+ell*r-5*omega*Real.log r)
     (hSource : ∀ᶠ r in atTop,
-      g r = ω*resonanceMinus r +
+      g r = omega*resonanceMinus r +
         3*potential r*(m r+halfLineMinGreen g r) +
-        nonlocalApply (fun t => m t+halfLineMinGreen g t) r - ω + 5*ω/r^2) :
+        nonlocalApply (fun t => m t+halfLineMinGreen g t) r - omega + 5*omega/r^2) :
     Tendsto (fun r => m r + halfLineMinGreen g r -
-      (-ω/2*r^2+ell*r-5*ω*Real.log r))
+      (-omega/2*r^2+ell*r-5*omega*Real.log r))
       atTop (𝓝 (∫ t, t*g t ∂halfLineMeasure)) ∧
     Tendsto (fun r => r*(m r+halfLineMinGreen g r -
-      (-ω/2*r^2+ell*r-5*ω*Real.log r+
+      (-omega/2*r^2+ell*r-5*omega*Real.log r+
         (∫ t, t*g t ∂halfLineMeasure))))
-      atTop (𝓝 (hartreeKappa*ω*Real.pi^3-9*ell/2)) := by
+      atTop (𝓝 (hartreeKappa*omega*Real.pi^3-9*ell/2)) := by
   obtain ⟨hzero,hd,hc⟩ := smooth_model_green_C1 m g hm hm0 hg
   have hExterior : ∀ᶠ r in atTop,
       m r+halfLineMinGreen g r =
-        -ω/2*r^2+ell*r-5*ω*Real.log r+halfLineMinGreen g r := by
+        -omega/2*r^2+ell*r-5*omega*Real.log r+halfLineMinGreen g r := by
     filter_upwards [hModel] with r hr
     rw [hr]
   exact ⟨HBL.V7.DirichletGreenActualSlope.reconstructed_real_constant_tail
-    (fun r => m r+halfLineMinGreen g r) g ω ell hg hgm hExterior,
+    (fun r => m r+halfLineMinGreen g r) g omega ell hg hgm hExterior,
     reconstructed_refined_tail_of_C1
-      (fun r => m r+halfLineMinGreen g r) g ω ell hg hgm
+      (fun r => m r+halfLineMinGreen g r) g omega ell hg hgm
       hzero hd hc hExterior hSource⟩
 
 #print axioms smooth_model_green_C1
