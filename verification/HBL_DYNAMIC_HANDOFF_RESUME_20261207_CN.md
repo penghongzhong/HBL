@@ -23,3 +23,7 @@
 
 ## 2026-12-07 实际频率加权 chirp 差分严格验收
 - CI 47742563265（job 146376923079）失败于缺少 memLp_two_iff_integrable_sq_norm 所在的 Mathlib.MeasureTheory.Function.L2Space 导入，首个目标公理报告合格但整批未验收。对照固定 Mathlib 源码，补充导入（commit dc28081d63a0cae9f6b636d80ca2f7ca66e5b305）。CI 47744405087 completed/Success；原始日志确认 weighted_chirp_difference_memLp、weighted_chirp_difference_sq 两个 STRICT TARGET 仅 Classical.choice、Quot.sound、propext。公共辅助10→12，历史原稿11/13不变。实际任意谱测度的积分平方界已证，尚需 Fourier 物理范数识别、伸缩差分、同一真实选定轨道及四区残差。未重验历史目标、未上传私有稿件。
+
+## 2026-12-07 继续 §2.13：实际频率伸缩差分
+- 对照原交接2245、独立公开账本，沿 chirp 矩估计接真实移动 Fourier 行中的 f(exp(-d)r)，不重复历史11个根。新增 HBL/SelectedClockDilationMoment.lean（初稿1fac2acfb4486be85422d6c6734cec6d7de6c4d4），三项目标：实际对数尺度导数、沿参数区间的源导数包络差分、任意谱测度 L2 积分平方界。首次 CI 47747208742（job 146391642224）失败于 G*(b-a) 和 (b-a)*G 顺序，首项目标公理合格但整批不验收。修订 fa4f89a4585504e6e3cffd539b70b4e42e112d1a，复验 CI 47747407939 尚未结束。辅助12、历史11/13不变。
+- 该估计不预设全 L2 算子范数连续性，但仍需同一实际源满足沿尺度段的导数包络、Fourier/物理 Plancherel、真实传播子组合及四区残差相对增阶。私有修订 TeX 原件尚未取得，本轮不改早稿、不公开私有源码。
