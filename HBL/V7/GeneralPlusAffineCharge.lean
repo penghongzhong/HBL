@@ -138,7 +138,8 @@ theorem general_plus_local_density_integrable (q : ℝ → ℝ) (hq : ContDiff �
       (Ioi_subset_Ioi (show (0:ℝ) ≤ R by linarith))).congr_fun ?_ measurableSet_Ioi
     intro r hr
     have hRr : 2 < r := hR.trans_lt hr
-    unfold hPlusLocalAffineDensity hPlusLocalApply
+    change resonancePlus r * hPlusLocalApply model r = resonancePlus r * hPlusLocalApply q r
+    unfold hPlusLocalApply
     rw [model_second_deriv_eq_zero_of_two_lt r hRr,model_eq_id_of_two_le r hRr.le,
       (general_minus_tail_derivatives q R hfar r hr).2,hfar r hr]
   rw [← Ioc_union_Ioi_eq_Ioi (show (0:ℝ) ≤ R by linarith)]
