@@ -72,7 +72,7 @@ theorem cubic_green_kernel_integral (r : ℝ) (hr : 0 < r) :
       rw [integral_sub hi2 (hi3.const_mul r),integral_const_mul]
     _ = _ := by
       rw [hI2,hI3]
-      field_simp [hr.ne'] <;> ring
+      field_simp [hr.ne']; ring
 
 /-- Quantitative transfer of a cubic source coefficient to the actual
 Green correction. The hypothesis is a source estimate, not the desired
@@ -92,7 +92,10 @@ theorem green_cubic_tail_error (g : ℝ → ℝ)
     unfold IntegrableOn at ht
     rw [tail_measure hr.le] at ht
     have ht' : IntegrableOn (fun t => t*g t-min r t*g t) (Ioi r) := ht
-    exact ht'.congr_fun (fun t ht => by rw [min_eq_left ht.le]; ring) measurableSet_Ioi
+    refine ht'.congr_fun (fun t ht => ?_) measurableSet_Ioi
+    change t*g t-min r t*g t = (t-r)*g t
+    rw [min_eq_left ht.le]
+    ring
   obtain ⟨hiK,hK⟩ := cubic_green_kernel_integral r hr
   have hiC := hiK.const_mul C
   have hI : (∫ t in Ioi r, ((t-r)*g t-C*((t-r)*(t^3)⁻¹))) =
