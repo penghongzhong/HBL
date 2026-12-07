@@ -35,7 +35,7 @@ theorem envelope_of_dirichlet_and_quadratic_limit (a : ℝ → ℝ) (A : ℝ)
       (fun x _ => hd x) hD
       (show (0:ℝ) ∈ Icc 0 R from ⟨le_rfl,hR⟩)
       (show r ∈ Icc 0 R from ⟨hr.le,h⟩)
-    rw [hzero,sub_zero,Real.norm_eq_abs,Real.norm_eq_abs,abs_of_pos hr] at hb
+    rw [hzero,sub_zero,Real.norm_eq_abs,Real.norm_eq_abs,sub_zero,abs_of_pos hr] at hb
     calc
       |a r| ≤ D*r := hb
       _ ≤ M*r := mul_le_mul_of_nonneg_right hDM hr.le
