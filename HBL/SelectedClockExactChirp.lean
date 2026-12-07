@@ -19,7 +19,7 @@ theorem clockPrimitive_hasDerivAt (ell b : ℝ → ℝ) (s : ℝ)
     (hlog : HasDerivAt (fun u => Real.log (ell u)) (-b s) s) :
     HasDerivAt (clockPrimitive ell) (1/2-b s) s := by
   have h := ((hasDerivAt_id s).div_const (2:ℝ)).add hlog
-  simpa [clockPrimitive, sub_eq_add_neg] using h
+  convert h using 1 <;> simp [clockPrimitive, sub_eq_add_neg, Pi.add_apply, one_div]
 
 /-- The integral is explicit: the time-varying scale cancels pointwise
 inside the chirp. No derivative bounds on the clock are required. -/
@@ -32,13 +32,13 @@ theorem selectedTerminalChirp_exact (ell : ℝ → ℝ) (s t : ℝ)
     unfold clockPrimitive
     rw [show -2*(u/2+Real.log (ell u)) =
       -u + -(Real.log (ell u)+Real.log (ell u)) by ring,
-      Real.exp_add, Real.exp_neg, Real.exp_add]
+      Real.exp_add, Real.exp_neg (Real.log (ell u)+Real.log (ell u)), Real.exp_add]
     simp only [Real.exp_log (hell u)]
-    field_simp
+    field_simp [(hell u).ne']
   have hI : (∫ u in s..t, Real.exp (-u)) = Real.exp (-s)-Real.exp (-t) := by
     have hd (u : ℝ) : HasDerivAt (fun v : ℝ => -Real.exp (-v))
         (Real.exp (-u)) u := by
-      simpa using (((hasDerivAt_id u).neg.exp).neg)
+      convert (((hasDerivAt_id u).neg.exp).neg) using 1 <;> simp
     have hc : Continuous (fun u : ℝ => Real.exp (-u)) := by fun_prop
     have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun u _ => hd u) (hc.intervalIntegrable s t)
@@ -72,14 +72,15 @@ theorem selectedTerminalChirp_difference (ell₀ ell₁ : ℝ → ℝ) (s t : �
   have hf : 0 ≤ 1-Real.exp (-(t-s)) := sub_nonneg.mpr he
   have hf' : 1-Real.exp (-(t-s)) ≤ 1 := by
     linarith [Real.exp_pos (-(t-s))]
+  have hsum : 0 ≤ ell₁ s+ell₀ s := add_nonneg (h₁ s).le (h₀ s).le
   rw [selectedTerminalChirp_exact ell₁ s t h₁,
       selectedTerminalChirp_exact ell₀ s t h₀]
   rw [show (ell₁ s)^2*(1-Real.exp (-(t-s))) -
       (ell₀ s)^2*(1-Real.exp (-(t-s))) =
       ((ell₁ s+ell₀ s)*(ell₁ s-ell₀ s))*(1-Real.exp (-(t-s))) by ring,
-      abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ell₁ s+ell₀ s),
+      abs_mul, abs_mul, abs_of_nonneg hsum,
       abs_of_nonneg hf]
-  exact (mul_le_mul_of_nonneg_left hf' (by positivity)).trans_eq (mul_one _)
+  exact (mul_le_mul_of_nonneg_left hf' (mul_nonneg hsum (abs_nonneg _))).trans_eq (mul_one _)
 
 theorem selectedTerminalChirp_quadratic_budget
     (ell₀ ell₁ : ℝ → ℝ) (s t δ : ℝ)
