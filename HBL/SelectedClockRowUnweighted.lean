@@ -123,7 +123,7 @@ theorem full_difference_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
     simpa only [mul_assoc] using h1
   have h2' : ‖c₀‖^2*(∫ r, ‖chirpDiff p₁ p₀ (dilate f a) r‖^2 ∂nu) ≤
       ‖c₀‖^2*(2*|p₁-p₀|)*(∫ r, (|r| * ‖dilate f a r‖)^2 ∂nu) := by
-    simpa only [mul_assoc] using h2
+    simpa only [mul_assoc, chirpDiff] using h2
   exact add_le_add (add_le_add h1' le_rfl) h2'
 
 #print axioms full_difference_pointwise
