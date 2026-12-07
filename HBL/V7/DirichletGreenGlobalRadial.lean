@@ -100,13 +100,13 @@ theorem green_threeD_radial_pairing (g φ : ℝ → ℝ)
     apply setIntegral_congr_fun measurableSet_Ioi
     intro r hr
     have hp : 0 < r := hr
-    field_simp [hp.ne'] <;> ring
+    field_simp [hp.ne']
   have hright : (∫ r in Ioi (0:ℝ), r^2 * ((g r / r)*φ r)) =
       ∫ r, r*g r*φ r ∂halfLineMeasure := by
     apply setIntegral_congr_fun measurableSet_Ioi
     intro r hr
     have hp : 0 < r := hr
-    field_simp [hp.ne'] <;> ring
+    field_simp [hp.ne']
   rw [hl,hright,← mul_neg,green_radial_weak_all_compact g φ hg hφ hc]
 
 #print axioms green_second_derivative_ae
