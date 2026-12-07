@@ -45,8 +45,9 @@ theorem green_radial_flux_zero (g : ℝ → ℝ)
   have he := (hc.1 r |>.div (hasDerivAt_id r) hp.ne').deriv
   change deriv (fun t => halfLineMinGreen g t / t) r = _ at he
   rw [he]
+  simp only [id_eq, mul_one]
   field_simp [hp.ne']
-  <;> ring
+  ring
 
 /-- The origin is included in the weak integration by parts identity.
 The admissible test need not have vanishing first derivative at zero:
@@ -121,7 +122,8 @@ theorem interval_radial_poisson_test (h g φ : ℝ → ℝ)
     filter_upwards with r hr
     rw [uIoc_of_le hR] at hr
     rw [hψdd]
-    field_simp [ne_of_gt hr.1] <;> ring
+    field_simp [ne_of_gt hr.1]
+    ring
   have hright : (∫ r in 0..R, g r * ψ r) = ∫ r in 0..R, r*g r*φ r := by
     apply intervalIntegral.integral_congr
     intro r _
