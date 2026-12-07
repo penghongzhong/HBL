@@ -124,7 +124,8 @@ private theorem freq_sq : freq ^ 2 = aMinus * aPlus :=
 private theorem square_eq : M0 * M0 = (- (aMinus * aPlus)) • (1 : Mat) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    (simp [M0, Matrix.mul_apply, Fin.sum_univ_two]; ring)
+    simp [M0, Matrix.mul_apply, Fin.sum_univ_two]
+  all_goals ring
 
 /-- Explicit matrix from the original zero-mode block. -/
 def rotation (theta : ℝ) : Mat :=
