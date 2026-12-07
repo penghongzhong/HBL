@@ -42,12 +42,12 @@ theorem row_difference_pointwise (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
     simp only [Complex.real_smul]
     ring
   have hX : ‖X‖ ≤ ‖c₁‖*‖dilate f b r-dilate f a r‖ := by
-    dsimp [X]
+    change ‖rowWeight r • (c₁*phase p₁ r*(dilate f b r-dilate f a r))‖ ≤ _
     rw [norm_smul,Real.norm_of_nonneg (rowWeight_bounds r).1,norm_mul,norm_mul,
       phase_norm,mul_one]
     exact mul_le_of_le_one_left (by positivity) (rowWeight_bounds r).2
   have hY : ‖Y‖ ≤ ‖c₁-c₀‖*‖dilate f a r‖ := by
-    dsimp [Y]
+    change ‖rowWeight r • ((c₁-c₀)*phase p₁ r*dilate f a r)‖ ≤ _
     rw [norm_smul,Real.norm_of_nonneg (rowWeight_bounds r).1,norm_mul,norm_mul,
       phase_norm,mul_one]
     exact mul_le_of_le_one_left (by positivity) (rowWeight_bounds r).2
@@ -55,8 +55,8 @@ theorem row_difference_pointwise (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
   rw [he]
   calc
     ‖X+Y+Z‖ ≤ ‖X+Y‖+‖Z‖ := norm_add_le _ _
-    _ ≤ ‖X‖+‖Y‖+‖Z‖ := add_le_add_right (norm_add_le _ _) _
-    _ ≤ _ := by rw [hZ]; exact add_le_add_right (add_le_add hX hY) _
+    _ ≤ ‖X‖+‖Y‖+‖Z‖ := add_le_add (norm_add_le _ _) le_rfl
+    _ ≤ _ := by rw [hZ]; exact add_le_add (add_le_add hX hY) le_rfl
 
 /-- Sourcewise integrated estimate for the complete moving Fourier row.
 No uniform operator-norm continuity in the full L² space is asserted. -/
@@ -66,11 +66,11 @@ theorem row_difference_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
     (hbound : ∀ r d, d ∈ Icc a b →
       |Real.exp (-d)*r| * ‖deriv f (Real.exp (-d)*r)‖ ≤ G r)
     (hbase : MemLp (dilate f a) 2 nu)
-    (hmoment : MemLp (fun r => |r|*‖dilate f a r‖) 2 nu) :
+    (hmoment : MemLp (fun r => |r| * ‖dilate f a r‖) 2 nu) :
     (∫ r, ‖rowDiff c₀ c₁ p₀ p₁ a b f r‖^2 ∂nu) ≤
       3*(‖c₁‖^2*(b-a)^2*(∫ r, (G r)^2 ∂nu) +
         ‖c₁-c₀‖^2*(∫ r, ‖dilate f a r‖^2 ∂nu) +
-        ‖c₀‖^2*|p₁-p₀|^2*(∫ r, (|r|*‖dilate f a r‖)^2 ∂nu)) := by
+        ‖c₀‖^2*|p₁-p₀| ^ 2*(∫ r, (|r| * ‖dilate f a r‖)^2 ∂nu)) := by
   let D : ℝ → ℂ := fun r => dilate f b r-dilate f a r
   let C := weightedDiff p₁ p₀ (dilate f a)
   have hc (d : ℝ) : Continuous (dilate f d) :=
@@ -133,9 +133,9 @@ theorem row_difference_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
       ‖c₁‖^2*(b-a)^2*(∫ r, (G r)^2 ∂nu) := by
     simpa only [mul_assoc] using h1
   have h2' : ‖c₀‖^2*(∫ r, ‖weightedDiff p₁ p₀ (dilate f a) r‖^2 ∂nu) ≤
-      ‖c₀‖^2*|p₁-p₀|^2*(∫ r, (|r|*‖dilate f a r‖)^2 ∂nu) := by
+      ‖c₀‖^2*|p₁-p₀| ^ 2*(∫ r, (|r| * ‖dilate f a r‖)^2 ∂nu) := by
     simpa only [mul_assoc] using h2
-  exact add_le_add (add_le_add_right h1' _) h2'
+  exact add_le_add (add_le_add h1' le_rfl) h2'
 
 #print axioms row_difference_pointwise
 #print axioms row_difference_sq
