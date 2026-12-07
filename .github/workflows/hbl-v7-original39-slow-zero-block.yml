@@ -47,7 +47,7 @@ jobs:
           PY
           bash -euo pipefail /tmp/hbl-dependencies.sh > evidence/dependencies.log 2>&1
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
-          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm Mathlib.Analysis.Calculus.Deriv.Support Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls Mathlib.Analysis.SpecialFunctions.ImproperIntegrals Mathlib.MeasureTheory.Integral.Prod Mathlib.Topology.Order.MonotoneConvergence Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Data.Matrix.Notation > evidence/target-cache.log 2>&1
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm Mathlib.Analysis.Calculus.Deriv.Support Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls Mathlib.Analysis.SpecialFunctions.ImproperIntegrals Mathlib.MeasureTheory.Integral.Prod Mathlib.Topology.Order.MonotoneConvergence Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Data.Matrix.Basic Mathlib.LinearAlgebra.Matrix.Notation > evidence/target-cache.log 2>&1
           lean --version | tee evidence/compiler-version.txt
           git rev-parse HEAD | tee evidence/commit.txt
       - uses: actions/cache/restore@v4
@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           target=HBL/V7/Original39SlowZeroBlock.lean
-          lake build Mathlib.Data.Matrix.Notation Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv HBL.AffineTailLemmaClosed HBL.ThresholdTestExistence > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build Mathlib.Data.Matrix.Basic Mathlib.LinearAlgebra.Matrix.Notation Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv HBL.AffineTailLemmaClosed HBL.ThresholdTestExistence > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
           sha256sum "$target" > evidence/source-hashes.txt
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
           lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log
