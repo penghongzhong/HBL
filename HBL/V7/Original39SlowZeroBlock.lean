@@ -1,5 +1,7 @@
 import HBL.AffineTailLemmaClosed
-import Mathlib.Data.Matrix.Notation
+import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.Notation
+import HBL.ThresholdTestExistence
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
