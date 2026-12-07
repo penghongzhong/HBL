@@ -36,7 +36,9 @@ private theorem test_product_integrable (f φ : ℝ → ℝ)
   refine hi.congr (Filter.Eventually.of_forall fun r => ?_)
   by_cases hr : r ∈ tsupport φ
   · rw [indicator_of_mem hr]
-  · rw [indicator_of_notMem hr,image_eq_zero_of_notMem_tsupport hr,mul_zero]
+  · rw [indicator_of_notMem hr]
+    change 0 = f r * φ r
+    rw [image_eq_zero_of_notMem_tsupport hr,mul_zero]
 
 private theorem test_integral_full (f φ : ℝ → ℝ)
     (hs : tsupport φ ⊆ Ioi (0:ℝ)) :
