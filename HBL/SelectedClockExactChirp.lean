@@ -40,7 +40,8 @@ theorem selectedTerminalChirp_exact (ell : ℝ → ℝ) (s t : ℝ)
   have hI : (∫ u in s..t, Real.exp (-u)) = Real.exp (-s)-Real.exp (-t) := by
     have hd (u : ℝ) : HasDerivAt (fun v : ℝ => -Real.exp (-v))
         (Real.exp (-u)) u := by
-      convert (((hasDerivAt_id u).neg.exp).neg) using 1 <;> (try rfl) <;> simp
+      convert (((hasDerivAt_id u).neg.exp).neg) using 1 <;> (try rfl)
+      simp
     have hc : Continuous (fun u : ℝ => Real.exp (-u)) := by fun_prop
     have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun u _ => hd u) (hc.intervalIntegrable s t)
