@@ -11,3 +11,8 @@
 ## 2026-12-07 终端尾误差验收与传播源联合差分
 - CI 47734201789 job 146350311858 completed/success；直接查原始日志，integrated_clock_tail_bound 唯一 STRICT TARGET 仅 propext、Classical.choice、Quot.sound；接续后公共辅助5→6，历史11/13不变。
 - 新候选 HBL/SelectedClockTransportDifference.lean commit 96c8eafabe14558aba0b27100997ca1ab89c8a21，两目标 transported_residual_difference_bound、integrated_clock_transport_difference。将差分拆成 P(F-J)+(P-Q)J；同一参考尺度与传播权下，源 Lipschitz L、传播差分 K、参考源界 M 给出有效系数 (L+KM)rho，结合已验尾界形成终端差分估计。必须提供实际两个传播源的可积性、算子范数差分、真实残差 Lipschitz 和轨道预算，故仍是条件接口，并非§2.13完整验证。严格工作流 commit 829db0afcd36837e7b154594126c9238cff9f9a0，待CI确认。未上传私有交接源码。源码包9209项SHA256成功；修订原稿仍未获得。
+
+## 2026-12-07 联合差分严格通过，改为作用在具体源上的 Lipschitz 接口
+- CI 47740813842（job 146371332925）失败于弃用 ContinuousLinearMap.sub_apply，两目标公理报告合格但不验收。修复提交 a9a49dcbe10b18ec8422ed55e919b9522943acf0；复验 CI 47741046765（job 146372068652）completed/Success，原始日志两个 STRICT TARGET 均仅 Classical.choice、Quot.sound、propext。接续公共辅助6→8，历史完整环境11/13不变。
+- 真实 chirp 和尺度变换一般不在全 L² 的算子范数拓扑中连续。不能把先前抽象算子范数差分假设当成实际 PDE 已证。新增 HBL/SelectedClockSourcewiseDifference.lean（commit 0d7921195c9c4a25af218d5b5ae2c2f65c4d467f），两项候选：sourcewise_transport_difference_bound、integrated_clock_sourcewise_difference，以实际源 J 上的 ||P J-Q J|| 替代 ||P-Q|| 上界，余项系数由 L+KM 改为 L+K，其中 K 已包含源的矩/导数控制。严格工作流 c62cd512268c5d6c86daceb57e072ffd67b71f67，CI 47741304923 待验。仍须实际 chirp 与 dilation 的源加权矩/导数界、Fourier/物理空间回接、真实同一选定轨道、四区残差和有限层递推。
+- 已实际重新核验交接包9209文件，并对照 2245 真实 Kummer 检查点；范数指数的 L²/齐次 H¹ 对应 theta=0/1（若使用平方范数，指数需相应翻倍），不混淆二者。不重跑11个历史证明根，不与v7计数合并，不上传私有检查点。修订稿原件仍未取得。
