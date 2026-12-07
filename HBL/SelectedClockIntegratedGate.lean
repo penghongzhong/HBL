@@ -25,7 +25,13 @@ theorem clock_trap_iff (ell b : ℝ → ℝ) (s t K : ℝ)
   have h := log_clock_integral ell b s t hb hlog
   calc
     ell t ≤ K * ell s ↔ Real.log (ell t) ≤ Real.log (K * ell s) := by
-      rw [← Real.exp_le_exp,Real.exp_log (hell t),Real.exp_log (mul_pos hK (hell s))]
+      constructor
+      · intro H
+        apply Real.exp_le_exp.mp
+        simpa only [Real.exp_log (hell t),Real.exp_log (mul_pos hK (hell s))] using H
+      · intro H
+        have he := Real.exp_le_exp.mpr H
+        simpa only [Real.exp_log (hell t),Real.exp_log (mul_pos hK (hell s))] using he
     _ ↔ _ := by
       rw [Real.log_mul hK.ne' (hell s).ne',← h]
       constructor <;> intro H <;> linarith
