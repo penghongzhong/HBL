@@ -1,7 +1,7 @@
 import HBL.SelectedClockRowUnweighted
 
 noncomputable section
-open MeasureTheory
+open MeasureTheory Set
 namespace HBL.DynamicAudit.RowLipschitz
 open HBL.DynamicAudit.ChirpMoment HBL.DynamicAudit.DilationMoment
 open HBL.DynamicAudit.RowDifference HBL.DynamicAudit.RowUnweighted
@@ -29,7 +29,7 @@ theorem chirp_lipschitz_pointwise (a b r : ℝ) (f : ℝ → ℂ) :
     rw [show a*r^2-b*r^2 = (a-b)*r^2 by ring,abs_mul,abs_of_nonneg (sq_nonneg r)]
   rw [chirpDiff,norm_mul]
   calc
-    _ ≤ (|a-b|*r^2)*‖f r‖ := mul_le_mul_of_nonneg_right hc (norm_nonneg _)
+    _ ≤ (|a-b| *r^2)*‖f r‖ := mul_le_mul_of_nonneg_right hc (norm_nonneg _)
     _ = _ := by ring
 
 private theorem chirp_measurable (a b : ℝ) {f : ℝ → ℂ}
@@ -60,7 +60,7 @@ theorem chirp_lipschitz_sq (a b : ℝ) (f : ℝ → ℂ) (ν : Measure ℝ)
       apply integral_mono_ae hi hu
       filter_upwards with r
       calc
-        ‖chirpDiff a b f r‖^2 ≤ (|a-b|*(r^2*‖f r‖))^2 :=
+        ‖chirpDiff a b f r‖^2 ≤ (|a-b| *(r^2*‖f r‖))^2 :=
           pow_le_pow_left₀ (norm_nonneg _) (chirp_lipschitz_pointwise a b r f) 2
         _ = _ := by rw [mul_pow]
     _ = _ := integral_const_mul _ _
@@ -75,7 +75,7 @@ theorem full_difference_lipschitz_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
     (∫ r, ‖fullDiff c₀ c₁ p₀ p₁ a b f r‖^2 ∂nu) ≤
       3*(‖c₁‖^2*(b-a)^2*(∫ r, (G r)^2 ∂nu) +
         ‖c₁-c₀‖^2*(∫ r, ‖dilate f a r‖^2 ∂nu) +
-        ‖c₀‖^2*|p₁-p₀|^2*(∫ r, (r^2 * ‖dilate f a r‖)^2 ∂nu)) := by
+        ‖c₀‖^2* |p₁-p₀|^2*(∫ r, (r^2 * ‖dilate f a r‖)^2 ∂nu)) := by
   let D : ℝ → ℂ := fun r => dilate f b r-dilate f a r
   let C := chirpDiff p₁ p₀ (dilate f a)
   have hc (d : ℝ) : Continuous (dilate f d) :=
@@ -143,7 +143,7 @@ theorem full_difference_lipschitz_sq (c₀ c₁ : ℂ) (p₀ p₁ a b : ℝ)
       ‖c₁‖^2*(b-a)^2*(∫ r, (G r)^2 ∂nu) := by
     simpa only [mul_assoc] using h1
   have h2' : ‖c₀‖^2*(∫ r, ‖chirpDiff p₁ p₀ (dilate f a) r‖^2 ∂nu) ≤
-      ‖c₀‖^2*|p₁-p₀|^2*(∫ r, (r^2 * ‖dilate f a r‖)^2 ∂nu) := by
+      ‖c₀‖^2* |p₁-p₀|^2*(∫ r, (r^2 * ‖dilate f a r‖)^2 ∂nu) := by
     simpa only [mul_assoc] using h2
   exact add_le_add (add_le_add h1' le_rfl) h2'
 
