@@ -43,7 +43,7 @@ theorem reconstructed_real_affine_slope (a g : ℝ → ℝ) (ω ell : ℝ)
   apply h.congr'
   filter_upwards [hExterior,eventually_gt_atTop (0:ℝ)] with r hr hp
   rw [hr]
-  field_simp [hp.ne'] <;> ring
+  field_simp [hp.ne']; ring
 
 /-- Consequently the quadratic growth coefficient is forced too. -/
 theorem reconstructed_real_quadratic_coefficient (a g : ℝ → ℝ) (ω ell : ℝ)
@@ -59,7 +59,7 @@ theorem reconstructed_real_quadratic_coefficient (a g : ℝ → ℝ) (ω ell : �
     simpa only [mul_zero,zero_sub,neg_div] using h
   apply h0.congr'
   filter_upwards [eventually_gt_atTop (0:ℝ)] with r hr
-  field_simp [hr.ne'] <;> ring
+  field_simp [hr.ne']; ring
 
 #print axioms reconstructed_real_constant_tail
 #print axioms reconstructed_real_affine_slope
