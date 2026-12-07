@@ -16,15 +16,18 @@ theorem green_firstMoment_defect (g : ℝ → ℝ)
       ∫ t in Ioi r, (t-r)*g t ∂halfLineMeasure := by
   change (∫ t, t*g t ∂halfLineMeasure) -
     (∫ t, min r t*g t ∂halfLineMeasure) = _
-  rw [← integral_sub hm (halfLineMinGreen_kernel_integrable g hg r),
-    ← integral_indicator measurableSet_Ioi]
-  apply integral_congr_ae
-  filter_upwards with t
-  by_cases ht : r < t
-  · rw [indicator_of_mem (show t ∈ Ioi r from ht), min_eq_left ht.le]
-    ring
-  · rw [indicator_of_notMem (show t ∉ Ioi r from ht), min_eq_right (le_of_not_gt ht)]
-    ring
+  rw [← integral_sub hm (halfLineMinGreen_kernel_integrable g hg r)]
+  calc
+    _ = ∫ t, (Ioi r).indicator (fun s => (s-r)*g s) t ∂halfLineMeasure := by
+      apply integral_congr_ae
+      filter_upwards with t
+      change t*g t - min r t*g t = (Ioi r).indicator (fun s => (s-r)*g s) t
+      by_cases ht : r < t
+      · rw [indicator_of_mem (show t ∈ Ioi r from ht), min_eq_left ht.le]
+        ring
+      · rw [indicator_of_notMem (show t ∉ Ioi r from ht), min_eq_right (le_of_not_gt ht)]
+        ring
+    _ = _ := integral_indicator measurableSet_Ioi
 
 private theorem tail_measure {r : ℝ} (hr : 0 ≤ r) :
     halfLineMeasure.restrict (Ioi r) = volume.restrict (Ioi r) := by
@@ -50,7 +53,7 @@ theorem cubic_green_kernel_integral (r : ℝ) (hr : 0 < r) :
       (t-r)*(t^3)⁻¹ = t^(-2:ℝ) - r*t^(-3:ℝ) := by
     have hp : 0 < t := hr.trans ht
     rw [← invcube_eq_rpow hp, ← invsquare_eq_rpow hp]
-    field_simp [hp.ne'] <;> ring
+    field_simp [hp.ne']
   have hi : IntegrableOn (fun t : ℝ => t^(-2:ℝ)-r*t^(-3:ℝ)) (Ioi r) :=
     hi2.sub (hi3.const_mul r)
   refine ⟨hi.congr_fun (fun t ht => (he t ht).symm) measurableSet_Ioi, ?_⟩
@@ -88,7 +91,8 @@ theorem green_cubic_tail_error (g : ℝ → ℝ)
       hi.integrableOn
     unfold IntegrableOn at ht
     rw [tail_measure hr.le] at ht
-    exact ht.congr_fun (fun t ht => by rw [min_eq_left ht.le]; ring) measurableSet_Ioi
+    have ht' : IntegrableOn (fun t => t*g t-min r t*g t) (Ioi r) := ht
+    exact ht'.congr_fun (fun t ht => by rw [min_eq_left ht.le]; ring) measurableSet_Ioi
   obtain ⟨hiK,hK⟩ := cubic_green_kernel_integral r hr
   have hiC := hiK.const_mul C
   have hI : (∫ t in Ioi r, ((t-r)*g t-C*((t-r)*(t^3)⁻¹))) =
@@ -106,16 +110,19 @@ theorem green_cubic_tail_error (g : ℝ → ℝ)
         have he : (t-r)*g t-C*((t-r)*(t^3)⁻¹) =
             ((t-r)*(t^3)⁻¹)*(t^3*g t-C) := by
           field_simp [hp.ne'] <;> ring
-        rw [he,abs_mul,abs_of_nonneg (by positivity : 0 ≤ (t-r)*(t^3)⁻¹)]
+        change |(t-r)*g t-C*((t-r)*(t^3)⁻¹)| ≤ ε*((t-r)*(t^3)⁻¹)
+        have hk0 : 0 ≤ (t-r)*(t^3)⁻¹ := mul_nonneg (sub_nonneg.mpr ht.le) (inv_nonneg.mpr (pow_nonneg hp.le 3))
+        rw [he,abs_mul,abs_of_nonneg hk0]
         simpa only [mul_comm ε] using
-          mul_le_mul_of_nonneg_left (hbound t ht) (by positivity : 0 ≤ (t-r)*(t^3)⁻¹)
+          mul_le_mul_of_nonneg_left (hbound t ht) hk0
       _ = _ := by rw [integral_const_mul,hK]
   rw [hI] at hB
   have he : r*(halfLineMinGreen g r-(∫ t, t*g t ∂halfLineMeasure))+C/2 =
       -r*((∫ t in Ioi r, (t-r)*g t)-C*(2*r)⁻¹) := by
-    have h := congrArg (fun x : ℝ => -r*x) hdef
-    field_simp [hr.ne'] at h ⊢
-    linarith
+    have hd : halfLineMinGreen g r - (∫ t, t*g t ∂halfLineMeasure) =
+        -(∫ t in Ioi r, (t-r)*g t) := by linarith only [hdef]
+    rw [hd]
+    field_simp [hr.ne'] <;> ring
   rw [he,abs_mul,abs_neg,abs_of_pos hr]
   calc
     _ ≤ r*(ε*(2*r)⁻¹) := mul_le_mul_of_nonneg_left hB hr.le
