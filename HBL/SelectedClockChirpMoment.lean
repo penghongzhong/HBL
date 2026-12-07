@@ -1,5 +1,6 @@
 import HBL.SelectedClockIntegratedTail
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.MeasureTheory.Function.L2Space
 
 noncomputable section
 open MeasureTheory
