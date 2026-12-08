@@ -89,7 +89,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["homogeneous","weighted_increment","partition_variation"]
+          targets=["homogeneous","weighted_increment","partition_variation","partition_variation_unit_probes"]
           for n in targets:
               name='HBL.TypeIIDynamicSelection.FullPhaseHessianVariation.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)

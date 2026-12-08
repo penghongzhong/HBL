@@ -169,6 +169,38 @@ theorem partition_variation (P V : ℝ → ℝ → ℝ) (A a : ℝ → ℝ) (S :
         (bound j) hbd r hr).trans_eq (by ring)
     _ = _ := by rw [← Finset.sum_mul, Finset.sum_range_sub (fun j => A (t j))]; ring
 
+/-- Unit probes and observation radii can be chosen afresh on each partition
+interval. Thus taking suprema in the weighted pointwise operator bound
+preserves the variation estimate. -/
+theorem partition_variation_unit_probes
+    (P V : ℝ → ℝ → ℝ) (A a : ℝ → ℝ) (S : ℝ)
+    (sp : ∀ t : ℝ, S ≤ t → Continuous (P t))
+    (ht : ∀ t : ℝ, S ≤ t → ∀ x : ℝ, 0 < x → HasDerivAt (fun u => P u x) (V t x) t)
+    (hA : ∀ t : ℝ, S ≤ t → HasDerivAt A (a t) t)
+    (vb : ∀ t : ℝ, S ≤ t → ∀ x : ℝ, 0 < x → |V t x| ≤ a t * bubble x)
+    (h : ℕ → ℝ → ℂ) (hh : ∀ j, Continuous (h j)) (sh : ∀ j, HasCompactSupport (h j))
+    (hbd : ∀ j, ∀ x : ℝ, 0 < x → ‖h j x‖ ≤ bubble x)
+    (r : ℕ → ℝ) (hr : ∀ j, 0 < r j) (t : ℕ → ℝ) (mt : Monotone t) (st : S ≤ t 0) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ‖firstVariation (P (t (j+1))) (h j) (r j) -
+        firstVariation (P (t j)) (h j) (r j)‖ / bubble (r j) ^ 5 ≤
+       30 * (A (t n) - A (t 0)) := by
+  have step (j : ℕ) : ‖firstVariation (P (t (j+1))) (h j) (r j) -
+      firstVariation (P (t j)) (h j) (r j)‖ ≤
+      30 * (A (t (j+1)) - A (t j)) * bubble (r j)^5 := by
+    have mt' : Monotone (fun k => t (j+k)) := fun _ _ hkl => mt (Nat.add_le_add_left hkl j)
+    have sj : S ≤ t (j+0) := by simpa using st.trans (mt (Nat.zero_le j))
+    have hj := partition_variation P V A a S sp ht hA vb (h j) (hh j) (sh j) 1
+      zero_le_one (fun x hx => by simpa only [one_mul] using hbd j x hx)
+      (r j) (hr j) (fun k => t (j+k)) mt' sj 1
+    simpa only [Finset.sum_range_one, Nat.add_zero, Nat.zero_add, mul_one] using hj
+  calc
+    _ ≤ ∑ j ∈ Finset.range n, 30 * (A (t (j+1)) - A (t j)) := by
+      apply Finset.sum_le_sum
+      intro j _
+      exact (div_le_iff₀ (by unfold bubble; positivity)).mpr (step j)
+    _ = _ := by rw [← Finset.mul_sum, Finset.sum_range_sub (fun j => A (t j))]
+
+#print axioms partition_variation_unit_probes
 #print axioms homogeneous
 #print axioms weighted_increment
 #print axioms partition_variation
