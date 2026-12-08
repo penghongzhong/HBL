@@ -55,18 +55,28 @@ jobs:
           lean --version | tee evidence/compiler-version.txt
           git rev-parse HEAD | tee evidence/commit.txt
       - uses: actions/cache/restore@v4
+        id: restore-project
         with:
           path: .lake/build
-          key: hbl-v7-original19-weak-cartesian-family-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-${{ github.sha }}
+          key: hbl-v7-item19-tested-imports-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-v1
           restore-keys: |
             hbl-realized-atlas-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-
             hbl-project-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-
+      - name: Build project dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build HBL.V7.Original19PhysicalFamily HBL.V7.DirichletCartesianRayTest > evidence/build.log 2>&1 || { grep -n -A 70 '^error:' evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
+      - uses: actions/cache/save@v4
+        if: steps.restore-project.outputs.cache-hit != 'true'
+        with:
+          path: .lake/build
+          key: hbl-v7-item19-tested-imports-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-v1
       - name: Kernel check and exact dependency audit
         shell: bash
         run: |
           set -euo pipefail
           target=HBL/V7/Original19WeakCartesianFamily.lean
-          lake build HBL.V7.Original19PhysicalFamily HBL.V7.DirichletCartesianRayTest > evidence/build.log 2>&1 || { grep -n -A 70 '^error:' evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
           sha256sum "$target" > evidence/source-hashes.txt
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
           lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log
