@@ -1,5 +1,6 @@
 import HBL.TypeIIDynamicSelection.ActualHartreeComplexTaylorBubbleBound
 import HBL.TypeIIDynamicSelection.ActualHartreeRadialPDECriticalScaling
+import HBL.TypeIIDynamicSelection.PhaseFirstCorrectorODE
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Tactic
 
@@ -10,11 +11,23 @@ open Set MeasureTheory
 namespace HBL.TypeIIDynamicSelection.MovingPhaseCorePotential
 open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
 
-def firstPhase (r : ℝ) : ℝ :=
-  if r = 0 then 0 else bubble r *
-    (r^2 / 4 - r * Real.arctan r + Real.log (1+r^2) + Real.arctan r / r - 1)
+open PhaseFirstCorrectorODE
 
-def core (R r : ℝ) : ℝ := (1 - cutoff (r/R)) * firstPhase r
+def core (R r : ℝ) : ℝ := (1 - cutoff (|r|/R)) * firstPhaseCorrector r
+
+theorem core_continuous (R : ℝ) : Continuous (core R) :=
+  (continuous_const.sub (cutoff_contDiff_infty.continuous.comp
+    (continuous_abs.div_const R))).mul firstPhaseCorrector_continuous
+
+theorem core_compact {R : ℝ} (hR : 0 < R) : HasCompactSupport (core R) := by
+  apply HasCompactSupport.of_support_subset_isCompact (isCompact_Icc : IsCompact (Icc (-2*R) (2*R)))
+  intro x hx
+  by_contra h
+  have hfar : 2*R ≤ |x| := by
+    by_contra hn
+    have ht := abs_lt.mp (lt_of_not_ge hn)
+    exact h ⟨by linarith [ht.1],ht.2.le⟩
+  exact hx (by simp [core,cutoff_one_of_two_le _ ((le_div_iff₀ hR).2 hfar)])
 
 def field (R b r : ℝ) : ℂ := ⟨bubble r, b * core R r⟩
 
@@ -37,16 +50,18 @@ theorem core_growth (R x : ℝ) (hx : 0 < x) :
         by nlinarith [mul_nonneg hx.le ha]⟩
   have hs : 0 < Real.sqrt (1+x^2) := Real.sqrt_pos.2 (by positivity)
   have hc : |1-cutoff (x/R)| ≤ 1 := by
-    rw [abs_of_nonneg (sub_nonneg.mpr (Real.smoothTransition.le_one _))]
+    rw [abs_of_nonneg (sub_nonneg.mpr (show cutoff (x/R) ≤ 1 from Real.smoothTransition.le_one _))]
     linarith [show 0 ≤ cutoff (x/R) from Real.smoothTransition.nonneg _]
-  unfold core firstPhase
-  rw [if_neg (ne_of_gt hx), abs_mul, abs_mul]
+  unfold core firstPhaseCorrector
+  rw [abs_of_pos hx]
+  rw [ite_eq_right (ne_of_gt hx), abs_mul, abs_mul]
   calc
     _ ≤ 1 * (|bubble x| * (2*(1+x^2))) := by gcongr
     _ = _ := by
       unfold bubble
-      rw [abs_of_pos (inv_pos.mpr hs), ← Real.sq_sqrt (show 0 ≤ 1+x^2 by positivity)]
+      rw [abs_of_pos (inv_pos.mpr hs)]
       field_simp
+      nlinarith only [Real.sq_sqrt (show 0 ≤ 1+x^2 by positivity)]
 
 private def excess (R b x : ℝ) : ℝ :=
   2 * b^2 * bubble x ^ 2 * core R x ^ 2 + b^4 * core R x ^ 4
@@ -62,7 +77,7 @@ private theorem bounded_excess {R b : ℝ} (hR : 1 ≤ R) (hb : |b| * R^2 ≤ 1)
     |excess R b x| ≤ 408*b^2 ∧ (2*R ≤ x → excess R b x = 0) := by
   have hR0 : 0 < R := by linarith
   have hoff (h : 2*R ≤ x) : core R x = 0 := by
-    simp [core, cutoff_one_of_two_le (x/R) ((le_div_iff₀ hR0).2 h)]
+    simp [core, abs_of_pos hx, cutoff_one_of_two_le (x/R) ((le_div_iff₀ hR0).2 h)]
   have hz (h : 2*R ≤ x) : excess R b x = 0 := by simp [excess, hoff h]
   refine ⟨?_, hz⟩
   by_cases h : 2*R ≤ x
@@ -127,7 +142,7 @@ theorem ball_potential_bound (F : ℝ → ℝ) (hm : Measurable F) {L M r : ℝ}
     L * radialHartreePotential F (L*(r/L)) at hscale
   rw [potential_const, show L*(r/L) = r by field_simp] at hscale
   have heq : radialHartreePotential F r = L * radialHartreePotential G (r/L) := by
-    apply (mul_left_cancel₀ hL.ne' : Function.Injective (fun x : ℝ => L*x))
+    apply mul_left_cancel₀ hL.ne'
     nlinarith only [hscale]
   refine ⟨hInt, ?_⟩
   rw [heq,abs_mul,abs_of_pos hL]
@@ -136,18 +151,12 @@ theorem ball_potential_bound (F : ℝ → ℝ) (hm : Measurable F) {L M r : ℝ}
 /-- Absolutely convergent full background row and uniform difference from P(W⁴).
 The excess uses the actual growing cutoff and the appendix phase function. -/
 theorem moving_core_quartic_row {R b r : ℝ} (hR : 1 ≤ R)
-    (hb : |b|*R^2 ≤ 1) (hr : 0 < r) :
+    (hb : |b| *R^2 ≤ 1) (hr : 0 < r) :
     IntegrableOn (fun x => x * hartreeRadialLog r x * ‖field R b x‖^4) (Ioi 0) ∧
       |radialHartreePotential (fun x => ‖field R b x‖^4) r - 3*bubble r^2| ≤
         9792 * (R*b^2) * bubble (r/(2*R))^2 := by
   have hE : Measurable (excess R b) := by
-    have hcore : Measurable (core R) := by
-      unfold core firstPhase
-      apply Measurable.mul
-      · exact measurable_const.sub (cutoff_contDiff_infty.continuous.measurable.comp
-          (measurable_id.div_const R))
-      · apply Measurable.ite (measurableSet_singleton (0:ℝ)) measurable_const
-        exact bubble_contDiff_infty.continuous.measurable.mul (by fun_prop)
+    have hcore := (core_continuous R).measurable
     unfold excess
     have hW := bubble_contDiff_infty.continuous.measurable
     fun_prop
@@ -173,7 +182,7 @@ theorem parabolic_row_gain {s R b r : ℝ} (hs : 0 < s) (hR : 1 ≤ R)
       (9792 / (s*Real.sqrt s)) * bubble (r/(2*R))^2 := by
   have hsqrt := Real.sqrt_pos.mpr hs
   have hsq := Real.sq_sqrt hs.le
-  have hRb : |b|*R^2 ≤ 1 := (mul_le_mul_of_nonneg_left hwin (abs_nonneg b)).trans
+  have hRb : |b| *R^2 ≤ 1 := (mul_le_mul_of_nonneg_left hwin (abs_nonneg b)).trans
     ((le_div_iff₀ hs).mp hb)
   have hRu : R ≤ Real.sqrt s := by nlinarith only [hwin,hsq,hsqrt,hR]
   have hb2 := pow_le_pow_left₀ (abs_nonneg _) hb 2
@@ -183,8 +192,10 @@ theorem parabolic_row_gain {s R b r : ℝ} (hs : 0 < s) (hR : 1 ≤ R)
       _ ≤ Real.sqrt s*(1/s)^2 := mul_le_mul hRu hb2 (sq_nonneg _) hsqrt.le
       _ = _ := by field_simp; nlinarith only [hsq]
   exact (moving_core_quartic_row hR hRb hr).2.trans
-    (mul_le_mul_of_nonneg_right (by linarith only [hgain]) (sq_nonneg _))
+    (mul_le_mul_of_nonneg_right (by simpa only [div_eq_mul_inv, one_mul] using mul_le_mul_of_nonneg_left hgain (by norm_num : (0:ℝ) ≤ 9792)) (sq_nonneg _))
 
+#print axioms core_continuous
+#print axioms core_compact
 #print axioms core_growth
 #print axioms ball_potential_bound
 #print axioms moving_core_quartic_row
