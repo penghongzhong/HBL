@@ -36,18 +36,20 @@ private theorem coeffs (r : ℝ) : HasDerivAt w (wd r) r ∧ HasDerivAt f (fd r)
   have ha := hd.sub_const lo
   have hb := (hasDerivAt_const r hi).sub hd
   have ch : HasDerivAt χ (χd r) r := by
-    convert (ha.pow 2).mul (hb.pow 2) using 1
-    all_goals simp [χ, χd, Pi.mul_apply, Pi.sub_apply, Pi.pow_apply]
-    all_goals ring
+    apply ((ha.pow 2).mul (hb.pow 2)).congr_deriv
+    dsimp [χd]
+    ring
   have dh : HasDerivAt χd (χdd r) r := by
-    convert (((ha.const_mul 2).mul (hb.pow 2)).sub (((ha.pow 2).const_mul 2).mul hb)) using 1
-    all_goals simp [χd,χdd,Pi.mul_apply, Pi.sub_apply, Pi.pow_apply]
-    all_goals ring
+    apply (((ha.const_mul 2).mul (hb.pow 2)).sub (((ha.pow 2).const_mul 2).mul hb)).congr_deriv
+    dsimp [χdd]
+    ring
   constructor
-  · convert (hd.pow 2).mul ch using 1
-    all_goals simp [w,wd, Pi.mul_apply, Pi.pow_apply]
-  · convert (hd.pow 2).mul dh using 1
-    all_goals simp [f,fd, Pi.mul_apply, Pi.pow_apply]
+  · apply ((hd.pow 2).mul ch).congr_deriv
+    dsimp [wd]
+    ring
+  · apply ((hd.pow 2).mul dh).congr_deriv
+    dsimp [fd]
+    ring
 
 private theorem re_deriv {g : ℝ → ℂ} {v : ℂ} {x : ℝ} (hg : HasDerivAt g v x) :
     HasDerivAt (fun y => (g y).re) v.re x := Complex.reCLM.hasFDerivAt.comp_hasDerivAt x hg
@@ -88,7 +90,7 @@ private theorem current_deriv (U : ℝ → ℝ → ℂ) (b s r : ℝ) (hr : r �
   have he : (2 / (r:ℂ)) = ((2/r : ℝ) : ℂ) := by push_cast; rfl
   simp only [residualRow, timeRow, transport, remflux, complexRadialRenormalizedResidual,
     complexRadialLaplacian, complexRadialHartreeNonlinearity, complexRadialDilation,
-    he, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re, Complex.I_re,
+    he, Pi.mul_apply, Complex.zero_re, Complex.zero_im, Complex.add_im, Complex.add_re, Complex.mul_im, Complex.mul_re, Complex.I_re,
     Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, Complex.ofReal_zero,
     Complex.div_ofNat_re, Complex.div_ofNat_im, j, dn, n, w, fd, f, wd]
   field_simp
@@ -142,8 +144,9 @@ private theorem dnonzero : (∫ r in lo..hi, -(r*wd r)*Wsq r) ≠ 0 := by
       norm_num [L,w,χ,lo,hi]
   have hW (x : ℝ) : HasDerivAt Wsq (-(2*x)/(1+x^2)^2) x := by
     have hden : (1:ℝ)+x^2 ≠ 0 := by positivity
-    convert (hasDerivAt_const x (1:ℝ)).div (((hasDerivAt_id' x).pow 2).const_add 1) hden using 1
-    all_goals simp [Wsq,Pi.pow_apply,Pi.add_apply,Pi.div_apply]
+    apply ((hasDerivAt_const x (1:ℝ)).div (((hasDerivAt_id' x).pow 2).const_add 1) hden).congr_deriv
+    dsimp
+    ring
   have ff (x : ℝ) : HasDerivAt (fun y => y*w y*Wsq y) (x*wd x*Wsq x - L x) x := by
     apply ((((hasDerivAt_id' x).mul (coeffs x).1).mul (hW x))).congr_deriv
     dsimp [Wsq,L]; field_simp; ring
@@ -193,7 +196,9 @@ private theorem moment_limit (U : ℝ → ℝ → ℂ) (e : ℝ → ℝ) (k : �
   apply squeeze_zero' (Eventually.of_forall fun _ => dist_nonneg) _ hlim
   filter_upwards [hspace,hu,he.eventually_le_const (by norm_num : (0:ℝ)<1)] with s cs hs he1
   have cn : ContinuousOn (fun x => n (U s x)) (Icc lo hi) := by unfold n; fun_prop
-  rw [Real.dist_eq, ← intervalIntegral.integral_sub ((hk.continuousOn.mul cn).intervalIntegrable_of_Icc order) ((hk.mul hW).intervalIntegrable ..)]
+  have i1 : IntervalIntegrable (fun r => k r*n (U s r)) volume lo hi := (hk.continuousOn.mul cn).intervalIntegrable_of_Icc order
+  have i2 : IntervalIntegrable (fun r => k r*Wsq r) volume lo hi := (hk.mul hW).intervalIntegrable lo hi
+  rw [Real.dist_eq, ← intervalIntegral.integral_sub i1 i2]
   rw [← Real.norm_eq_abs]
   apply intervalIntegral.norm_integral_le_of_norm_le_const
   intro x hx
@@ -288,7 +293,9 @@ private theorem remflux_limit (U : ℝ → ℝ → ℂ) (e a : ℝ → ℝ) (C :
       _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left (iBound x (shell hx)) (by norm_num)) E (abs_nonneg _) (by positivity)
   have Gint : (∫ x in lo..hi, G x) ≤ k + k*C := by
     unfold G
-    rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable ..) ((continuousOn_const.mul (space.2.norm.pow 2)).intervalIntegrable_of_Icc order),
+    have i2 : IntervalIntegrable (fun x => k*‖deriv (U s) x‖^2) volume lo hi :=
+      (continuousOn_const.mul (space.2.norm.pow 2)).intervalIntegrable_of_Icc order
+    rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable ..) i2,
       intervalIntegral.integral_const, intervalIntegral.integral_const_mul,smul_eq_mul]
     have kg := mul_le_mul_of_nonneg_left gradBound hk
     dsimp [hi,lo] at *
