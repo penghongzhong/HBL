@@ -8,6 +8,11 @@ on:
       - 'HBL/TypeIIDynamicSelection/QuadraticBackwardEnergy.lean'
       - 'HBL/TypeIIDynamicSelection/QuadraticKineticRadius.lean'
       - 'HBL/TypeIIDynamicSelection/FiniteTerminalShooting.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticKineticTube.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticEndpoint.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticHartreeTail.lean'
+      - 'HBL/TypeIIDynamicSelection/AnnularOuterCorrection.lean'
+      - 'HBL/RadialHartreePotential.lean'
       - 'HBL/MonopoleComplexResidual.lean'
       - '.github/workflows/hbl-single-quadratic-type-ii.yml'
   workflow_dispatch:
@@ -52,7 +57,7 @@ jobs:
           PY
           bash -euo pipefail /tmp/hbl-dependencies.sh > evidence/dependencies.log 2>&1
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
-          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics Mathlib.Topology.Order.IntermediateValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus > evidence/target-cache.log 2>&1
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics Mathlib.Topology.Order.IntermediateValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace Mathlib.Analysis.Normed.Lp.MeasurableSpace Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar > evidence/target-cache.log 2>&1
           lean --version | tee evidence/compiler-version.txt
           git rev-parse HEAD | tee evidence/commit.txt
       - uses: actions/cache/restore@v4
@@ -74,7 +79,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.PureBubbleMassExclusion HBL.MonopoleComplexResidual > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.PureBubbleMassExclusion HBL.MonopoleComplexResidual HBL.RadialHartreePotential HBL.TypeIIDynamicSelection.QuadraticKineticRadius > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -85,7 +90,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          modules=(QuadraticTypeIIGoal QuadraticBackwardEnergy QuadraticKineticRadius FiniteTerminalShooting)
+          modules=(QuadraticTypeIIGoal QuadraticBackwardEnergy QuadraticKineticRadius FiniteTerminalShooting QuadraticKineticTube QuadraticEndpoint QuadraticHartreeTail AnnularOuterCorrection)
           for module in "${modules[@]}"; do
             target="HBL/TypeIIDynamicSelection/$module.lean"
             sha256sum "$target" >> evidence/source-hashes.txt
@@ -99,9 +104,14 @@ jobs:
           required={
               'QuadraticTypeII': ['fixed_tube_rate', 'shrinking_probe_of_strong_limit',
                   'quadratic_rate_no_strong_limit', 'quadratic_tube_rate_and_nonextension',
-                  'backward_lens_energy_bound', 'backward_lens_energy_with_forcing'],
+                  'backward_lens_energy_bound', 'backward_lens_energy_with_forcing', 'backward_lens_log_endpoint'],
               'QuadraticKineticRadius': ['groundDensity_lower', 'firstRadius_relative_error',
-                  'kineticRadius_relative_error'],
+                  'kineticRadius_relative_error', 'radius_from_local_gradient', 'bubbleEnergy_exact',
+                  'prefix_error_of_gradient_tube'],
+              'HartreeTail': ['kernel_le_far', 'farPotential_bound', 'farPotential_uniform'],
+              'AnnularOuterCorrection': ['physical_residual_limit', 'physical_correction_forced',
+                  'regularized_coulomb_radial_lap', 'zero_core_eq_inv', 'realField_lap',
+                  'normalized_realResidual_limit', 'correction_forced'],
               'FiniteTerminalShooting': ['weighted_wall_transversality',
                   'eventually_quadratic_wall_conditions', 'strict_exit_of_first_contact',
                   'isOpen_signedExit', 'incompatible_signedExits',
