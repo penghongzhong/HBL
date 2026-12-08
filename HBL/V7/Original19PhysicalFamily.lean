@@ -29,11 +29,14 @@ theorem ae_physical_radius {P : ℝ → Prop} (hp : ∀ᵐ r ∂halfLineMeasure,
   have hdim : Module.finrank ℝ PhysicalRadialSpace3 = 3 := by simp [PhysicalRadialSpace3]
   have hphys : Integrable (fun x : PhysicalRadialSpace3 => f ‖x‖) volume := by
     apply (integrable_fun_norm_addHaar (volume : Measure PhysicalRadialSpace3)).2
-    simpa only [hdim, Nat.reduceSub, smul_eq_mul] using hi
+    simp only [hdim, Nat.reduceSub, smul_eq_mul]
+    exact hi
   have hint : (∫ x : PhysicalRadialSpace3, f ‖x‖) = 0 := by
     rw [physicalRadial3_integral]
     have hz : (∫ r, r^2 * f r ∂halfLineMeasure) = 0 := by
-      rw [integral_congr_ae hzero, integral_zero]
+      rw [integral_congr_ae hzero]
+      change (∫ _ : ℝ, (0:ℝ) ∂halfLineMeasure) = 0
+      exact integral_zero _ _
     rw [show (∫ r in Ioi (0:ℝ), r^2 * f r) = 0 from hz, mul_zero]
   have hnon : 0 ≤ fun x : PhysicalRadialSpace3 => f ‖x‖ := by
     intro x
@@ -59,9 +62,7 @@ theorem normalized_cartesian_equation
       Integrable (fun y : PhysicalRadialSpace3 => physicalHartreeKernel (y-x) *
         (bubble ‖y‖ ^ 3 * A ‖y‖)) volume ∧
       cartesianRealOperator (fun y => A ‖y‖) x = om*bubble ‖x‖ := by
-  let a := fun t => quadraticLogProfile χ om t + ell*(χ t*t) + h t
-  let A := realRadialRepresentative a
-  intro hcont he
+  intro a A hcont he
   have hrep (t : ℝ) (ht : 0 < t) : A t = a t/t :=
     Function.update_of_ne ht.ne' _ _
   obtain ⟨hd,hdd⟩ := original19_correction_physical_data χ h hχ hz om ell hb
