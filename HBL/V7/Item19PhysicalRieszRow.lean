@@ -83,7 +83,6 @@ theorem physical_riesz_row (x : X) (hx : x ≠ 0) (g : ℝ → ℝ) (hg : Measur
           (mul_nonneg ht'.le (hartreeRadialLog_nonneg r t hr ht'))]
         unfold L
         field_simp [hr.ne',ht'.ne']
-        <;> ring
       have hR : Integrable (fun t : Ray => L (t : ℝ)) (Measure.volumeIoiPow 2) := by
         unfold Measure.volumeIoiPow
         rw [integrable_withDensity_iff_integrable_smul' (by fun_prop)
@@ -163,7 +162,6 @@ theorem physical_riesz_row (x : X) (hx : x ≠ 0) (g : ℝ → ℝ) (hg : Measur
       rw [NNReal.smul_def,Real.coe_toNNReal _ (sq_nonneg t),smul_eq_mul]
       dsimp only [L]
       field_simp [hr.ne',ht'.ne']
-      <;> ring
     · exact (measurable_subtype_coe.pow_const _).real_toNNReal
   rw [hpolar]
   change hartreeKappa * ((2*Real.pi/r)*_) = (2*Real.pi*hartreeKappa/r)*_
@@ -189,7 +187,6 @@ theorem physical_correction_row (x : X) (hx : x ≠ 0) (a A : ℝ → ℝ)
   change c⁻¹*(c*bubble t^3*Real.log ((‖x‖+t)/|‖x‖-t|)*a t) =
     t*Real.log ((‖x‖+t)/|‖x‖-t|)*(bubble t^3*(a t/t))
   field_simp [hc,ht'.ne']
-  <;> ring
 
 /-- The local Hartree coefficient, computed using the Cartesian density. -/
 theorem physical_bubble_four_row (x : X) (hx : x ≠ 0) :
