@@ -22,7 +22,7 @@ private theorem norm_hasFDerivAt_radial (x : X) (hx : x ≠ 0) :
   field_simp [hn]
   ring
 
-private theorem lift_hasFDerivAt (f : ℝ → ℝ) (x : X) (hx : x ≠ 0)
+theorem cartesian_radial_hasFDerivAt (f : ℝ → ℝ) (x : X) (hx : x ≠ 0)
     (hd : DifferentiableAt ℝ f ‖x‖) :
     HasFDerivAt (fun y : X => f ‖y‖) ((deriv f ‖x‖/‖x‖) • innerSL ℝ x) x := by
   have h := hd.hasDerivAt.comp_hasFDerivAt x (norm_hasFDerivAt_radial x hx)
@@ -57,7 +57,7 @@ theorem cartesian_laplacian_radial (f : ℝ → ℝ)
   have he : fderiv ℝ (fun y : X => f ‖y‖) =ᶠ[𝓝 x]
       fun y : X => p ‖y‖ • T y := by
     filter_upwards [isOpen_ne.mem_nhds hx] with y hy
-    exact (lift_hasFDerivAt f y hy (hf ‖y‖ (norm_pos_iff.mpr hy))).fderiv
+    exact (cartesian_radial_hasFDerivAt f y hy (hf ‖y‖ (norm_pos_iff.mpr hy))).fderiv
   have hH := (hpN.smul hT).congr_of_eventuallyEq he
   let b := EuclideanSpace.basisFun (Fin 3) ℝ
   have hdiag (i : Fin 3) :
@@ -79,5 +79,6 @@ theorem cartesian_laplacian_radial (f : ℝ → ℝ)
   field_simp [norm_ne_zero_iff.mpr hx]
   ring
 
+#print axioms cartesian_radial_hasFDerivAt
 #print axioms cartesian_laplacian_radial
 end HBL.V7.Item19
