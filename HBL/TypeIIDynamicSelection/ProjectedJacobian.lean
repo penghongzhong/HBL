@@ -25,8 +25,10 @@ theorem compact_moment_dilation_adjoint (R : ℝ) (hR : 0 ≤ R) (ζ f : ℝ →
   have hg (r : ℝ) : HasDerivAt G (A r - B r) r := by
     have hpoly := ((hasDerivAt_id r).pow 2).mul ((hζ.differentiable (by norm_num)) r).hasDerivAt
     have hh := hpoly.mul ((hf.differentiable (by norm_num)) r).hasDerivAt
-    convert hh using 1
-    dsimp [A, B, adjointDilationTest, dilationGenerator]
+    apply hh.congr_deriv
+    change (2 * r ^ (2 - 1 : ℕ) * 1 * ζ r + r^2 * deriv ζ r) * f r +
+      r^2 * ζ r * deriv f r = ζ r * (r * (f r / 2 + r * deriv f r)) -
+      (-(3 / 2 * ζ r + r * deriv ζ r)) * (r * f r)
     ring
   have hz' : Continuous (deriv ζ) := (contDiff_one_iff_deriv.mp hζ).2
   have hf' : Continuous (deriv f) := (contDiff_one_iff_deriv.mp hf).2

@@ -121,7 +121,7 @@ theorem projected_clock_mu_derivative (U : ℝ → ℝ → ℂ) (q b : ℝ → �
       (fun t => (2 * ((q t * selectedNumerator (U t)) / selectedJacobian (U t)) - 1)/4) := by
     filter_upwards [hproj, hD'.continuousAt.eventually_ne hD] with t hp hd
     rw [hp]
-    field_simp <;> ring
+    field_simp
   apply (hder.congr_of_eventuallyEq heq)
     |>.congr_deriv
   rw [hns]
