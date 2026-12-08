@@ -29,7 +29,7 @@ private theorem local_formula {δ d y : ℝ} (hδ : 0<δ) (hy : 0<y) (hs : y<δ)
   let p := P₀ δ d
   let h := fun z : ℝ => z/2+d*z^2
   have rad (z : ℝ) (hz : 0<z) (hu : z<δ) : radiation δ d z=h z := by
-    simp [radiation,cutoff,h,abs_of_pos hz,Real.smoothTransition.zero_of_nonpos
+    simp [radiation,QuadraticTerminalRadiation.cutoff,h,abs_of_pos hz,Real.smoothTransition.zero_of_nonpos
       (sub_nonpos.mpr ((div_le_one hδ).mpr hu.le))]
   have hh (z : ℝ) : HasDerivAt h (b d z) z := by
     apply (((hasDerivAt_id z).div_const 2).add (((hasDerivAt_id z).pow 2).const_mul d)).congr_deriv

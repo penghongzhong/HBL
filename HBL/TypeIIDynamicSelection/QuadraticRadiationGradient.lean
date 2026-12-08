@@ -86,7 +86,7 @@ theorem rescale_potential (f : ℝ → ℝ) {l r : ℝ} (hl : 0<l) (hr : 0<r) :
 theorem radiation_quartic_factor {δ : ℝ} (hδ : 0<δ) (d : ℝ) :
     ∃ p : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) p ∧ HasCompactSupport p ∧
       (fun y => radiation δ d y^4) = fun y => y^4*p y := by
-  have cut : ContDiff ℝ (⊤ : ℕ∞) (cutoff δ) := by
+  have cut : ContDiff ℝ (⊤ : ℕ∞) (QuadraticTerminalRadiation.cutoff δ) := by
     rw [contDiff_iff_contDiffAt]
     intro x
     by_cases hx : x=0
@@ -94,10 +94,10 @@ theorem radiation_quartic_factor {δ : ℝ} (hδ : 0<δ) (d : ℝ) :
       apply (contDiffAt_const (c:=(1:ℝ))).congr_of_eventuallyEq
       filter_upwards [Ioo_mem_nhds (show -δ<0 by linarith) hδ] with y hy
       have hh : |y| ≤ δ := (abs_lt.mpr hy).le
-      simp [cutoff,Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr ((div_le_one hδ).2 hh))]
+      simp [QuadraticTerminalRadiation.cutoff,Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr ((div_le_one hδ).2 hh))]
     · exact contDiffAt_const.sub (Real.smoothTransition.contDiffAt.comp x
         (((contDiffAt_abs hx).div_const δ).sub contDiffAt_const))
-  have sc : HasCompactSupport (cutoff δ) := by
+  have sc : HasCompactSupport (QuadraticTerminalRadiation.cutoff δ) := by
     apply HasCompactSupport.of_support_subset_isCompact (K:=Icc (-(2*δ)) (2*δ)) isCompact_Icc
     intro y hy
     by_contra no
@@ -105,8 +105,8 @@ theorem radiation_quartic_factor {δ : ℝ} (hδ : 0<δ) (d : ℝ) :
       by_contra! n
       exact no ⟨(abs_lt.mp n).1.le,(abs_lt.mp n).2.le⟩
     have hu : 1≤|y|/δ-1 := by linarith [(le_div_iff₀ hδ).2 (show 2*δ≤|y| from u)]
-    exact hy (by simp [cutoff,Real.smoothTransition.one_of_one_le hu])
-  let q := fun y => cutoff δ y*(1/2+d*y)
+    exact hy (by simp [QuadraticTerminalRadiation.cutoff,Real.smoothTransition.one_of_one_le hu])
+  let q := fun y => QuadraticTerminalRadiation.cutoff δ y*(1/2+d*y)
   have cq : ContDiff ℝ (⊤ : ℕ∞) q := cut.mul (contDiff_const.add (contDiff_const.mul contDiff_id))
   have sq : HasCompactSupport q := sc.mul_right (f':=fun y => 1/2+d*y)
   have sq4 : HasCompactSupport (fun y => q y^4) := by
