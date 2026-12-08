@@ -15,7 +15,7 @@ open HBL.Modulation.Monopole
 def phase (b r : ℝ) : ℂ := Complex.exp (Complex.I * ((b*r^2/4 : ℝ) : ℂ))
 def rotate (b : ℝ → ℝ) (u : ℝ → ℝ → ℂ) (s r : ℝ) := phase (b s) r * u s r
 
-private theorem phase_norm (b r : ℝ) : ‖phase b r‖ = 1 := by
+theorem phase_norm (b r : ℝ) : ‖phase b r‖ = 1 := by
   rw [phase, mul_comm, Complex.norm_exp_ofReal_mul_I]
 
 private theorem spatial_phase (b r : ℝ) :
@@ -27,7 +27,7 @@ private theorem spatial_phase (b r : ℝ) :
   push_cast
   ring
 
-private theorem time_phase {b : ℝ → ℝ} {s db : ℝ} (hb : HasDerivAt b db s) (r : ℝ) :
+theorem time_phase {b : ℝ → ℝ} {s db : ℝ} (hb : HasDerivAt b db s) (r : ℝ) :
     HasDerivAt (fun t => phase (b t) r) (phase (b s) r * (Complex.I*db*r^2/4)) s := by
   have h := (((hb.mul_const (r^2)).div_const 4).ofReal_comp.const_mul Complex.I).cexp
   apply h.congr_deriv
@@ -93,7 +93,7 @@ theorem conjugated_residual {b : ℝ → ℝ} {s db r : ℝ} (hb : HasDerivAt b 
 def clockB (s : ℝ) := 2 / (3*s)
 def trap (s : ℝ) := 1 / (18*s^2)
 
-private theorem clock_jet {s : ℝ} (hs : 0 < s) :
+theorem clock_jet {s : ℝ} (hs : 0 < s) :
     HasDerivAt clockB (-2/(3*s^2)) s ∧ ((-2/(3*s^2)) + (clockB s)^2)/4 = -trap s := by
   have h := (hasDerivAt_const s (2:ℝ)).div ((hasDerivAt_id s).const_mul 3) (by positivity)
   constructor

@@ -1,4 +1,4 @@
-import HBL.TypeIIDynamicSelection.QuadraticMatchedShellResidual
+import HBL.TypeIIDynamicSelection.QuadraticCutoffTail
 import HBL.TypeIIDynamicSelection.QuadraticMatchedPotential
 import HBL.TypeIIDynamicSelection.ExteriorWeightedResidual
 
@@ -17,6 +17,7 @@ open HBL.TypeIIDynamicSelection.ExteriorWeightedResidual
 open HBL.TypeIIDynamicSelection.FullCoulombTailResidual
 open HBL.TypeIIDynamicSelection.AnnularOuterCorrection
 open HBL.TypeIIDynamicSelection.CoulombTailPhysical
+open HBL.TypeIIDynamicSelection.QuadraticCutoffTail
 
 /-- Pointwise bounds on physical components at the stated time. -/
 structure PhysicalProfile (v : ℝ → ℝ → ℂ) (h K : ℝ → ℝ) (τ L B : ℝ) : Prop where
@@ -49,8 +50,10 @@ structure ShellEquations (v : ℝ → ℝ → ℂ) (D h K : ℝ → ℝ) (τ L R
 
 def densityConstant (c B : ℝ) := 6*((3+c^2)*B)^4
 
+def potentialConstant (c B : ℝ) := 2+B+6*B^4+6*densityConstant c B
+
 def exteriorConstant (c R B : ℝ) :=
-  let C := 2+B+6*B^4+6*densityConstant c B
+  let C := potentialConstant c B
   (2*C)^4*(3+6*R^2+7*R^4)+51+11*C
 
 private theorem envelope_bound {l r : ℝ} (hl : 0 ≤ l) (hr : 0 < r) :
@@ -73,15 +76,19 @@ private theorem weight_bound {r : ℝ} (hr : 0 < r) : radiationWeight r ≤ r :=
 set_option maxHeartbeats 1300000 in
 /-- Mass, variance and homogeneous energy integrals of the full physical
 residual, with all potential and shell/far residual estimates discharged. -/
-theorem integrated_exterior_rates (v : ℝ → ℝ → ℂ) (h K D : ℝ → ℝ)
+private theorem exterior_cases (v : ℝ → ℝ → ℂ) (h K D : ℝ → ℝ)
     {τ c R B : ℝ} (ht : 0 < τ) (ht1 : τ ≤ 1) (hc : 1 ≤ c) (hB : 0 ≤ B)
     (hLR : c*Real.sqrt τ ≤ R) (hR : 1 ≤ R)
     (hp : PhysicalProfile v h K τ (c*Real.sqrt τ) B)
     (hs : ShellEquations v D h K τ (c*Real.sqrt τ) R B)
-    (hfar : ∀ᶠ σ in 𝓝 τ, ∀ x, R < x → v σ x = (tail σ x : ℂ))
+    {extra : ℝ} (he : 0 ≤ extra)
+    (hfar : (∀ᶠ σ in 𝓝 τ, ∀ x, R < x → v σ x = (tail σ x : ℂ)) ∨
+      ∃ (θ : ℝ → ℝ) (W : ℝ), CutoffRows θ R W ∧
+        (∀ᶠ σ in 𝓝 τ, ∀ x, R < x → v σ x = ((θ x*tail σ x : ℝ) : ℂ)) ∧
+        46*W+16*potentialConstant c B*W^3 ≤ extra)
     (hreg : ContinuousOn (residual v τ) (Ioi (c*Real.sqrt τ)))
     (hreg' : ContinuousOn (deriv (residual v τ)) (Ioi (c*Real.sqrt τ))) :
-    let A := exteriorConstant c R B
+    let A := exteriorConstant c R B+extra
     let J := Ioi (c*Real.sqrt τ)
     let E := residual v τ
     (∫ r in J, r^2*‖E r‖^2) ≤ A^2*(R+1)*τ^4 ∧
@@ -90,7 +97,7 @@ theorem integrated_exterior_rates (v : ℝ → ℝ → ℂ) (h K D : ℝ → ℝ
   let Q := densityConstant c B
   let C := 2+B+6*B^4+6*Q
   let S := (2*C)^4*(3+6*R^2+7*R^4)
-  let A := exteriorConstant c R B
+  let A := exteriorConstant c R B+extra
   have hQ : 0 ≤ Q := by dsimp [Q,densityConstant]; positivity
   have hC : 2 ≤ C := by dsimp [C]; linarith only [hQ,hB,pow_nonneg hB 4]
   have hC0 : 0 ≤ C := by linarith
@@ -98,7 +105,7 @@ theorem integrated_exterior_rates (v : ℝ → ℝ → ℂ) (h K D : ℝ → ℝ
   have hJC : 6*Q ≤ C := by dsimp [C]; nlinarith [pow_nonneg hB 4]
   have hPC : 6*B^4 ≤ C := by dsimp [C]; linarith
   have hS : 0 ≤ S := by dsimp [S]; positivity
-  have hAeq : A = S+51+11*C := rfl
+  have hAeq : A = S+51+11*C+extra := rfl
   have hA : 0 ≤ A := by rw [hAeq]; positivity
   have hl : 0 < τ^2 := sq_pos_of_pos ht
   have hl1 : τ^2 ≤ 1 := by simpa using pow_le_pow_left₀ ht.le ht1 2
@@ -182,12 +189,64 @@ theorem integrated_exterior_rates (v : ℝ → ℝ → ℂ) (h K D : ℝ → ℝ
         r*deriv (truePotential v τ) r by ring,abs_mul,abs_of_pos hr0] at e
       dsimp only [C]
       linarith [b'.trans hbq,p'.trans hbp,pow_nonneg hB 4]
-    have k := full_tail_residual_bounds v ht ht1 hR hr hC0 hfar dP vB dB
     have t4 := pow_nonneg ht.le 4
     have k₁ : 6+C ≤ A := by rw [hAeq]; linarith
     have k₂ : 23+10*C ≤ A := by rw [hAeq]; linarith
-    exact ⟨k.1.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right k₁ t4) (pow_nonneg hr0.le 3)),
-      k.2.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right k₂ t4) (pow_nonneg hr0.le 4))⟩
+    rcases hfar with htail | ⟨θ,W,hθ,htail,hW⟩
+    · have k := full_tail_residual_bounds v ht ht1 hR hr hC0 htail dP vB dB
+      exact ⟨k.1.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right k₁ t4) (pow_nonneg hr0.le 3)),
+        k.2.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right k₂ t4) (pow_nonneg hr0.le 4))⟩
+    · have dW : firstOrder (truePotential v τ) r ≤ 2*C := by
+        unfold firstOrder
+        rw [abs_mul,abs_of_pos hr0]
+        linarith only [vB,(le_div_iff₀ hr0).mp dB]
+      have k := cutoff_tail_residual_bounds v θ ht ht1 hR hr hθ htail dP dW
+      have k₃ : 46*W+8*(2*C)*W^3 ≤ A := by
+        rw [hAeq]
+        change 46*W+16*C*W^3 ≤ extra at hW
+        linarith only [hW,hS,hC0]
+      exact ⟨k.1.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right k₃ t4) (pow_nonneg hr0.le 3)),
+        k.2.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right k₃ t4) (pow_nonneg hr0.le 4))⟩
+
+/-- Squared exterior mass, variance and energy integrals with the uncut tail. -/
+theorem integrated_exterior_rates (v : ℝ → ℝ → ℂ) (h K D : ℝ → ℝ)
+    {τ c R B : ℝ} (ht : 0 < τ) (ht1 : τ ≤ 1) (hc : 1 ≤ c) (hB : 0 ≤ B)
+    (hLR : c*Real.sqrt τ ≤ R) (hR : 1 ≤ R)
+    (hp : PhysicalProfile v h K τ (c*Real.sqrt τ) B)
+    (hs : ShellEquations v D h K τ (c*Real.sqrt τ) R B)
+    (hfar : ∀ᶠ σ in 𝓝 τ, ∀ x, R < x → v σ x = (tail σ x : ℂ))
+    (hreg : ContinuousOn (residual v τ) (Ioi (c*Real.sqrt τ)))
+    (hreg' : ContinuousOn (deriv (residual v τ)) (Ioi (c*Real.sqrt τ))) :
+    let A := exteriorConstant c R B
+    let J := Ioi (c*Real.sqrt τ)
+    let E := residual v τ
+    (∫ r in J, r^2*‖E r‖^2) ≤ A^2*(R+1)*τ^4 ∧
+    (∫ r in J, r^4*‖E r‖^2) ≤ A^2*(R^3+1)*τ^4 ∧
+    (∫ r in J, r^2*‖deriv E r‖^2) ≤ A^2/c*τ^3*Real.sqrt τ := by
+  simpa using exterior_cases v h K D ht ht1 hc hB hLR hR hp hs (extra:=0) (le_refl 0) (Or.inl hfar) hreg hreg'
+
+/-- Squared exterior mass, variance and energy integrals for the actual
+compact spatial representative, including its fixed cutoff transition. -/
+theorem integrated_cutoff_exterior_rates (v : ℝ → ℝ → ℂ) (h K D : ℝ → ℝ)
+    {τ c R B : ℝ} (ht : 0 < τ) (ht1 : τ ≤ 1) (hc : 1 ≤ c) (hB : 0 ≤ B)
+    (hLR : c*Real.sqrt τ ≤ R) (hR : 1 ≤ R)
+    (hp : PhysicalProfile v h K τ (c*Real.sqrt τ) B)
+    (hs : ShellEquations v D h K τ (c*Real.sqrt τ) R B)
+    (θ : ℝ → ℝ) {W : ℝ} (hW : 0 ≤ W) (hθ : CutoffRows θ R W)
+    (hfar : ∀ᶠ σ in 𝓝 τ, ∀ x, R < x → v σ x = ((θ x*tail σ x : ℝ) : ℂ))
+    (hreg : ContinuousOn (residual v τ) (Ioi (c*Real.sqrt τ)))
+    (hreg' : ContinuousOn (deriv (residual v τ)) (Ioi (c*Real.sqrt τ))) :
+    let A := exteriorConstant c R B+(46*W+16*potentialConstant c B*W^3)
+    let J := Ioi (c*Real.sqrt τ)
+    let E := residual v τ
+    (∫ r in J, r^2*‖E r‖^2) ≤ A^2*(R+1)*τ^4 ∧
+    (∫ r in J, r^4*‖E r‖^2) ≤ A^2*(R^3+1)*τ^4 ∧
+    (∫ r in J, r^2*‖deriv E r‖^2) ≤ A^2/c*τ^3*Real.sqrt τ := by
+  have hpC : 0 ≤ potentialConstant c B := by unfold potentialConstant densityConstant; positivity
+  exact exterior_cases v h K D ht ht1 hc hB hLR hR hp hs (by positivity)
+    (Or.inr ⟨θ,W,hθ,hfar,le_refl _⟩) hreg hreg'
+
+#print axioms integrated_cutoff_exterior_rates
 
 #print axioms integrated_exterior_rates
 end HBL.TypeIIDynamicSelection.QuadraticIntegratedExterior

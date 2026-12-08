@@ -15,7 +15,7 @@ open HBL.TypeIIDynamicSelection.QuadraticWeakLimit HBL.TypeIIDynamicSelection.Ra
 private theorem field_meas (q : RayL2) : Measurable (rayField q) :=
   (continuous_primitive q).measurable.div Complex.continuous_ofReal.measurable
 
-private theorem field_sq_bound {q : RayL2} {M r : ℝ} (hq : ‖q‖ ≤ M) (hr : 0 < r) :
+theorem field_sq_bound {q : RayL2} {M r : ℝ} (hq : ‖q‖ ≤ M) (hr : 0 < r) :
     r * ‖rayField q r‖^2 ≤ M^2 := by
   have hh := (primitive_estimate q r).trans (mul_le_mul_of_nonneg_left hq (Real.sqrt_nonneg _))
   have hh2 := pow_le_pow_left₀ (norm_nonneg _) hh 2
