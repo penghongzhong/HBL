@@ -67,7 +67,7 @@ theorem positive_of_weak {q : ℕ → RayL2} {z : RayL2}
   have hf : MemLp f 2 volume := by
     apply (Lp.memLp z).indicator
     have hs : MeasurableSet (Iic (0 : ℝ)) := measurableSet_Iic
-    first | exact hs.nullMeasurableSet | exact hs
+    exact hs.nullMeasurableSet
   let w : RayL2 := hf.toLp f
   have hrep : (fun x => w x) =ᵐ[volume] f := hf.coeFn_toLp
   have hn (n : ℕ) : ⟪w,q n⟫_ℂ = 0 := by
