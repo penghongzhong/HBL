@@ -39,7 +39,8 @@ theorem core_phase_hasDerivAt {r : ℝ} (hr : 0<r) :
     field_simp
     ring
   · filter_upwards [Ioi_mem_nhds hr] with y hy
-    simp [corePhase, ne_of_gt hy]
+    have hpos : (0:ℝ) < y := hy
+    simp [corePhase,hpos.ne']
 
 private theorem velocity_diff {r : ℝ} (hr : 0<r) : HasDerivAt coreVelocity (acceleration r) r := by
   have x := hasDerivAt_id' r
@@ -58,7 +59,8 @@ private theorem W_deriv (r : ℝ) :
   apply h.congr_deriv
   dsimp [bubble]
   field_simp
-  rw [Real.sq_sqrt d.le]
+  have he : r * (Real.sqrt (1+r^2))^2 = r*(1+r^2) := by rw [Real.sq_sqrt d.le]
+  nlinarith only [he]
 
 /-- The explicit phase solves precisely the imaginary first-order
 equation at W, derived from the physical Laplacian. -/
