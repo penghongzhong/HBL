@@ -125,10 +125,10 @@ private theorem normalized_hilbert_bound
   have hxB : ‖x‖ ≤ D*‖(u:E)‖ := by
     calc
       ‖x‖ ≤ ‖(u:E)‖+ |a| * ‖ψ‖ := by
-        rw [hxa,← Real.norm_eq_abs,norm_smul]
-        exact norm_add_le _ _
+        rw [hxa]
+        simpa only [norm_smul, Real.norm_eq_abs] using norm_add_le (u : E) (a • ψ)
       _ ≤ ‖(u:E)‖+(‖z‖*‖(u:E)‖/ |inner ℝ z ψ|)*‖ψ‖ :=
-        add_le_add_left (mul_le_mul_of_nonneg_right haB (norm_nonneg _)) _
+        add_le_add (le_refl _) (mul_le_mul_of_nonneg_right haB (norm_nonneg _))
       _ = D*‖(u:E)‖ := by unfold D; ring
   calc
     ‖x‖ ≤ D*((c:ℝ)*‖A x‖) := hxB.trans (mul_le_mul_of_nonneg_left huB hD.le)
@@ -271,8 +271,8 @@ private theorem normalized_scalar_norm
     rw [wNorm_congr s hP]
     calc
       _ ≤ wNorm s (undress (V x))+wNorm s F := wNorm_add _ _ _ hp hF
-      _ ≤ ‖V‖*‖x‖+wNorm s F := add_le_add_right
-        ((weighted_undress_norm s hs'.le _).trans (V.le_opNorm x)) _
+      _ ≤ ‖V‖*‖x‖+wNorm s F := add_le_add
+        ((weighted_undress_norm s hs'.le _).trans (V.le_opNorm x)) (le_refl _)
       _ ≤ ‖V‖*(D*‖S‖*wNorm s F)+wNorm s F :=
         by gcongr
       _ = _ := by ring
@@ -358,7 +358,7 @@ private theorem scalar_affine_quantitative
       _ = wNorm s F₀+ |ell| * Q := by
         rw [wNorm_smul s _ hqW,abs_neg]
       _ ≤ wNorm s F₀+(A*wNorm s F₀)*Q :=
-        add_le_add_left (mul_le_mul_of_nonneg_right hEll hQ) _
+        add_le_add (le_refl _) (mul_le_mul_of_nonneg_right hEll hQ)
       _ = _ := by ring
   have hhB := hBound F h hFw hh hb he hn ht
   refine ⟨hFw,h,hb,hh,he,hn,?_,hu⟩
@@ -366,7 +366,7 @@ private theorem scalar_affine_quantitative
     |ell| + wNorm (-s) h ≤ A*wNorm s F₀+B*wNorm s F :=
       add_le_add hEll hhB
     _ ≤ A*wNorm s F₀+B*((1+A*Q)*wNorm s F₀) :=
-      add_le_add_left (mul_le_mul_of_nonneg_left hFBound hB.le) _
+      add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hFBound hB.le)
     _ ≤ (1+A+B*(1+A*Q))*wNorm s F₀ := by
       nlinarith [wNorm_nonneg s F₀]
 
@@ -424,13 +424,9 @@ theorem original21_crossed_normalization
     exact h₂.neg
   have hCharge : -channelPairing HartreeChannel.plus Gp/channelLimit HartreeChannel.plus = ep := by
     unfold channelPairing Gp ep
-    have he : (fun r => resonancePlus r * -G₂ r) =
-        -(fun r => resonancePlus r * G₂ r) := by
-      funext r
-      simp only [Pi.neg_apply, mul_neg]
     change -(∫ r in Ioi (0:ℝ), resonancePlus r * -G₂ r) / channelLimit HartreeChannel.plus =
         (∫ r in Ioi (0:ℝ), resonancePlus r * G₂ r) / channelLimit HartreeChannel.plus
-    rw [he, integral_neg, neg_neg]
+    simp only [mul_neg, integral_neg, neg_neg]
   have hGpNorm : wNorm s Gp = wNorm s G₂ := by
     have he : Gp = fun r => (-1:ℝ)*G₂ r := by funext r; simp [Gp]
     rw [he,wNorm_smul s G₂ h₂]
