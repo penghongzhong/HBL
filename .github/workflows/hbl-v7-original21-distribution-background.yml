@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           target=HBL/V7/Original21DistributionBackground.lean
-          lake build HBL.V7.Original21CrossedNormalization HBL.V7.GlobalRealCorrectionScaling > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.V7.Original21CrossedNormalization HBL.V7.GlobalRealCorrectionScaling HBL.MonopoleProfileEquation > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
           sha256sum "$target" > evidence/source-hashes.txt
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
           lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log
@@ -72,7 +72,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=['original21_crossed_distributions','pairNorm_integral']
+          targets=['affine_test_iff','original21_crossed_distributions','pairNorm_integral']
           for n in targets:
               name='HBL.V7.Item21.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)

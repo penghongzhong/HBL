@@ -1,5 +1,6 @@
 import HBL.V7.Original21CrossedNormalization
 import HBL.V7.GlobalRealCorrectionScaling
+import HBL.MonopoleProfileEquation
 
 noncomputable section
 open Set Filter MeasureTheory
@@ -138,7 +139,7 @@ private theorem weighted_locally_integrable (s : ℝ) (hs : 3/2 < s)
 def TestEq (F G : (ℝ → ℝ) → ℝ) : Prop :=
   ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ioi 0 → F φ = G φ
 
-private theorem affine_test_iff (ch : HartreeChannel) (s R a : ℝ)
+theorem affine_test_iff (ch : HartreeChannel) (s R a : ℝ)
     (hs : 3/2 < s) (hs' : s < 2) (hR : 2 ≤ R) (q b h G : ℝ → ℝ)
     (F : (ℝ → ℝ) → ℝ) (hq : ContDiff ℝ ∞ q) (hfar : ∀ t > R, q t = t)
     (hB : WeakBackground ch b) (hz : ZeroSlopeDirichlet h)
@@ -176,11 +177,12 @@ private theorem affine_test_iff (ch : HartreeChannel) (s R a : ℝ)
     actual_channel_weak_all_tests ch Q _ (hQC.differentiable (by simp)).differentiableOn
       (fun _ _ _ _ => hQ1.contDiffOn.absolutelyContinuousOnInterval) hSO
   have hQT := (test_action_iff ch Q _ hQB haQL).mp hQA
-  rw [test_action_iff ch h _ hHB (hGL.sub haQL)]
+  rw [test_action_iff ch h (fun t => G t - a*channelApply ch q t) hHB (hGL.sub haQL)]
   have he (φ : ℝ → ℝ) (hd : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (ht : tsupport φ ⊆ Ioi 0) :
       channelTestAction ch (fun t => b t+a*q t+h t) φ =
         channelTestAction ch b φ + (∫ r, (a*channelApply ch q r)*φ r ∂halfLineMeasure) +
           channelTestAction ch h φ := by
+    change channelTestAction ch (fun t => (b t+Q t)+h t) φ = _
     rw [test_add (weak_add hB hQB) hHB φ hd hc ht,test_add hB hQB φ hd hc ht,hQT φ hd hc ht]
   have hi (φ : ℝ → ℝ) (hd : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (ht : tsupport φ ⊆ Ioi 0) :
       (∫ r, (G r-a*channelApply ch q r)*φ r ∂halfLineMeasure) =
@@ -280,6 +282,7 @@ theorem original21_crossed_distributions (s R : ℝ) (hs : 3/2 < s) (hs' : s < 2
   have he := (hbic kp km bkp bkm wkp wkm).mpr hkE
   exact huniq kp km bkp bkm wkp wkm nkp nkm he.1 he.2
 
+#print axioms affine_test_iff
 #print axioms original21_crossed_distributions
 /-- The two-channel norm in the estimate is exactly the integral norm
 of the Euclidean vector of the two physical residuals. -/
