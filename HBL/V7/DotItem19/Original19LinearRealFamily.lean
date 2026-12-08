@@ -89,7 +89,7 @@ private theorem zeroSlope_scale (h : ℝ → ℝ) (hb : ZeroSlopeDirichlet h) (o
   have he : deriv (fun r => om*h r) = fun r => om*deriv h r := by
     funext r
     rw [deriv_const_mul_field]
-  refine ⟨(differentiable_const : Differentiable ℝ (fun _ : ℝ => om)).differentiableOn.mul hb.diff,continuousWithinAt_const.mul hb.cont0,
+  refine ⟨(differentiable_const om : Differentiable ℝ (fun _ : ℝ => om)).differentiableOn.mul hb.diff,continuousWithinAt_const.mul hb.cont0,
     by simp [hb.val0],?_,?_⟩
   · intro a b ha hab
     rw [he]
@@ -231,7 +231,7 @@ theorem original19_linear_real_family
     rw [hrr,one_mul]
   have hda : Differentiable ℝ a := by
     rw [ha]
-    exact differentiable_const.mul hd
+    exact (differentiable_const om).mul hd
   have hca : Continuous (deriv a) := by
     rw [ha]
     have heq : deriv (fun r => om*a₁ r) = fun r => om*deriv a₁ r := by
@@ -269,6 +269,68 @@ theorem original19_linear_real_family
       r*(a r-(-om/2*r^2+ell*r-5*om*Real.log r+om*d₁))
     rw [ha,hell]
     ring
+
+private theorem dirichlet_second_differentiable_ae (h : ℝ → ℝ) (hb : ZeroSlopeDirichlet h) :
+    ∀ᵐ r ∂halfLineMeasure, DifferentiableAt ℝ (deriv h) r := by
+  have hall : ∀ᵐ r : ℝ, ∀ n : ℕ, r ∈ Icc (1 / ((n:ℝ)+1)) ((n:ℝ)+1) →
+      DifferentiableAt ℝ (deriv h) r := by
+    apply ae_all_iff.2
+    intro n
+    have hn : 0 < (n:ℝ)+1 := by positivity
+    have hle : 1 / ((n:ℝ)+1) ≤ (n:ℝ)+1 := by
+      apply (div_le_iff₀ hn).2
+      nlinarith [Nat.cast_nonneg (α := ℝ) n, sq_nonneg (n:ℝ)]
+    simpa only [uIcc_of_le hle] using
+      (hb.derivAC _ _ (one_div_pos.mpr hn) hle).ae_differentiableAt
+  filter_upwards [ae_mono (Measure.restrict_le_self (s := Ioi (0:ℝ))) hall,
+    ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hh hr
+  have hr0 : 0 < r := hr
+  obtain ⟨n,hn⟩ := exists_nat_ge (max r (1/r))
+  have hpos : 0 < (n:ℝ)+1 := by positivity
+  have hlo : 1/r ≤ (n:ℝ)+1 := by linarith [le_max_right r (1/r)]
+  apply hh n
+  constructor
+  · apply (div_le_iff₀ hpos).2
+    rw [mul_comm]
+    exact (div_le_iff₀ hr0).1 hlo
+  · linarith [le_max_left r (1/r)]
+
+/-- Differential hypotheses for lifting the actual normalized correction to
+Euclidean space. Local absolute continuity gives its second derivative at
+almost every positive radius. -/
+theorem original19_correction_physical_data (χ h : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
+    (hz : ∀ r ≤ 1, χ r = 0) (om ell : ℝ) (hb : ZeroSlopeDirichlet h) :
+    let a := fun t => quadraticLogProfile χ om t + ell*(χ t*t) + h t
+    let A := realRadialRepresentative a
+    (∀ r, 0 < r → DifferentiableAt ℝ A r) ∧
+    (∀ᵐ r ∂halfLineMeasure, DifferentiableAt ℝ (deriv A) r) := by
+  let p := fun t => quadraticLogProfile χ om t + ell*(χ t*t)
+  let a := fun t => p t+h t
+  have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (by simp)
+  have hp : ContDiff ℝ 2 p := (quadraticLogProfile_contDiff χ hχ2 hz om).add
+    (contDiff_const.mul (hχ2.mul contDiff_id))
+  have hpD := hp.differentiable (by norm_num)
+  have hpDD := (hp.deriv' (n:=1)).differentiable (by norm_num)
+  have hhD (r : ℝ) (hr : 0 < r) : DifferentiableAt ℝ h r :=
+    (hb.diff r hr).differentiableAt (Ioi_mem_nhds hr)
+  have haD (r : ℝ) (hr : 0 < r) : DifferentiableAt ℝ a r := (hpD r).add (hhD r hr)
+  constructor
+  · intro r hr
+    exact ((div_radius_hasDerivAt a hr (haD r hr)).congr_of_eventuallyEq
+      (radial_rep_eventually a hr)).differentiableAt
+  · filter_upwards [dirichlet_second_differentiable_ae h hb,
+      ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hh hr
+    have hr0 : 0 < r := hr
+    have hda : deriv a =ᶠ[𝓝 r] fun t => deriv p t + deriv h t := by
+      filter_upwards [Ioi_mem_nhds hr0] with t ht
+      exact ((hpD t).hasDerivAt.add (hhD t ht).hasDerivAt).deriv
+    have haDD := (((hpDD r).hasDerivAt.add hh.hasDerivAt).congr_of_eventuallyEq hda).differentiableAt
+    have he : deriv (realRadialRepresentative a) =ᶠ[𝓝 r] deriv (fun t => a t/t) := by
+      filter_upwards [Ioi_mem_nhds hr0] with t ht
+      exact (radial_rep_eventually a ht).deriv_eq
+    exact ((div_radius_second_hasDerivAt a haD hr0 haDD).congr_of_eventuallyEq he).differentiableAt
+
+#print axioms original19_correction_physical_data
 
 #check @original19_linear_real_family
 #print axioms original19_linear_real_family
