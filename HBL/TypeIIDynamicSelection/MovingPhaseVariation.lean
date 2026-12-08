@@ -34,8 +34,9 @@ theorem moving_full_phase_hessian_partition_tail :
   have ha (s : ℝ) (hs : S ≤ s) : HasDerivAt A (a s) s := by
     have hpow := Real.hasDerivAt_rpow_const (p := -δ) (Or.inl (hS.trans_le hs).ne')
     apply (hpow.const_mul (-(K*B/δ))).congr_deriv
-    dsimp [a]
-    field_simp <;> ring
+    calc
+      _ = (K*B/δ * δ) * s^(-δ-1) := by ring
+      _ = a s := by rw [div_mul_cancel₀ _ hδ.ne']
   have hp (s : ℝ) (hs : S ≤ s) (x : ℝ) (hx : 0 < x) : HasDerivAt (fun u => P u x) (V s x) s := by
     have hR0 : 0 < R s := zero_lt_one.trans_le (hrad s hs).1
     obtain ⟨hR', hb', _⟩ := hvel s hs

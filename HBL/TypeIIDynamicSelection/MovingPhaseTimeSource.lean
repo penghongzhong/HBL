@@ -23,8 +23,13 @@ theorem moving_phase_core_hasDerivAt (R b : ℝ → ℝ) (s x R' b' : ℝ)
       (fun t => b t * ((1-cutoff (x/R t)) * firstPhaseCorrector x)) by
     funext t; simp only [core, abs_of_pos hx]]
   apply hprod.congr_deriv
-  simp only [core, abs_of_pos hx, Pi.mul_apply, Pi.sub_apply, Function.comp_apply]
-  field_simp <;> ring
+  change b' * ((1 - cutoff (x / R s)) * firstPhaseCorrector x) +
+      b s * ((0 - deriv cutoff (x / R s) * ((0 * R s - x * R') / R s^2)) *
+        firstPhaseCorrector x) =
+      b' * core (R s) x + b s * ((R' / R s) *
+        ((x / R s) * deriv cutoff (x / R s) * firstPhaseCorrector x))
+  simp only [core, abs_of_pos hx, div_eq_mul_inv, inv_pow]
+  ring
 
 /-- Uniform, positive-radius relative estimate of the actual material source.
 The same constant works for all times, velocities, amplitudes and radii. -/
