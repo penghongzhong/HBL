@@ -31,7 +31,12 @@ private theorem wNorm_add (s : ℝ) (f g : ℝ → ℝ)
     wNorm s (fun r => f r+g r) ≤ wNorm s f+wNorm s g := by
   have hw : InWeightedL2 s (fun r => f r+g r) := by
     unfold InWeightedL2 at hf hg ⊢
-    simpa only [mul_add, Pi.add_apply] using hf.add hg
+    have he : (fun r => affineJapaneseWeight s r * (f r + g r)) =
+        (fun r => affineJapaneseWeight s r * f r) + (fun r => affineJapaneseWeight s r * g r) := by
+      funext r
+      simp only [Pi.add_apply, mul_add]
+    rw [he]
+    exact hf.add hg
   rw [wNorm_eq s _ hw,wNorm_eq s f hf,wNorm_eq s g hg]
   have he : weightedSourceDataL2 s _ hw =
       weightedSourceDataL2 s f hf+weightedSourceDataL2 s g hg := by
@@ -45,7 +50,7 @@ private theorem wNorm_add (s : ℝ) (f g : ℝ → ℝ)
 
 private theorem wNorm_smul (s : ℝ) (f : ℝ → ℝ)
     (hf : InWeightedL2 s f) (a : ℝ) :
-    wNorm s (fun r => a*f r) = |a|*wNorm s f := by
+    wNorm s (fun r => a*f r) = |a| * wNorm s f := by
   have hw : InWeightedL2 s (fun r => a*f r) := by
     unfold InWeightedL2 at hf ⊢
     have he : (fun r => affineJapaneseWeight s r*(a*f r)) =
@@ -88,7 +93,7 @@ private theorem normalized_hilbert_bound
       ‖x‖ ≤ C*‖(1-K) x‖ := by
   let A : E →L[ℝ] E := 1-K
   obtain ⟨c,hc⟩ := one_sub_antilipschitz_on_kernelComplement hK
-  let D : ℝ := 1+‖z‖*‖ψ‖/|inner ℝ z ψ|
+  let D : ℝ := 1+‖z‖*‖ψ‖/ |inner ℝ z ψ|
   have hD : 0 < D := by unfold D; positivity
   refine ⟨D*((c:ℝ)+1),by positivity,?_⟩
   intro x hx
@@ -99,7 +104,9 @@ private theorem normalized_hilbert_bound
   have hu' : A (u:E) = A x := hu
   have huB : ‖(u:E)‖ ≤ (c:ℝ)*‖A x‖ := by
     have hh := (antilipschitzWith_iff_le_mul_dist.mp hc) u 0
-    simpa only [dist_zero_right,map_zero,hu] using hh
+    rw [dist_zero_right, map_zero, dist_zero_right] at hh
+    change ‖(u:E)‖ ≤ (c:ℝ) * ‖A (u:E)‖ at hh
+    rwa [hu'] at hh
   have hd : A (x-(u:E)) = 0 := by rw [map_sub,hu',sub_self]
   obtain ⟨a,ha⟩ := hker _ hd
   have hxa : x = (u:E)+a • ψ := by
@@ -111,16 +118,16 @@ private theorem normalized_hilbert_bound
   rw [map_sub,map_smul] at hcoef
   change inner ℝ z x-inner ℝ z (u:E) = a*inner ℝ z ψ at hcoef
   rw [hx,zero_sub] at hcoef
-  have hAbs : |a|*|inner ℝ z ψ| ≤ ‖z‖*‖(u:E)‖ := by
+  have hAbs : |a| * |inner ℝ z ψ| ≤ ‖z‖*‖(u:E)‖ := by
     rw [← abs_mul,← hcoef,abs_neg]
     exact abs_real_inner_le_norm _ _
   have haB := (le_div_iff₀ (abs_pos.mpr hz)).2 hAbs
   have hxB : ‖x‖ ≤ D*‖(u:E)‖ := by
     calc
-      ‖x‖ ≤ ‖(u:E)‖+|a|*‖ψ‖ := by
+      ‖x‖ ≤ ‖(u:E)‖+ |a| * ‖ψ‖ := by
         rw [hxa,← Real.norm_eq_abs,norm_smul]
         exact norm_add_le _ _
-      _ ≤ ‖(u:E)‖+(‖z‖*‖(u:E)‖/|inner ℝ z ψ|)*‖ψ‖ :=
+      _ ≤ ‖(u:E)‖+(‖z‖*‖(u:E)‖/ |inner ℝ z ψ|)*‖ψ‖ :=
         add_le_add_left (mul_le_mul_of_nonneg_right haB (norm_nonneg _)) _
       _ = D*‖(u:E)‖ := by unfold D; ring
   calc
@@ -267,7 +274,7 @@ private theorem normalized_scalar_norm
       _ ≤ ‖V‖*‖x‖+wNorm s F := add_le_add_right
         ((weighted_undress_norm s hs'.le _).trans (V.le_opNorm x)) _
       _ ≤ ‖V‖*(D*‖S‖*wNorm s F)+wNorm s F :=
-        add_le_add_right (mul_le_mul_of_nonneg_left hxB (norm_nonneg _)) _
+        by gcongr
       _ = _ := by ring
   have hi := (physical_source_integrable_and_first_moment s hs g hg).1
   have hG : h =ᵐ[halfLineMeasure] physicalGreen g := by
@@ -308,13 +315,13 @@ private theorem scalar_affine_quantitative
       ∃ h : ℝ → ℝ, ZeroSlopeDirichlet h ∧ InWeightedL2 (-s) h ∧
         WeakChannelEquation ch h F ∧
         (∫ r, ζ r*h r ∂halfLineMeasure) = 0 ∧
-        |ell|+wNorm (-s) h ≤ C*wNorm s F₀ ∧
+        |ell| + wNorm (-s) h ≤ C*wNorm s F₀ ∧
         ∀ k : ℝ → ℝ, ZeroSlopeDirichlet k → InWeightedL2 (-s) k →
           WeakChannelEquation ch k F →
           (∫ r, ζ r*k r ∂halfLineMeasure) = 0 →
           h =ᵐ[halfLineMeasure] k := by
   obtain ⟨B,hB,hBound⟩ := normalized_scalar_norm ch s hs hs' ζ hζc hζs hζ
-  let A := ‖chargeDual ch s (by linarith : 1/2<s)‖/|channelLimit ch|
+  let A := ‖chargeDual ch s (by linarith : 1/2<s)‖/ |channelLimit ch|
   let Q := wNorm s (channelApply ch q)
   have hA : 0 ≤ A := by unfold A; positivity
   have hQ : 0 ≤ Q := wNorm_nonneg _ _
@@ -348,7 +355,7 @@ private theorem scalar_affine_quantitative
     calc
       _ ≤ wNorm s F₀+wNorm s (fun r => (-ell)*channelApply ch q r) :=
         wNorm_add _ _ _ hF₀ hqNeg
-      _ = wNorm s F₀+|ell|*Q := by
+      _ = wNorm s F₀+ |ell| * Q := by
         rw [wNorm_smul s _ hqW,abs_neg]
       _ ≤ wNorm s F₀+(A*wNorm s F₀)*Q :=
         add_le_add_left (mul_le_mul_of_nonneg_right hEll hQ) _
@@ -356,7 +363,7 @@ private theorem scalar_affine_quantitative
   have hhB := hBound F h hFw hh hb he hn ht
   refine ⟨hFw,h,hb,hh,he,hn,?_,hu⟩
   calc
-    |ell|+wNorm (-s) h ≤ A*wNorm s F₀+B*wNorm s F :=
+    |ell| + wNorm (-s) h ≤ A*wNorm s F₀+B*wNorm s F :=
       add_le_add hEll hhB
     _ ≤ A*wNorm s F₀+B*((1+A*Q)*wNorm s F₀) :=
       add_le_add_left (mul_le_mul_of_nonneg_left hFBound hB.le) _
@@ -390,7 +397,7 @@ theorem original21_crossed_normalization
         (∫ r, ζp r*hp r ∂halfLineMeasure) = 0 ∧
         (∫ r, ζm r*hm r ∂halfLineMeasure) = 0 ∧
         WeakChannelEquation .minus hm Fm ∧ WeakChannelEquation .plus hp Fp ∧
-        |ep|+|em|+pairNorm (-s) hp hm ≤ C*pairNorm s G₁ G₂ ∧
+        |ep| +  |em| + pairNorm (-s) hp hm ≤ C*pairNorm s G₁ G₂ ∧
         (∀ kp km : ℝ → ℝ, ZeroSlopeDirichlet kp → ZeroSlopeDirichlet km →
           InWeightedL2 (-s) kp → InWeightedL2 (-s) km →
           (∫ r, ζp r*kp r ∂halfLineMeasure) = 0 →
@@ -409,10 +416,21 @@ theorem original21_crossed_normalization
   let Gp := fun r => -G₂ r
   have hGp : InWeightedL2 s Gp := by
     unfold InWeightedL2 at h₂ ⊢
-    simpa only [mul_neg, Pi.neg_apply] using h₂.neg
+    have he : (fun r => affineJapaneseWeight s r * Gp r) =
+        -(fun r => affineJapaneseWeight s r * G₂ r) := by
+      funext r
+      simp only [Gp, mul_neg, Pi.neg_apply]
+    rw [he]
+    exact h₂.neg
   have hCharge : -channelPairing HartreeChannel.plus Gp/channelLimit HartreeChannel.plus = ep := by
     unfold channelPairing Gp ep
-    simp only [mul_neg,integral_neg,neg_neg]
+    have he : (fun r => resonancePlus r * -G₂ r) =
+        -(fun r => resonancePlus r * G₂ r) := by
+      funext r
+      simp only [Pi.neg_apply, mul_neg]
+    change -(∫ r in Ioi (0:ℝ), resonancePlus r * -G₂ r) / channelLimit HartreeChannel.plus =
+        (∫ r in Ioi (0:ℝ), resonancePlus r * G₂ r) / channelLimit HartreeChannel.plus
+    rw [he, integral_neg, neg_neg]
   have hGpNorm : wNorm s Gp = wNorm s G₂ := by
     have he : Gp = fun r => (-1:ℝ)*G₂ r := by funext r; simp [Gp]
     rw [he,wNorm_smul s G₂ h₂]
@@ -438,7 +456,7 @@ theorem original21_crossed_normalization
     nlinarith [wNorm_nonneg s G₂,Real.sqrt_nonneg (wNorm s G₁^2+wNorm s G₂^2),sq_nonneg (wNorm s G₁)]
   refine ⟨hp,hm,hbp,hbm,hwp,hwm,hnp,hnm,hem,hep,?_,?_⟩
   calc
-    _ ≤ (|ep|+wNorm (-s) hp)+(|em|+wNorm (-s) hm) := by
+    _ ≤ (|ep| + wNorm (-s) hp)+(|em| + wNorm (-s) hm) := by
       linarith [hSqrt hp hm (-s)]
     _ ≤ Cp*wNorm s G₂+Cm*wNorm s G₁ := add_le_add hNp hNm
     _ ≤ Cp*pairNorm s G₁ G₂+Cm*pairNorm s G₁ G₂ :=
