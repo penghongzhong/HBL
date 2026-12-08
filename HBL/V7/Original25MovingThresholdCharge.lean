@@ -221,7 +221,7 @@ private theorem timeProfile_exact (eta b : ℝ → ℝ) (he : ContDiff ℝ ∞ e
     change s * deriv (fun t => timeProfile eta b k n t r) s = _
     rw [hder, etaIter, pow_succ]
     rw [Real.rpow_sub_one hs.ne']
-    field_simp [hs.ne', hsK.ne'] <;> ring
+    field_simp [hs.ne', hsK.ne']; ring
 
 /-- Original item 25 terminal candidate. The first conclusion is the
 derivative of the actual residual pairing; the second is the actual
