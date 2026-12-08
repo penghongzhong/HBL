@@ -124,7 +124,7 @@ theorem exists_weak_hartree_limit {Qn : ℕ → ℝ → RayL2} {Tn : ℕ → ℝ
           Tendsto (fun n => ⟪w,Qn (k (a n)) (y n)⟫_ℂ) atTop (𝓝 ⟪w,Q t⟫_ℂ) := by
   classical
   let V (n : ℕ) (t : ℝ) : RayL2 := if t ∈ Ioo t₀ (Tn n) then Qn n t else 0
-  have hV (n : ℕ) (t : ℝ) (ht : t ∈ Ioo t₀ (Tn n)) : V n t = Qn n t := if_pos ht
+  have hV (n : ℕ) (t : ℝ) (ht : t ∈ Ioo t₀ (Tn n)) : V n t = Qn n t := by simp [V,ht]
   have hVs (n : ℕ) : satisfiesHartree (V n) t₀ (Tn n) := by
     intro t ht φ hφ hc hs
     change HasDerivAt (fun x => testedField φ (V n x)) (testedRHS φ (V n t)) t
@@ -132,14 +132,16 @@ theorem exists_weak_hartree_limit {Qn : ℕ → ℝ → RayL2} {Tn : ℕ → ℝ
     apply (hsol n t ht φ hφ hc hs).congr_of_eventuallyEq
     filter_upwards [isOpen_Ioo.mem_nhds ht] with x hx
     rw [hV n x hx]
+    rfl
   have hVb (n : ℕ) (t : ℝ) : ‖V n t‖ ≤ M := by
     by_cases ht : t ∈ Ioo t₀ (Tn n)
     · exact (hV n t ht) ▸ hball n t ht
-    · simpa only [V,if_neg ht,norm_zero] using hM
+    · simpa [V,ht] using hM
   have hVp (n : ℕ) (t : ℝ) : PositiveRay (V n t) := by
     by_cases ht : t ∈ Ioo t₀ (Tn n)
     · exact (hV n t ht) ▸ hpos n t ht
-    · simp only [V,if_neg ht]
+    · change ∀ᵐ r : ℝ, r ≤ 0 → (if t ∈ Ioo t₀ (Tn n) then Qn n t else 0) r = 0
+      simp only [ht,ite_false]
       filter_upwards [Lp.coeFn_zero (E:=ℂ) (p:=2) (μ:=(volume : Measure ℝ))] with r hr
       exact fun _ => hr
   obtain ⟨k,hk,Q,hQ,hs,hj⟩ := extract_bounded hT hVs hVb hVp
@@ -148,7 +150,7 @@ theorem exists_weak_hartree_limit {Qn : ℕ → ℝ → RayL2} {Tn : ℕ → ℝ
   apply (hj t ht a y ha hy w).congr'
   have he := hT.comp (hk.tendsto_atTop.comp ha)
   filter_upwards [hy.eventually (Ioi_mem_nhds ht.1),hy.eventually_lt he ht.2] with n hn hn'
-  rw [hV _ _ ⟨hn,hn'⟩]
+  exact congrArg (fun v : RayL2 => ⟪w,v⟫_ℂ) (hV (k (a n)) (y n) ⟨hn,hn'⟩)
 
 #print axioms exists_weak_hartree_limit
 end HBL.TypeIIDynamicSelection.QuadraticOrbitExtraction
