@@ -103,7 +103,7 @@ theorem compact_channel_charge (ch : HartreeChannel) (q : ℝ → ℝ)
       have hz := hMinus_resonanceMinus_zero r
       unfold hMinusApply at hz ⊢
       unfold wronskianDensity
-      linear_combination -q r * hz
+      linear_combination q r * hz
     change IntegrableOn (fun r => resonanceMinus r * hMinusApply q r) (Ioi 0) ∧
       (∫ r in Ioi (0 : ℝ), resonanceMinus r * hMinusApply q r) = 0
     rw [he]
@@ -122,12 +122,28 @@ theorem compact_channel_charge (ch : HartreeChannel) (q : ℝ → ℝ)
       have hz := hPlus_resonancePlus_zero r hr
       unfold hPlusApply at hz ⊢
       unfold wronskianDensity
-      linear_combination -q r * hz
+      linear_combination q r * hz
     change IntegrableOn (fun r => resonancePlus r * hPlusApply q r) (Ioi 0) ∧
       (∫ r in Ioi (0 : ℝ), resonancePlus r * hPlusApply q r) = 0
     refine ⟨(h.1.add (h2.sub h1)).congr he.symm, ?_⟩
-    rw [integral_congr_ae he, integral_add h.1 (h2.sub h1), integral_sub h2 h1, h.2, hp]
-    ring
+    calc
+      _ = ∫ r, wronskianDensity resonancePlus q r +
+        (q r * nonlocalApply resonancePlus r - resonancePlus r * nonlocalApply q r)
+          ∂halfLineMeasure := integral_congr_ae he
+      _ = (∫ r, wronskianDensity resonancePlus q r ∂halfLineMeasure) +
+          ∫ r, (q r * nonlocalApply resonancePlus r - resonancePlus r * nonlocalApply q r)
+            ∂halfLineMeasure := integral_add h.1 (h2.sub h1)
+      _ = 0 := by
+        have hsub : (∫ r, (q r * nonlocalApply resonancePlus r -
+          resonancePlus r * nonlocalApply q r) ∂halfLineMeasure) =
+          (∫ r, q r * nonlocalApply resonancePlus r ∂halfLineMeasure) -
+          (∫ r, resonancePlus r * nonlocalApply q r ∂halfLineMeasure) :=
+          integral_sub h2 h1
+        have hzero : (∫ r, wronskianDensity resonancePlus q r ∂halfLineMeasure) = 0 := h.2
+        have hpair : (∫ r, resonancePlus r * nonlocalApply q r ∂halfLineMeasure) =
+          (∫ r, q r * nonlocalApply resonancePlus r ∂halfLineMeasure) := hp
+        rw [hsub, hzero, hpair]
+        ring
 
 def cutoffProfile (eta b : ℝ → ℝ) (R r : ℝ) : ℝ := eta (r / R) * b r
 
@@ -191,7 +207,7 @@ private theorem timeProfile_exact (eta b : ℝ → ℝ) (he : ContDiff ℝ ∞ e
     intro s hs r
     have hsK : 0 < s ^ k := Real.rpow_pos_of_pos hs k
     have hpow := Real.hasDerivAt_rpow_const (x := s) (p := k) (Or.inl hs.ne')
-    have hd := (hasDerivAt_const s r).div hpow hsK.ne'
+    have hd := (hasDerivAt_const s r).fun_div hpow hsK.ne'
     have harg : HasDerivAt (fun t : ℝ => r / t ^ k)
         (-(r * (k * s ^ (k-1))) / (s ^ k)^2) s := by
       simpa only [zero_mul, zero_sub] using hd
