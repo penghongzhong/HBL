@@ -22,7 +22,9 @@ theorem integrable_tail_precludes_log_drift (M h : ℝ → ℝ) (m c : ℝ) (hc 
   let F := fun x : ℝ => c*Real.log x - M x
   have hF (x : ℝ) (hx : T ≤ x) : HasDerivAt F (c/x-deriv M x) x := by
     obtain ⟨_,hpos,hD,_⟩ := hT x hx
-    simpa only [div_eq_mul_inv] using (((Real.hasDerivAt_log hpos.ne').const_mul c).sub hD.hasDerivAt)
+    rw [div_eq_mul_inv]
+    change HasDerivAt ((fun y : ℝ => c * Real.log y) - M) (c * x⁻¹ - deriv M x) x
+    exact ((Real.hasDerivAt_log hpos.ne').const_mul c).sub hD.hasDerivAt
   have habs : IntegrableOn (fun x => |h x|) (Ici S) := hint.abs
   let cost := ∫ x in Ici S, |h x|
   have upper (t : ℝ) (ht : T ≤ t) : F t - F T ≤ cost := by
