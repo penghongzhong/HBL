@@ -70,7 +70,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=['interval_flux_test','cartesian_ray_flux_test']
+          targets=['interval_flux_test','cartesian_ray_flux_test','physical_ball_dirichlet_flux']
           for n in targets:
               name='HBL.V7.Item19.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
