@@ -41,7 +41,7 @@ theorem moment_exact (δ d : ℝ) (hδ : 0 < δ) :
       hartreeKappa*(4*Real.pi)*K δ d := by
   have hi : (∫ r in Ioi (0:ℝ), (terminalJet δ d r)^4) = K δ d := by
     rw [K,intervalIntegral.integral_of_le (by positivity)]
-    apply setIntegral_eq_of_subset_of_forall_diff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self
+    apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self
     intro r hr
     have hh : 2*δ ≤ r := le_of_lt (lt_of_not_ge (fun hh => hr.2 ⟨hr.1,hh⟩))
     simp [off_eq hδ hh]
