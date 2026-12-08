@@ -4,6 +4,7 @@ on:
     branches: [hbl-v7-audit-20261205]
     paths:
       - 'HBL/V7/Original12PhysicalThresholdRoot.lean'
+      - 'HBL/V7/Original10PhysicalRoot.lean'
       - '.github/workflows/hbl-v7-original12-physical-threshold-root.yml'
   workflow_dispatch:
 permissions:

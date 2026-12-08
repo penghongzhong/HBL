@@ -33,11 +33,11 @@ private theorem polar_integral (F : X → ℝ) (hF : Integrable F mu) :
   let G : P → ℝ := fun p => F ((p.2 : ℝ) • (p.1 : X))
   have hc : (fun x : ({0}ᶜ : Set X) => G (H x)) = (fun x : ({0}ᶜ : Set X) => F (x : X)) := by
     funext x
-    have h := congrArg Subtype.val (H.symm_apply_apply x)
-    rw [show ((H.symm (H x) : ({0}ᶜ : Set X)) : X) =
-      ((H x).2 : ℝ) • ((H x).1 : X) by
-      simp [H, homeomorphUnitSphereProd_symm_apply_coe]] at h
-    exact congrArg F h
+    change F (((H x).2 : ℝ) • ((H x).1 : X)) = F (x : X)
+    apply congrArg F
+    calc
+      _ = ((H.symm (H x) : ({0}ᶜ : Set X)) : X) := by rfl
+      _ = (x : X) := congrArg Subtype.val (H.symm_apply_apply x)
   have hi : Integrable G (surface.prod (Measure.volumeIoiPow 2)) := by
     apply (hp.integrable_comp_emb H.measurableEmbedding).mp
     change Integrable (fun x => G (H x)) _
