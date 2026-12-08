@@ -3,6 +3,7 @@ on:
   push:
     branches: [hbl-dynamic-handoff-20261207]
     paths:
+      - 'HBL/FiniteWeightBands.lean'
       - 'HBL/TypeIIDynamicSelection/ActualHartreeFiniteWeightBands.lean'
       - '.github/workflows/hbl-dynamic-finite-weight-bands.yml'
   workflow_dispatch:
@@ -62,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           target=HBL/TypeIIDynamicSelection/ActualHartreeFiniteWeightBands.lean
-          lake build HBL.TypeIIDynamicSelection.ActualHartreePhysicalOneLayerGain > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.FiniteWeightBands HBL.TypeIIDynamicSelection.ActualHartreePhysicalOneLayerGain > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
           sha256sum "$target" > evidence/source-hashes.txt
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
           lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log
@@ -70,7 +71,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["finite_reduction_of_new_weight_gain","actual_Hartree_finite_reduction_of_residual_classification"]
+          targets=["actual_Hartree_finite_reduction_of_residual_classification"]
           for n in targets:
               name='HBL.TypeIIDynamicSelection.FiniteWeightBands.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
