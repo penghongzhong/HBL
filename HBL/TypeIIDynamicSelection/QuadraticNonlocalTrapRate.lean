@@ -63,20 +63,14 @@ private theorem powers {z X H M ML JL L A Y : ℝ} (hz : 1 ≤ z) (a0 : 0 ≤ A)
       have h₆ := step (pref*A^2*Y^2) 4 (by decide) (by positivity)
       linear_combination h₁+h₂+h₃+h₄+h₅+h₆
 
-/-- For the quadratic clock, a radiation window of radius O(s^(2/3)) and finite
-physical variance give the integrable s^(-7/6) bound for the actual time
-derivative of the full nonlocal linearized energy with the error frozen. -/
-theorem trapped_nonlocal_drift {V D : ℝ → ℝ → ℂ} {J : Set ℝ} {s L C A : ℝ}
-    (a d : ℝ) (v : RayL2) (hs : 4 ≤ s) (hJ : J ∈ 𝓝 s) (hc : 0 ≤ C) (ha : 0 ≤ A)
-    (hL : 0 < L) (cutoff : L ≤ A^2*s^((2/3):ℝ)) (mV : ∀ t ∈ J, Measurable (V t))
-    (mD : Measurable (D s)) (diff : ∀ t ∈ J, ∀ r>0, HasDerivAt (fun τ => V τ r) (D t r) t)
-    (base : ∀ t ∈ J, ∀ r>0, ‖V t r‖^3 ≤ C*(w r^3+(if r<L then 1/s else 0)))
-    (speed : ∀ t ∈ J, ∀ r>0, s*(3*‖V t r‖^2*‖D t r‖) ≤
-      C*(s^(-(2/3):ℝ)*w r^2+(1/s)*r^2*w r^3+(if r<L then (1/s)*(1+(1/s)*r^2) else 0)))
+private theorem trapped_work {s L C A : ℝ} (a d : ℝ) (v : RayL2) (hs : 4 ≤ s)
+    (ha : 0 ≤ A) (hL : 0 < L) (cutoff : L ≤ A^2*s^((2/3):ℝ))
     (hI : Integrable (trapDensity (fullField a d v)) μ) :
     let g := fullField a d v
-    |s*deriv (fun t => nonlocalBlock (V t) g) s| ≤
-      rateConstant C A*s^(-(1/6):ℝ)*((2304*Real.pi+2324)*reducedEnergy (Real.sqrt s) v g) := by
+    ∃ X : ℝ, 0 ≤ X ∧ (∀ r>0, ‖g r‖ ≤ X/Real.sqrt r) ∧
+      Integrable (fun r => ‖g r‖^2) μ ∧ Integrable (fun r => r^2*‖g r‖^2) μ ∧
+      8*C^2*workBound g X L (s^(-(2/3):ℝ)) (1/s) (1/s) ≤
+        rateConstant C A*s^(-(1/6):ℝ)*((2304*Real.pi+2324)*reducedEnergy (Real.sqrt s) v g) := by
   intro g
   let z := s^((1/12):ℝ)
   have sp : 0 < s := by linarith
@@ -133,17 +127,70 @@ theorem trapped_nonlocal_drift {V D : ℝ → ℝ → ℂ} {J : Set ℝ} {s L C 
     (show 0 ≤ ML from integral_nonneg fun r => by positivity)
     (show 0 ≤ JL from integral_nonneg fun r => by positivity)
     (show X ≤ z^3*Y from le_rfl) hp mp (ml.trans mp) jp
-  have res := full_nonlocal_drift (l:=1/z^8) (b:=1/z^12) (d:=1/z^12) hJ sp hL
-    (by positivity) (by positivity) (by positivity) hc x0 (measurable_fullField a d v) mV mD diff
-    (by simpa only [z12] using base) (by simpa only [neg8,z12] using speed) bX iH iM hI
-  dsimp only at res
-  rw [mul_assoc (1/z^12) _ (5*rowMass+4)] at res
-  have bound := res.trans (mul_le_mul_of_nonneg_left small (by positivity : 0 ≤ 8*C^2))
-  convert bound using 1
+  refine ⟨X,x0,bX,iH,iM,?_⟩
+  unfold workBound
+  rw [←neg8,←z12,mul_assoc (1/z^12) _ (5*rowMass+4)]
+  apply (mul_le_mul_of_nonneg_left small (by positivity : 0 ≤ 8*C^2)).trans_eq
   dsimp only [rateConstant]
-  rw [←z2,←z6,y2]
+  rw [z12,←z2,←z6,y2]
   ring
 
+/-- For the quadratic clock, a radiation window of radius O(s^(2/3)) and finite
+physical variance give the integrable s^(-7/6) bound for the actual time
+derivative of the full nonlocal linearized energy with the error frozen. -/
+theorem trapped_nonlocal_drift {V D : ℝ → ℝ → ℂ} {J : Set ℝ} {s L C A : ℝ}
+    (a d : ℝ) (v : RayL2) (hs : 4 ≤ s) (hJ : J ∈ 𝓝 s) (hc : 0 ≤ C) (ha : 0 ≤ A)
+    (hL : 0 < L) (cutoff : L ≤ A^2*s^((2/3):ℝ)) (mV : ∀ t ∈ J, Measurable (V t))
+    (mD : Measurable (D s)) (diff : ∀ t ∈ J, ∀ r>0, HasDerivAt (fun τ => V τ r) (D t r) t)
+    (base : ∀ t ∈ J, ∀ r>0, ‖V t r‖^3 ≤ C*(w r^3+(if r<L then 1/s else 0)))
+    (speed : ∀ t ∈ J, ∀ r>0, s*(3*‖V t r‖^2*‖D t r‖) ≤
+      C*(s^(-(2/3):ℝ)*w r^2+(1/s)*r^2*w r^3+(if r<L then (1/s)*(1+(1/s)*r^2) else 0)))
+    (hI : Integrable (trapDensity (fullField a d v)) μ) :
+    let g := fullField a d v
+    |s*deriv (fun t => nonlocalBlock (V t) g) s| ≤
+      rateConstant C A*s^(-(1/6):ℝ)*((2304*Real.pi+2324)*reducedEnergy (Real.sqrt s) v g) := by
+  intro g
+  have sp : 0 < s := by linarith
+  obtain ⟨X,hx,bX,iH,iM,wb⟩ := trapped_work (C:=C) a d v hs ha hL cutoff hI
+  exact (full_nonlocal_drift hJ sp hL (Real.rpow_pos_of_pos sp _) (by positivity)
+    (by positivity) hc hx (measurable_fullField a d v) mV mD diff base speed bX iH iM hI).trans wb
+
+/-- Comparison with the actual stationary bubble in the nonlocal physical Hessian. -/
+theorem trapped_nonlocal_difference (V : ℝ → ℂ) {s L C A : ℝ}
+    (a d : ℝ) (v : RayL2) (hs : 4 ≤ s) (hc : 1 ≤ C) (ha : 0 ≤ A) (hL : 0 < L)
+    (cutoff : L ≤ A^2*s^((2/3):ℝ)) (mV : Measurable V)
+    (base : ∀ r>0, ‖V r‖^3 ≤ C*(w r^3+(if r<L then 1/s else 0)))
+    (delta : ∀ r>0, ‖(‖V r‖^2 : ℝ) • V r-(w r^3 : ℝ)‖ ≤ C*(s^(-(2/3):ℝ)*w r^2+
+      (1/s)*r^2*w r^3+(if r<L then (1/s)*(1+(1/s)*r^2) else 0)))
+    (hI : Integrable (trapDensity (fullField a d v)) μ) :
+    let g := fullField a d v
+    |nonlocalBlock V g-nonlocalBlock (fun r => (w r : ℂ)) g| ≤
+      rateConstant C A*s^(-(1/6):ℝ)*((2304*Real.pi+2324)*reducedEnergy (Real.sqrt s) v g) := by
+  intro g
+  have sp : 0 < s := by linarith
+  have cp : 0 ≤ C := by linarith
+  obtain ⟨X,hx,bX,iH,iM,wb⟩ := trapped_work (C:=C) a d v hs ha hL cutoff hI
+  have wp (r : ℝ) : 0 ≤ w r := by unfold w; positivity
+  let W : ℝ → ℂ := fun r => (w r : ℂ)
+  have nw (r : ℝ) : ‖W r‖=w r := by simp [W,Real.norm_of_nonneg (wp r),Complex.norm_real]
+  have mw : Measurable W := by unfold W w; fun_prop
+  have bw (r : ℝ) (_hr : 0 < r) : ‖W r‖^3 ≤ C*(w r^3+(if r<L then 1/s else 0)) := by
+    rw [nw]
+    have u := mul_le_mul_of_nonneg_right hc (pow_nonneg (wp r) 3)
+    have hh : 0 ≤ (if r<L then 1/s else 0) := by split_ifs <;> positivity
+    nlinarith only [u,mul_nonneg cp hh]
+  have de (r : ℝ) (hr : 0 < r) : ‖(‖V r‖^2 : ℝ) • V r-(‖W r‖^2 : ℝ) • W r‖ ≤ C*(s^(-(2/3):ℝ)*w r^2+
+      (1/s)*r^2*w r^3+(if r<L then (1/s)*(1+(1/s)*r^2) else 0)) := by
+    have eq : (‖W r‖^2 : ℝ) • W r=(w r^3 : ℝ) := by
+      rw [nw]; dsimp only [W]
+      change (((w r)^2 : ℝ) : ℂ)*(w r : ℂ)=((w r^3 : ℝ) : ℂ)
+      push_cast; ring
+    rw [eq]
+    exact delta r hr
+  exact (full_nonlocal_difference V W g hL (Real.rpow_pos_of_pos sp _) (by positivity)
+    (by positivity) cp hx (measurable_fullField a d v) mV mw base bw de bX iH iM hI).trans wb
+
+#print axioms trapped_nonlocal_difference
 #print axioms trapped_nonlocal_drift
 
 end HBL.TypeIIDynamicSelection.QuadraticNonlocalTrapRate

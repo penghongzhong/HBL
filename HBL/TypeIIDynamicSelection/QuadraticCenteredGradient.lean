@@ -82,13 +82,15 @@ private theorem center_repr {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r) (mf : Mea
 
 /-- The difference from the physical center and its true radial derivative
 obey the same Lipschitz constant for any bounded radial first jet. -/
-theorem true_centered_gradient {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r)
+theorem true_gradient_with_identity {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r)
     (mf : Measurable f) (i : IntegrableOn f (Ioi 0))
     (df : ∀ y, 0 < y → DifferentiableAt ℝ f y)
     (b : ∀ y, 0 < y → |f y|+|y*deriv f y| ≤ B) :
     DifferentiableAt ℝ (radialHartreePotential f) r ∧
     |radialHartreePotential f r-centralMoment f| ≤ gradConstant*B*r ∧
-    |deriv (radialHartreePotential f) r| ≤ gradConstant*B := by
+    |deriv (radialHartreePotential f) r| ≤ gradConstant*B ∧
+    deriv (radialHartreePotential f) r = c * ∫ z in Ioi (0:ℝ),
+      defect z*(f (r*z)+(r*z)*deriv f (r*z)) := by
   let g := fun y => f y+y*deriv f y
   have mg : Measurable g := mf.add (measurable_id.mul (measurable_deriv f))
   have bf (y : ℝ) (hy : 0 < y) : |f y| ≤ B := (le_add_of_nonneg_right (abs_nonneg _)).trans (b y hy)
@@ -133,7 +135,7 @@ theorem true_centered_gradient {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r)
     rw [center_repr hx mf i bf]
     simp only [F,integral_const_mul,mul_assoc]
   have d := HH.congr_of_eventuallyEq e
-  refine ⟨d.differentiableAt,?_,?_⟩
+  refine ⟨d.differentiableAt,?_,?_,?_⟩
   · rw [center_repr hr mf i bf,add_sub_cancel_left,abs_mul,abs_mul,abs_of_pos hr]
     have hh := mul_le_mul_of_nonneg_left (bd mf bf) (mul_nonneg (abs_nonneg c) hr.le)
     unfold gradConstant; nlinarith only [hh]
@@ -142,5 +144,59 @@ theorem true_centered_gradient {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r)
     unfold gradConstant G
     nlinarith only [hh]
 
+  · exact d.deriv
+
+/-- The difference from the physical center and its true radial derivative
+obey the same Lipschitz constant for any bounded radial first jet. -/
+theorem true_centered_gradient {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r)
+    (mf : Measurable f) (i : IntegrableOn f (Ioi 0))
+    (df : ∀ y, 0 < y → DifferentiableAt ℝ f y)
+    (b : ∀ y, 0 < y → |f y|+|y*deriv f y| ≤ B) :
+    DifferentiableAt ℝ (radialHartreePotential f) r ∧
+    |radialHartreePotential f r-centralMoment f| ≤ gradConstant*B*r ∧
+    |deriv (radialHartreePotential f) r| ≤ gradConstant*B := by
+  obtain ⟨d,p,q,_⟩ := true_gradient_with_identity hr mf i df b
+  exact ⟨d,p,q⟩
+
+theorem row_of_bounded_integrable {f : ℝ → ℝ} {B r : ℝ} (hr : 0<r) (mf : Measurable f)
+    (i : IntegrableOn f (Ioi 0)) (b : ∀ y, 0<y → |f y| ≤ B) :
+    IntegrableOn (fun y => y*hartreeRadialLog r y*f y) (Ioi 0) := by
+  let F := fun y => y*hartreeRadialLog r y*f y
+  have s : IntegrableOn (fun z => f (r*z)) (Ioi 0) :=
+    (integrableOn_Ioi_comp_mul_left_iff f 0 hr).2 (by simpa only [mul_zero] using i)
+  have h := ((product_int hr mf b).add (s.const_mul 2)).const_mul r
+  have e (z : ℝ) : F (r*z) = r*(defect z*f (r*z)+2*f (r*z)) := by
+    unfold F defect hartreeRadialLog
+    rw [show r+r*z=r*(1+z) by ring,show r-r*z=r*(1-z) by ring,abs_mul,abs_of_pos hr,mul_div_mul_left _ _ hr.ne']
+    ring
+  have iF : IntegrableOn (fun z => F (r*z)) (Ioi 0) := by simpa only [e,Pi.add_apply,IntegrableOn,μ] using h
+  simpa only [mul_zero] using (integrableOn_Ioi_comp_mul_left_iff F 0 hr).1 iF
+
+def eulerDensity (f : ℝ → ℝ) (y : ℝ) := f y+y*deriv f y
+
+/-- A density vanishing at the axis gives a true gradient of order r near the
+axis as soon as its Euler derivative obeys the indicated physical moments. -/
+theorem true_weighted_gradient {f : ℝ → ℝ} {B A r : ℝ} (hr : 0<r) (hA : 0≤A)
+    (mf : Measurable f) (i : IntegrableOn f (Ioi 0))
+    (df : ∀ y, 0<y → DifferentiableAt ℝ f y)
+    (b : ∀ y, 0<y → |f y|+|y*deriv f y| ≤ B)
+    (ig : IntegrableOn (eulerDensity f) (Ioi 0)) (ag : ∀ y, 0<y → |eulerDensity f y| ≤ A*y)
+    (iw : IntegrableOn (fun y => |eulerDensity f y|/y^2) (Ioi 0)) :
+    |deriv (radialHartreePotential f) r| ≤
+      (c*(A*(∫ z in Ioi (0:ℝ), QuadraticCentralPotential.nearWeight z)+4*∫ y in Ioi (0:ℝ), |eulerDensity f y|/y^2))*r := by
+  let g := fun y => f y+y*deriv f y
+  have mg : Measurable g := mf.add (measurable_id.mul (measurable_deriv f))
+  have bg (y : ℝ) (hy : 0<y) : |g y| ≤ B := (abs_add_le _ _).trans (b y hy)
+  obtain ⟨_,_,_,d⟩ := true_gradient_with_identity hr mf i df b
+  have e : radialHartreePotential g r-centralMoment g=r*deriv (radialHartreePotential f) r := by
+    rw [center_repr hr mg ig bg,d]; dsimp [g]; ring
+  have w := QuadraticCentralPotential.physical_center_second_order g mg hA hr ig ag iw
+  rw [e,abs_mul,abs_of_pos hr] at w
+  change _ ≤ (c*(A*(∫ z in Ioi (0:ℝ), QuadraticCentralPotential.nearWeight z)+4*∫ y in Ioi (0:ℝ), |g y|/y^2))*r
+  by_contra! no
+  have bad := mul_lt_mul_of_pos_left no hr
+  nlinarith only [w,bad]
+
+#print axioms true_weighted_gradient
 #print axioms true_centered_gradient
 end HBL.TypeIIDynamicSelection.QuadraticCenteredGradient

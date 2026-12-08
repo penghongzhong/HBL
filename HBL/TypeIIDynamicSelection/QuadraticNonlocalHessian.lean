@@ -555,6 +555,65 @@ private theorem window_to_ray (F : ℝ → ℝ) {L : ℝ} (i : Integrable F (Far
   exact ⟨((integrable_indicator_iff measurableSet_Ioo).2 i).integrableOn,by
     rw [integral_indicator measurableSet_Ioo,Measure.restrict_restrict measurableSet_Ioo,h]⟩
 
+/-- Integrated positive envelope shared by the coefficient difference and
+the slow-time derivative of the nonlocal energy. -/
+def workBound (g : ℝ → ℂ) (X L l b d : ℝ) :=
+    let H := ∫r, ‖g r‖^2 ∂μ
+    let M := ∫r, r^2*‖g r‖^2 ∂μ
+    let ML := ∫r, r^2*‖g r‖^2 ∂Far.window L
+    let JL := ∫r, r^4*‖g r‖^2 ∂Far.window L
+    l*schurConstant*(8*H+4*(d^2*L+(b/l)^2)*M)+
+    d*(crossConstant*X*Real.sqrt Real.pi*Real.sqrt ML+d*schurConstant*L*ML)+
+    b*d*(crossConstant*X*Real.sqrt L*Real.sqrt JL+d*α*(5*rowMass+4)*L*JL)
+
+private theorem signed_work (V g : ℝ → ℂ) (Y : ℝ → ℝ) {X L l b d C : ℝ}
+    (hL : 0 < L) (hl : 0 < l) (hb : 0 ≤ b) (hd : 0 ≤ d) (hc : 0 ≤ C) (hx : 0 ≤ X)
+    (mg : Measurable g) (mV : Measurable V) (mY : Measurable Y)
+    (base : ∀ r>0, ‖V r‖^3 ≤ C*(w r^3+(if r<L then d else 0)))
+    (changeBound : ∀ r>0, |Y r| ≤ C*(l*soft g (b/l) r+d*ext g L r+b*d*r^2*ext g L r))
+    (hg : ∀ y>0, ‖g y‖ ≤ X/Real.sqrt y)
+    (iH : Integrable (fun r => ‖g r‖^2) μ) (iM : Integrable (fun r => r^2*‖g r‖^2) μ)
+    (iJ : Integrable (fun r => r^4*‖g r‖^2) μ) :
+    |pair Y (source V g)| ≤ C^2*workBound g X L l b d := by
+  let S := Ioo (0:ℝ) L
+  let P := radialHartreePotential (source V g)
+  let F₀ := fun r => r^2*soft g (b/l) r*|P r|
+  let F₁ := fun r => r^2*‖g r‖*|P r|
+  let F₂ := fun r => r^4*‖g r‖*|P r|
+  have iMW := (show IntegrableOn (fun r : ℝ => r^2*‖g r‖^2) (Ioi 0) volume from iM).mono_set (show S⊆Ioi 0 from Ioo_subset_Ioi_self)
+  have iJW := (show IntegrableOn (fun r : ℝ => r^4*‖g r‖^2) (Ioi 0) volume from iJ).mono_set (show S⊆Ioi 0 from Ioo_subset_Ioi_self)
+  obtain ⟨i0,b0⟩ := core_variation_work V g mg mV hL hd hl hb hc base iH iM
+  obtain ⟨i1,b1⟩ := outer_amplitude_work V g mg mV hx hL hd hc hg base iMW
+  obtain ⟨i2,b2⟩ := outer_chirp_work V g mg mV hx hL hd hb hc hg base iJW
+  obtain ⟨i1',e1⟩ := window_to_ray F₁ i1
+  obtain ⟨i2',e2⟩ := window_to_ray F₂ i2
+  let B := fun r => C*((l*F₀ r+d*S.indicator F₁ r)+(b*d)*S.indicator F₂ r)
+  have iB : Integrable B μ := (((i0.const_mul l).add (i1'.const_mul d)).add (i2'.const_mul (b*d))).const_mul C
+  let R := fun r => r^2*Y r*P r
+  have mR : Measurable R := by
+    have mp := QuadraticPhysicalForcing.potentialMeas (source V g) (by unfold source; fun_prop)
+    dsimp only [R,P]; fun_prop
+  have bd : ∀ᵐ r ∂μ, ‖R r‖ ≤ B r := by
+    filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioi (a:=(0:ℝ)))] with r hr
+    have yy := mul_le_mul_of_nonneg_right (changeBound r hr) (show 0 ≤ r^2*|P r| by positivity)
+    dsimp only [R,B,F₀,F₁,F₂]
+    simp only [Real.norm_eq_abs,abs_mul,abs_of_nonneg (sq_nonneg r)]
+    by_cases hw : r ∈ S
+    · rw [indicator_of_mem hw,indicator_of_mem hw]
+      simp only [ext,indicator_of_mem (show r ∈ Ioo 0 L from hw)] at yy
+      nlinarith only [yy]
+    · rw [indicator_of_notMem hw,indicator_of_notMem hw]
+      simp only [ext,indicator_of_notMem (show r ∉ Ioo 0 L from hw)] at yy
+      nlinarith only [yy]
+  have iR := iB.mono' mR.aestronglyMeasurable bd
+  have int := (norm_integral_le_integral_norm R (μ:=μ)).trans (integral_mono_ae iR.norm iB bd)
+  dsimp only [R,B] at int
+  have i01 : Integrable (fun r => l*F₀ r+d*S.indicator F₁ r) μ := (i0.const_mul l).add (i1'.const_mul d)
+  rw [integral_const_mul,integral_add i01 (i2'.const_mul _),
+    integral_add (i0.const_mul _) (i1'.const_mul _),integral_const_mul,integral_const_mul,integral_const_mul,e1,e2,Real.norm_eq_abs] at int
+  dsimp only [pair,workBound]
+  nlinarith only [int,mul_le_mul_of_nonneg_left b0 hc,mul_le_mul_of_nonneg_left b1 hc,mul_le_mul_of_nonneg_left b2 hc]
+
 /-- Complete modulation-size estimate for the derivative of 4⟨X,PX⟩.
 The unrotated and chirped parts of the cubic coefficient are measured
 on the actual varying field, and every spatial norm is taken on g. -/
@@ -624,48 +683,103 @@ theorem full_nonlocal_drift {V D : ℝ → ℝ → ℂ} {g : ℝ → ℂ} {J : S
   have der := nonlocal_block_derivative hJ mV mD mg diff (measurable_const.mul mQ)
     (fun r => mul_nonneg a0 (q0 r)) iA (fun t ht r hr => ⟨hbase t ht r hr,hs' t ht r hr⟩)
   have js := mem_of_mem_nhds hJ
-  let P := radialHartreePotential (source (V s) g)
-  let Y := variation (V s) (D s) g
-  let F₀ := fun r => r^2*soft g (b/l) r*|P r|
-  let F₁ := fun r => r^2*‖g r‖*|P r|
-  let F₂ := fun r => r^4*‖g r‖*|P r|
-  have iMW := (show IntegrableOn (fun r : ℝ => r^2*‖g r‖^2) (Ioi 0) volume from iM).mono_set (show S⊆Ioi 0 from Ioo_subset_Ioi_self)
-  have iJW := (show IntegrableOn (fun r : ℝ => r^4*‖g r‖^2) (Ioi 0) volume from iJ).mono_set (show S⊆Ioi 0 from Ioo_subset_Ioi_self)
-  obtain ⟨i0,b0⟩ := core_variation_work (V s) g mg (mV _ js) hL hd hl hb hc (base _ js) iH iM
-  obtain ⟨i1,b1⟩ := outer_amplitude_work (V s) g mg (mV _ js) hx hL hd hc hg (base _ js) iMW
-  obtain ⟨i2,b2⟩ := outer_chirp_work (V s) g mg (mV _ js) hx hL hd hb hc hg (base _ js) iJW
-  obtain ⟨i1',e1⟩ := window_to_ray F₁ i1
-  obtain ⟨i2',e2⟩ := window_to_ray F₂ i2
-  let B := fun r => C*((l*F₀ r+d*S.indicator F₁ r)+(b*d)*S.indicator F₂ r)
-  have iB : Integrable B μ := (((i0.const_mul l).add (i1'.const_mul d)).add (i2'.const_mul (b*d))).const_mul C
-  let R := fun r => s*(r^2*Y r*P r)
-  have mR : Measurable R := by
-    have mp := QuadraticPhysicalForcing.potentialMeas (source (V s) g) (by unfold source; have := mV s js; fun_prop)
-    have mY : Measurable Y := by unfold Y variation; have := mV s js; fun_prop
-    dsimp only [R,P]; fun_prop
-  have bd : ∀ᵐ r ∂μ, ‖R r‖ ≤ B r := by
-    filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioi (a:=(0:ℝ)))] with r hr
-    have dy : s*|Y r| ≤ _ := (mul_le_mul_of_nonneg_left (Vbound (V s r) (D s r) (g r)) hs.le).trans (speed' s js r hr)
-    have yy := mul_le_mul_of_nonneg_right dy (show 0 ≤ r^2*|P r| by positivity)
-    dsimp only [R,B,F₀,F₁,F₂]
-    simp only [Real.norm_eq_abs,abs_mul,abs_of_pos hs,abs_of_nonneg (sq_nonneg r)]
-    by_cases hw : r ∈ S
-    · rw [indicator_of_mem hw,indicator_of_mem hw]
-      simp only [ext,indicator_of_mem (show r ∈ Ioo 0 L from hw)] at yy
-      nlinarith only [yy]
-    · rw [indicator_of_notMem hw,indicator_of_notMem hw]
-      simp only [ext,indicator_of_notMem (show r ∉ Ioo 0 L from hw)] at yy
-      nlinarith only [yy]
-  have iR := iB.mono' mR.aestronglyMeasurable bd
-  have int := (norm_integral_le_integral_norm R (μ:=μ)).trans (integral_mono_ae iR.norm iB bd)
-  dsimp only [R,B] at int
-  have i01 : Integrable (fun r => l*F₀ r+d*S.indicator F₁ r) μ := (i0.const_mul l).add (i1'.const_mul d)
-  rw [integral_const_mul,integral_const_mul,integral_add i01 (i2'.const_mul _),
-    integral_add (i0.const_mul _) (i1'.const_mul _),integral_const_mul,integral_const_mul,integral_const_mul,e1,e2,Real.norm_eq_abs] at int
-  rw [der.deriv,show s*(8*pair (variation (V s) (D s) g) (source (V s) g))=8*(s*∫r, r^2*Y r*P r ∂μ) by dsimp [Y,P,pair]; ring,
+  let Y := fun r => s*variation (V s) (D s) g r
+  have mY : Measurable Y := by dsimp only [Y,variation]; have := mV s js; fun_prop
+  have dy (r : ℝ) (hr : 0 < r) : |Y r| ≤ C*(l*soft g (b/l) r+d*ext g L r+b*d*r^2*ext g L r) := by
+    dsimp only [Y]
+    rw [abs_mul,abs_of_pos hs]
+    exact (mul_le_mul_of_nonneg_left (Vbound (V s r) (D s r) (g r)) hs.le).trans (speed' s js r hr)
+  have row := signed_work (V s) g Y hL hl hb hd hc hx mg (mV _ js) mY (base _ js) dy hg iH iM iJ
+  have mult : pair Y (source (V s) g)=s*pair (variation (V s) (D s) g) (source (V s) g) := by
+    unfold pair
+    rw [←integral_const_mul]
+    apply integral_congr_ae
+    filter_upwards with r
+    dsimp only [Y]
+    ring
+  rw [der.deriv,show s*(8*pair (variation (V s) (D s) g) (source (V s) g))=8*pair Y (source (V s) g) by rw [mult]; ring,
     abs_mul,abs_of_pos (by norm_num : (0:ℝ)<8)]
+  dsimp only [workBound] at row
   dsimp only [H,M,ML,JL]
-  nlinarith only [int,mul_le_mul_of_nonneg_left b0 hc,mul_le_mul_of_nonneg_left b1 hc,mul_le_mul_of_nonneg_left b2 hc]
+  nlinarith only [row]
+
+private theorem mutual_sources (U V g : ℝ → ℂ) {L d C : ℝ}
+    (hL : 0 < L) (hd : 0 ≤ d) (hc : 0 ≤ C)
+    (mg : Measurable g) (mU : Measurable U) (mV : Measurable V)
+    (u : ∀ r>0, ‖U r‖^3 ≤ C*(w r^3+(if r<L then d else 0)))
+    (v : ∀ r>0, ‖V r‖^3 ≤ C*(w r^3+(if r<L then d else 0)))
+    (iH : Integrable (fun r => ‖g r‖^2) μ) (iM : Integrable (fun r => r^2*‖g r‖^2) μ) :
+    Integrable (product (source U g) (source V g)) (μ.prod μ) := by
+  let E := combined g L d 0
+  have ep (r : ℝ) : 0 ≤ ext g L r := by unfold ext; by_cases h : r ∈ Ioo 0 L <;> simp [h]
+  have cp (r : ℝ) : 0 ≤ core g r := mul_nonneg (pow_nonneg (wpos r) 3) (norm_nonneg _)
+  have sp (r : ℝ) : 0 ≤ soft g 0 r := by unfold soft; have := wpos r; positivity
+  have en (r : ℝ) : 0 ≤ E r := by dsimp only [E,combined]; linarith [cp r,mul_nonneg hd (ep r),sp r]
+  have me : Measurable E := by unfold E combined core QuadraticBubbleRadiationPotential.source soft ext w; fun_prop (disch := exact measurableSet_Ioo)
+  have ie := (combined_moment g mg (d:=d) (t:=0) hL iH iM).1
+  have pi := (major_prod me ie en).1.const_mul (C^2)
+  have bd (W : ℝ → ℂ) (hh : ∀ r>0, ‖W r‖^3 ≤ C*(w r^3+(if r<L then d else 0))) (r : ℝ) (hr : 0 < r) :
+      |source W g r| ≤ C*E r := (field_base_size W g hh r hr).trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (sp r)) hc)
+  have pos : ∀ᵐ r : ℝ ∂μ, 0 < r := ae_restrict_mem measurableSet_Ioi
+  apply pi.mono' (pm (by unfold source; fun_prop) (by unfold source; fun_prop)).aestronglyMeasurable
+  filter_upwards [(Measure.quasiMeasurePreserving_fst (μ:=μ) (ν:=μ)).ae pos,(Measure.quasiMeasurePreserving_snd (μ:=μ) (ν:=μ)).ae pos] with z hx hy
+  dsimp only [product]
+  rw [Real.norm_eq_abs,abs_mul,abs_mul]
+  have h := mul_le_mul (bd U u _ hx) (bd V v _ hy) (abs_nonneg _) (mul_nonneg hc (en _))
+  nlinarith only [mul_le_mul_of_nonneg_left h (abs_nonneg (kernel z))]
+
+private theorem pair_sub (X Z : ℝ → ℝ)
+    (iXX : Integrable (product X X) (μ.prod μ)) (iXZ : Integrable (product X Z) (μ.prod μ))
+    (iZX : Integrable (product Z X) (μ.prod μ)) (iZZ : Integrable (product Z Z) (μ.prod μ)) :
+    pair X X-pair Z Z=pair (X-Z) X+pair (X-Z) Z := by
+  have e (B : ℝ → ℝ) : product (X-Z) B=product X B-product Z B := by
+    funext z; dsimp [product]; ring
+  have hX : Integrable (product (X-Z) X) (μ.prod μ) := e X ▸ iXX.sub iZX
+  have hZ : Integrable (product (X-Z) Z) (μ.prod μ) := e Z ▸ iXZ.sub iZZ
+  rw [←as_pair iXX,←as_pair iZZ,←as_pair hX,←as_pair hZ,e X,e Z]
+  simp only [Pi.sub_apply]
+  rw [integral_sub iXX iZX,integral_sub iXZ iZZ,symmetric Z X]
+  ring
+
+/-- Difference of the true quadratic Hartree blocks. Its hypotheses use the
+vector cubic coefficients of the two backgrounds and the same test direction g. -/
+theorem full_nonlocal_difference (V W g : ℝ → ℂ) {X L l b d C : ℝ}
+    (hL : 0 < L) (hl : 0 < l) (hb : 0 ≤ b) (hd : 0 ≤ d) (hc : 0 ≤ C) (hx : 0 ≤ X)
+    (mg : Measurable g) (mV : Measurable V) (mW : Measurable W)
+    (baseV : ∀ r>0, ‖V r‖^3 ≤ C*(w r^3+(if r<L then d else 0)))
+    (baseW : ∀ r>0, ‖W r‖^3 ≤ C*(w r^3+(if r<L then d else 0)))
+    (delta : ∀ r>0, ‖(‖V r‖^2 : ℝ) • V r-(‖W r‖^2 : ℝ) • W r‖ ≤
+      C*(l*w r^2+b*r^2*w r^3+(if r<L then d*(1+b*r^2) else 0)))
+    (hg : ∀ y>0, ‖g y‖ ≤ X/Real.sqrt y)
+    (iH : Integrable (fun r => ‖g r‖^2) μ) (iM : Integrable (fun r => r^2*‖g r‖^2) μ)
+    (iJ : Integrable (fun r => r^4*‖g r‖^2) μ) :
+    |nonlocalBlock V g-nonlocalBlock W g| ≤ 8*C^2*workBound g X L l b d := by
+  let Y := source V g-source W g
+  have mY : Measurable Y := by unfold Y source; fun_prop
+  have dy (r : ℝ) (hr : 0 < r) : |Y r| ≤ C*(l*soft g (b/l) r+d*ext g L r+b*d*r^2*ext g L r) := by
+    have de : Y r=⟪(‖V r‖^2 : ℝ) • V r-(‖W r‖^2 : ℝ) • W r,g r⟫_ℝ := by
+      simp only [Y,Pi.sub_apply,source,inner_sub_left,real_inner_smul_left]
+    rw [de]
+    apply (abs_real_inner_le_norm _ _).trans
+    apply (mul_le_mul_of_nonneg_right (delta r hr) (norm_nonneg (g r))).trans_eq
+    by_cases hi : r<L
+    · simp only [hi,ite_true,soft,ext,indicator_of_mem (show r ∈ Ioo 0 L from ⟨hr,hi⟩)]
+      field_simp; ring
+    · simp only [hi,ite_false,soft,ext,indicator_of_notMem (show r ∉ Ioo 0 L from fun hj => hi hj.2)]
+      field_simp; ring
+  have q := pair_sub (source V g) (source W g)
+    (mutual_sources V V g hL hd hc mg mV mV baseV baseV iH iM)
+    (mutual_sources V W g hL hd hc mg mV mW baseV baseW iH iM)
+    (mutual_sources W V g hL hd hc mg mW mV baseW baseV iH iM)
+    (mutual_sources W W g hL hd hc mg mW mW baseW baseW iH iM)
+  have bV := signed_work V g Y hL hl hb hd hc hx mg mV mY baseV dy hg iH iM iJ
+  have bW := signed_work W g Y hL hl hb hd hc hx mg mW mY baseW dy hg iH iM iJ
+  unfold nonlocalBlock
+  rw [←mul_sub, q,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<4)]
+  change 4*|pair Y (source V g)+pair Y (source W g)| ≤ _
+  nlinarith only [abs_add_le (pair Y (source V g)) (pair Y (source W g)),bV,bW]
+
+#print axioms full_nonlocal_difference
 
 #print axioms full_nonlocal_drift
 

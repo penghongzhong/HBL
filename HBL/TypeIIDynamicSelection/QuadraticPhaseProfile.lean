@@ -5,6 +5,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-! The regular first imaginary profile of the radial quadratic-scale construction. -/
 noncomputable section
@@ -200,9 +201,7 @@ theorem phase_tail_deriv {r : ℝ} (hr : 1≤r) :
   constructor <;> nlinarith only [ca,cb,cl,u0,u1,u30,u31,clo,chi,hl,
     mul_nonneg wc ha,mul_nonneg w0 ha,mul_nonneg u30 hl]
 
-/-- The matching error also has the differentiated second-order tail. -/
-theorem phase_tail_deriv_two : ∃ C : ℝ, ∀ r : ℝ, 1≤r →
-    r^3*|deriv (deriv J) r| ≤ C+2*Real.log (1+r^2) := by
+private theorem matching_bounded : ∃ d : ℝ, ∀ r : ℝ, 1≤r → |J r|≤d := by
   have cont : Continuous J := profile_origin.2.sub (continuous_id.div_const _)
   obtain ⟨d,hd⟩ : BddAbove (Set.range (fun r : ℝ => |J (max r 1)|)) := by
     obtain ⟨R,hR⟩ := eventually_atTop.mp (phase_tail.abs.eventually (gt_mem_nhds
@@ -215,10 +214,16 @@ theorem phase_tail_deriv_two : ∃ C : ℝ, ∀ r : ℝ, 1≤r →
     rcases le_or_gt (max r 1) S with h|h
     · exact (hv (mem_image_of_mem _ ⟨le_max_right r 1,h⟩)).trans (le_max_left _ _)
     · exact (hR _ ((le_max_left R 1).trans h.le)).le.trans (le_max_right _ _)
+  exact ⟨d,fun r hr => by simpa [max_eq_left hr] using hd (mem_range_self r)⟩
+
+/-- The matching error also has the differentiated second-order tail. -/
+theorem phase_tail_deriv_two : ∃ C : ℝ, ∀ r : ℝ, 1≤r →
+    r^3*|deriv (deriv J) r| ≤ C+2*Real.log (1+r^2) := by
+  obtain ⟨d,bd⟩ := matching_bounded
   refine ⟨25+3*d,?_⟩
   intro r hr
   have hp : 0<r := by linarith
-  have hb : |J r| ≤ d := by simpa [max_eq_left hr] using hd (mem_range_self r)
+  have hb := bd r hr
   obtain ⟨w0,w1,u0,u1,hsmall⟩ := unit_bounds hr
   let u := r*W r
   have u31 : u^3≤1 := pow_le_one₀ u0 u1
@@ -261,6 +266,151 @@ theorem phase_tail_deriv_two : ∃ C : ℝ, ∀ r : ℝ, 1≤r →
   obtain ⟨h5,h6⟩ := abs_le.mp co
   constructor <;> linarith only [h1,h2,h3,h4,h5,h6,u30,u31,u41,pow_nonneg (show 0≤u from u0) 4]
 
+/-- Quantitative zeroth-order matching to the constant imaginary tail. -/
+theorem phase_tail_value {r : ℝ} (hr : 1≤r) :
+    r*|J r+Real.pi/2| ≤ 8+Real.log (1+r^2) := by
+  have hp : 0<r := by linarith
+  obtain ⟨w0,w1,u0,u1,small⟩ := unit_bounds hr
+  let u := r*W r
+  let a := Real.arctan r
+  let h := Real.sqrt (1+r^2)+r
+  let l := Real.log (1+r^2)
+  have ha : 0≤a := Real.arctan_nonneg.mpr hp.le
+  have ha2 : a ≤ 2 := by linarith [Real.arctan_lt_pi_div_two r,Real.pi_lt_four]
+  have hl : 0≤l := Real.log_nonneg (by nlinarith only [sq_nonneg r])
+  have hA : 0≤r*(Real.pi/2-a) := by
+    apply mul_nonneg hp.le; exact sub_nonneg.mpr (Real.arctan_lt_pi_div_two r).le
+  have hB : r*(Real.pi/2-a) ≤ 1 := by
+    rw [show Real.pi/2-a=Real.arctan r⁻¹ from (Real.arctan_inv_of_pos hp).symm]
+    exact (mul_le_mul_of_nonneg_left (Real.arctan_le_self (inv_nonneg.mpr hp.le)) hp.le).trans_eq
+      (mul_inv_cancel₀ hp.ne')
+  have ht0 : 0≤r*(1-u) := mul_nonneg hp.le (sub_nonneg.mpr u1)
+  have ht1 : r*(1-u)≤1 := by
+    apply le_trans _ small
+    exact mul_le_mul_of_nonneg_right (by nlinarith only [hr,mul_nonneg hp.le (sub_nonneg.mpr hr)]) (sub_nonneg.mpr u1)
+  have hp' : 0 < h := by dsimp [h]; positivity
+  have frac : 0 ≤ r/h ∧ r/h≤1 := ⟨div_nonneg hp.le hp'.le,(div_le_one hp').2 (by dsimp [h]; linarith [Real.sqrt_nonneg (1+r^2)])⟩
+  have hq := mul_le_mul frac.2 u1 u0 zero_le_one
+  have hqa := mul_le_mul ht1 ha2 ha zero_le_one
+  have hw := mul_le_mul w1 ha2 ha zero_le_one
+  have hlog := mul_le_mul_of_nonneg_right u1 hl
+  have eq : r*(J r+Real.pi/2) = -(r/h*u)/4 + r*(Real.pi/2-a) + (r*(1-u))*a + u*l + W r*a-u := by
+    simp only [J,B,k,quotient hp.ne',a,u,h,l,W]
+    have hh : 0 < Real.sqrt (1+r^2) := by positivity
+    have hh' : 0 < Real.sqrt (1+r^2)+r := by positivity
+    field_simp
+    linear_combination -2*r^2*Real.sq_sqrt (by positivity : 0≤1+r^2)
+  rw [show r*|J r+Real.pi/2|=|r*(J r+Real.pi/2)| by rw [abs_mul,abs_of_nonneg hp.le],eq,abs_le]
+  change -(8+l) ≤ _ ∧ _ ≤ 8+l
+  constructor <;> linarith only [hq,hqa,hw,hlog,u1,u0,hl,hA,hB,
+    mul_nonneg frac.1 u0,mul_nonneg ht0 ha,mul_nonneg w0 ha,mul_nonneg u0 hl]
+
+private theorem jtransport {r : ℝ} (hr : 0<r) :
+    deriv (deriv J) r = -(2/r)*deriv J r-3*W r^4*B r-Z r-1/(2*r) := by
+  have jj (x : ℝ) (hx : 0<x) : deriv J x = deriv B x-1/4 := by
+    rw [(show HasDerivAt J (dB x-1/4) x from (bj hx.ne').sub ((hasDerivAt_id x).div_const 4)).deriv,
+      (bj hx.ne').deriv]
+  have je : deriv J=ᶠ[𝓝 r] fun x => deriv B x-1/4 := by
+    filter_upwards [Ioi_mem_nhds hr] with x hx using jj x hx
+  have bd := (phase_profile_smooth.of_le (show (2:WithTop ℕ∞) ≤ (↑(⊤:ℕ∞)) by norm_num)).differentiable_deriv_two
+  rw [je.deriv_eq,((bd r).hasDerivAt.sub_const _).deriv,jj r hr]
+  have row := phase_row hr
+  field_simp at row ⊢
+  linear_combination 8*row
+
+private theorem third_identity {r : ℝ} (hr : 0<r) :
+    let u := r*W r
+    r^4*deriv (deriv (deriv J)) r =
+      -(2*(r^3*deriv (deriv J) r))+2*(r^2*deriv J r)
+      +12*u^5*(W r*B r)-3*u^4*(deriv J r+1/4)+(r^2*(1-u^5)+5*u^5)/2 := by
+  dsimp only
+  have jd : ContDiff ℝ (⊤:ℕ∞) J := phase_profile_smooth.sub (contDiff_id.div_const _)
+  have hd := ((jd.of_le (show (2:WithTop ℕ∞) ≤ (↑(⊤:ℕ∞)) by norm_num)).differentiable_deriv_two r).hasDerivAt
+  have ze (x : ℝ) : Z x=(1-x^2)/2*W x^3 := by unfold Z W; ring
+  have zder := ((((hasDerivAt_const r 1).sub ((hasDerivAt_id r).pow 2)).div_const 2).mul ((wj r).pow 3))
+  have z' : HasDerivAt Z ((r^3-5*r)/2*W r^5) r := by
+    apply (zder.congr_of_eventuallyEq (Eventually.of_forall ze)).congr_deriv
+    dsimp [dW]; linear_combination r*W r^3*wnorm r
+  have tr := (((((hasDerivAt_const r 2).div (hasDerivAt_id r) hr.ne').neg.mul hd).sub
+    (((((wj r).pow 4).const_mul 3)).mul (bj hr.ne'))).sub z').sub
+    ((hasDerivAt_const r 1).div ((hasDerivAt_id r).const_mul 2) (by dsimp; positivity))
+  have e := tr.congr_of_eventuallyEq (f₁:=deriv (deriv J)) (by
+    filter_upwards [Ioi_mem_nhds hr] with x hx using jtransport hx)
+  rw [e.deriv,show deriv J r=dB r-1/4 from ((bj hr.ne').sub ((hasDerivAt_id r).div_const 4)).deriv]
+  dsimp only [dW,id_eq,Nat.cast_ofNat,Nat.reduceSub,pow_one,Pi.pow_apply,Pi.mul_apply,Pi.div_apply,Pi.neg_apply]
+  field_simp
+  ring
+
+/-- Third derivative required when differentiating the matched core residual. -/
+theorem phase_tail_deriv_three : ∃ C : ℝ, ∀ r : ℝ, 1≤r →
+    r^4*|deriv (deriv (deriv J)) r| ≤ C+9*Real.log (1+r^2) := by
+  obtain ⟨d,bd⟩ := matching_bounded
+  obtain ⟨A,second⟩ := phase_tail_deriv_two
+  refine ⟨2*A+12*d+65,?_⟩
+  intro r hr
+  have hp : 0<r := by linarith
+  let u := r*W r
+  obtain ⟨w0,w1,u0,u1,small⟩ := unit_bounds hr
+  have u50 : 0≤u^5 := pow_nonneg u0 _
+  have u51 : u^5≤1 := pow_le_one₀ u0 u1
+  have u40 : 0≤u^4 := pow_nonneg u0 _
+  have u41 : u^4≤1 := pow_le_one₀ u0 u1
+  have tail := bd r hr
+  have hb : |W r*B r|≤d+1/4 := by
+    rw [show W r*B r=W r*J r+u/4 by dsimp [J,u];ring]
+    apply (abs_add_le _ _).trans
+    rw [abs_mul,abs_of_nonneg w0,abs_of_nonneg (show 0≤u/4 by positivity)]
+    linarith only [mul_le_mul w1 tail (abs_nonneg _) zero_le_one,u1]
+  have hbp : |u^5*(W r*B r)|≤d+1/4 := by
+    rw [abs_mul,abs_of_nonneg u50]
+    simpa only [one_mul] using mul_le_mul u51 hb (abs_nonneg _) zero_le_one
+  have hr2 : 1≤r^2 := by nlinarith only [hr,mul_nonneg hp.le (sub_nonneg.mpr hr)]
+  have h1 := phase_tail_deriv hr
+  have h2 := second r hr
+  have h3 : |deriv J r|≤10+Real.log (1+r^2) :=
+    (le_mul_of_one_le_left (abs_nonneg _) hr2).trans h1
+  have g : |u^4*(deriv J r+1/4)|≤10+Real.log (1+r^2)+1/4 := by
+    rw [abs_mul,abs_of_nonneg u40]
+    have h := abs_add_le (deriv J r) (1/4)
+    norm_num at h
+    exact (mul_le_of_le_one_left (abs_nonneg _) u41).trans (by linarith)
+  have c0 : 0≤r^2*(1-u^5) := mul_nonneg (sq_nonneg _) (sub_nonneg.mpr u51)
+  have c5 : r^2*(1-u^5)≤5 := by
+    rw [show r^2*(1-u^5)=r^2*(1-u)*(1+u+u^2+u^3+u^4) by ring]
+    have h2' : u^2≤1 := pow_le_one₀ u0 u1
+    have h3' : u^3≤1 := pow_le_one₀ u0 u1
+    have h : 1+u+u^2+u^3+u^4≤5 := by linarith
+    exact (mul_le_mul small h (by dsimp [u]; positivity) zero_le_one).trans_eq (one_mul _)
+  rw [show r^2*|deriv J r|=|r^2*deriv J r| by rw [abs_mul,abs_of_nonneg (sq_nonneg r)]] at h1
+  rw [show r^3*|deriv (deriv J) r|=|r^3*deriv (deriv J) r| by
+    rw [abs_mul,abs_of_nonneg (pow_nonneg hp.le 3)]] at h2
+  rw [show r^4*|deriv (deriv (deriv J)) r|=|r^4*deriv (deriv (deriv J)) r| by
+    rw [abs_mul,abs_of_nonneg (pow_nonneg hp.le 4)],third_identity hp,abs_le]
+  obtain ⟨b1,b2⟩ := abs_le.mp h1
+  obtain ⟨b3,b4⟩ := abs_le.mp h2
+  obtain ⟨b5,b6⟩ := abs_le.mp hbp
+  obtain ⟨b7,b8⟩ := abs_le.mp g
+  dsimp only [u] at *
+  constructor <;> nlinarith only [b1,b2,b3,b4,b5,b6,b7,b8,c0,c5,u51,u50]
+
+/-- The forcing in the imaginary linearized equation is the actual
+energy-critical scaling derivative of the ground state. -/
+theorem phase_scale_cancellation {r : ℝ} (hr : 0<r) :
+    W r/2+r*deriv W r + deriv (deriv B) r+(2/r)*deriv B r+3*W r^4*B r=0 := by
+  have row := phase_row hr
+  have z : Z r=(1-r^2)/2*W r^3 := by unfold Z W;ring
+  rw [z] at row
+  rw [(wj r).deriv,dW]
+  linear_combination row-W r/2*wnorm r
+
+theorem phase_even (r : ℝ) : B (-r)=B r := by
+  by_cases h : r=0
+  · simp [h]
+  · simp [B,W,k,quotient h,quotient (neg_ne_zero.mpr h),Real.arctan_neg]
+
+#print axioms phase_scale_cancellation
+#print axioms phase_tail_deriv_three
+#print axioms phase_tail_value
 #print axioms phase_tail_deriv_two
 #print axioms phase_tail_deriv
 #print axioms phase_profile_smooth
