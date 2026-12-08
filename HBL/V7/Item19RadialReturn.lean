@@ -45,7 +45,6 @@ theorem nonlocal_radial_conjugacy (a : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
     have ht0 : 0 < t := ht
     unfold hartreeKernel C f hartreeRadialLog
     field_simp [ht0.ne']
-    <;> ring
   unfold nonlocalApply
   rw [integral_congr_ae he,integral_const_mul]
   unfold radialHartreePotential C f
@@ -72,7 +71,6 @@ theorem radial_real_operator_conjugacy (a : ℝ → ℝ)
   rw [radialLaplacian_div_radius a ha hr had,radialHartreePotential_bubble_four hr,
     hV,nonlocal_radial_conjugacy a hr]
   field_simp [hr.ne']
-  <;> ring
 
 /-- Exact reconstruction of the unit source and passage to the radial
 equation on the same representative, almost everywhere on positive
