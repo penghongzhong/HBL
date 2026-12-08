@@ -44,7 +44,8 @@ theorem real_radial_origin_control (a : ℝ → ℝ) (h0 : a 0 = 0)
     exact (div_radius_hasDerivAt a hr (hd r)).continuousAt.continuousWithinAt
   · have hx : Tendsto (fun r : ℝ => r) (𝓝[>] (0:ℝ)) (𝓝 0) :=
       nhdsWithin_le_nhds
-    have hy := (hc.continuousAt (x := (0:ℝ))).tendsto.mono_left nhdsWithin_le_nhds
+    have hy : Tendsto (deriv a) (𝓝[>] (0:ℝ)) (𝓝 (deriv a 0)) :=
+      (hc.continuousAt (x := (0:ℝ))).tendsto.mono_left nhdsWithin_le_nhds
     have ha : Tendsto a (𝓝[>] (0:ℝ)) (𝓝 0) := by
       simpa only [h0] using (hd.continuous.continuousAt (x := (0:ℝ))).tendsto.mono_left nhdsWithin_le_nhds
     have hf : Tendsto (fun r => deriv a r*r-a r) (𝓝[>] (0:ℝ)) (𝓝 0) := by
@@ -52,7 +53,8 @@ theorem real_radial_origin_control (a : ℝ → ℝ) (h0 : a 0 = 0)
     apply hf.congr'
     filter_upwards [self_mem_nhdsWithin] with r hr
     rw [(radial_rep_eventually a hr).deriv_eq,(div_radius_hasDerivAt a hr (hd r)).deriv]
-    field_simp [hr.ne']
+    have hr0 : 0 < r := hr
+    field_simp [hr0.ne']
 
 private theorem quadratic_profile_scale (χ : ℝ → ℝ) (om : ℝ) :
     quadraticLogProfile χ om = fun r => om*quadraticLogProfile χ 1 r := by
@@ -87,7 +89,7 @@ private theorem zeroSlope_scale (h : ℝ → ℝ) (hb : ZeroSlopeDirichlet h) (o
   have he : deriv (fun r => om*h r) = fun r => om*deriv h r := by
     funext r
     rw [deriv_const_mul_field]
-  refine ⟨differentiableOn_const.mul hb.diff,continuousWithinAt_const.mul hb.cont0,
+  refine ⟨(differentiable_const : Differentiable ℝ (fun _ : ℝ => om)).differentiableOn.mul hb.diff,continuousWithinAt_const.mul hb.cont0,
     by simp [hb.val0],?_,?_⟩
   · intro a b ha hab
     rw [he]
@@ -221,12 +223,12 @@ theorem original19_linear_real_family
     filter_upwards [he] with r hr
     rw [ha,hPlus_const_mul]
     change hPlusApply a₁ r = 1*resonanceMinus r at hr
-    rw [hr,mul_one]
+    rw [hr,one_mul]
   have hAEq : ∀ᵐ r ∂halfLineMeasure, radialRealOperator A r = om*bubble r := by
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi,hRad] with r hr hrr
     rw [hA,radial_operator_scale,radial_operator_rep a₁ hr]
     change radialRealOperator (fun t => a₁ t/t) r = 1*bubble r at hrr
-    rw [hrr,mul_one]
+    rw [hrr,one_mul]
   have hda : Differentiable ℝ a := by
     rw [ha]
     exact differentiable_const.mul hd
@@ -240,22 +242,31 @@ theorem original19_linear_real_family
   have haZ : a 0 = 0 := by
     rw [ha]
     change a₁ 0 = 0 at ha0
+    change om * a₁ 0 = 0
     rw [ha0,mul_zero]
   obtain ⟨hcont,hflux⟩ := real_radial_origin_control a haZ hda hca
   refine ⟨hell,ha,hA,zeroSlope_scale h₁ hb om,hhw,hhn,hi,hEll',haEq,hAEq,hcont,hflux,?_,?_⟩
   · have h := ht.const_mul om
     apply h.congr'
     filter_upwards with r
+    change om*(a₁ r-(-(1:ℝ)/2*r^2+realEll χ 1*r-5*1*Real.log r)) =
+      a r-(-om/2*r^2+ell*r-5*om*Real.log r)
     rw [ha,hell]
-    change om*(a₁ r-(-(1:ℝ)/2*r^2+realEll χ 1*r-5*1*Real.log r)) = _
     ring
   · have h := hFine.const_mul om
     have ht' : Tendsto (fun r => om*(r*(a₁ r-(-(1:ℝ)/2*r^2+
         realEll χ 1*r-5*1*Real.log r+d₁)))) atTop
         (𝓝 (hartreeKappa*om*Real.pi^3-9*ell/2)) := by
-      convert h using 1 <;> rw [hell] <;> ring
+      have hv : hartreeKappa*om*Real.pi^3-9*ell/2 =
+          om*(hartreeKappa*1*Real.pi^3-9*realEll χ 1/2) := by
+        rw [hell]
+        ring
+      rw [hv]
+      exact h
     apply ht'.congr'
     filter_upwards with r
+    change om*(r*(a₁ r-(-(1:ℝ)/2*r^2+realEll χ 1*r-5*1*Real.log r+d₁))) =
+      r*(a r-(-om/2*r^2+ell*r-5*om*Real.log r+om*d₁))
     rw [ha,hell]
     ring
 
