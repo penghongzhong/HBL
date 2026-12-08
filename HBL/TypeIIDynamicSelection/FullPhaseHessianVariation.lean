@@ -106,7 +106,7 @@ private theorem absolute_bound (P : ℝ → ℝ) (h : ℝ → ℂ)
   have cl : bubble r ^ 2 * |P r| ≤ bubble r ^ 2 * (M * bubble r) :=
     mul_le_mul_of_nonneg_left (pbd r hr) (sq_nonneg _)
   unfold firstVariation
-  refine (norm_add_le _ _).trans ((add_le_add_right (norm_add_le _ _) _).trans ?_)
+  refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans ?_)
   simp only [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I, mul_one, inv,
     abs_of_nonneg hrw]
   calc
