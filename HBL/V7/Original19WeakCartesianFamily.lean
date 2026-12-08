@@ -84,7 +84,9 @@ theorem weak_cartesian_of_physical (a : ℝ → ℝ) (om : ℝ)
     filter_upwards [ae_mono (Measure.restrict_le_self (s := Ioi (0:ℝ))) hh,
       ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr hp
     obtain ⟨n,hn⟩ := exists_nat_ge r
-    exact hr n ((uIcc_of_le (Nat.cast_nonneg n)) ▸ ⟨le_of_lt hp,hn⟩)
+    apply hr n
+    rw [uIcc_of_le (Nat.cast_nonneg n)]
+    exact ⟨le_of_lt (show 0 < r from hp),hn⟩
   have hx0 : ∀ᵐ x : X, x ≠ 0 := by simp [ae_iff]
   have hsrc : ∀ᵐ x : X, -(deriv (deriv a) ‖x‖ / ‖x‖) = realCorrectionPoisson om u x := by
     filter_upwards [hphys,ae_physical_radius hdd,hx0] with x hx hdx hn
@@ -108,10 +110,11 @@ theorem weak_cartesian_of_physical (a : ℝ → ℝ) (om : ℝ)
   calc
     (∫ x : X, fderiv ℝ Φ x (gradient u x)) =
         ∫ x in ball (0:X) R, fderiv ℝ Φ x (gradient u x) := by
-      apply (setIntegral_eq_integral_of_forall_compl_eq_zero _).symm
+      symm
+      apply setIntegral_eq_integral_of_forall_compl_eq_zero
       intro x hx
-      rw [fderiv_of_notMem_tsupport ℝ (fun h => hx (hsup h))]
-      rfl
+      simp only [fderiv_of_notMem_tsupport ℝ (fun h => hx (hsup h)),
+        ContinuousLinearMap.zero_apply]
     _ = ∫ x in ball (0:X) R, ((‖x‖ * deriv a ‖x‖ - a ‖x‖)/‖x‖^2) *
         (fderiv ℝ Φ x (‖x‖⁻¹ • x)) := by
       apply integral_congr_ae
