@@ -31,7 +31,10 @@ private theorem compact_bubble_envelope (F : ℝ → ℝ)
     change ‖F x / bubble x ^ 4‖ ≤ M at h
     rw [Real.norm_eq_abs, abs_div, abs_of_pos (hp x)] at h
     exact (div_le_iff₀ (hp x)).mp (h.trans (le_max_left _ _))
-  · rw [image_eq_zero_of_notMem_tsupport hx, abs_zero]
+  · have hz : F x = 0 := by
+      by_contra hn
+      exact hx (subset_closure (show x ∈ Function.support F from hn))
+    rw [hz, abs_zero]
     exact mul_nonneg (le_max_right _ _) (hp x).le
 
 private theorem density_rows (B f : ℝ → ℝ) (hB : Continuous B)
@@ -100,9 +103,33 @@ theorem off_support_expansion (B f : ℝ → ℝ) (hB : Continuous B)
         (phaseField B b x) (f x : ℂ)) r * (bubble r ^ 2 + (b * B r) ^ 2) * (b * B r) := by
     simp [actualHartreeComplexLinearization, actualHartreeComplexCubicLinear,
       actualHartreeComplexRealPair, actualHartreeComplexCubic, hz, Complex.mul_im,
-      phaseField, Complex.sq_norm, Complex.normSq_apply] <;> ring
+      phaseField, Complex.sq_norm, Complex.normSq_apply]
+    ring
   rw [hobs, potential_split B f b r h.1.1 h.2.1]
   unfold slowResponse
+  ring
+
+/-- For a cut-off phase core the complete background row in the local
+part of the linearization also converges, even at radii in the input support. -/
+theorem cutoff_background_row_integrable (B : ℝ → ℝ) (hB : Continuous B)
+    (hs : HasCompactSupport B) (b r : ℝ) (hr : 0 < r) :
+    IntegrableOn (fun x => x * hartreeRadialLog r x * ‖phaseField B b x‖ ^ 4) (Ioi 0) := by
+  let G (x : ℝ) := (2 * b ^ 2 * bubble x ^ 2 * B x + b ^ 4 * B x ^ 3) * B x
+  have hW := bubble_contDiff_infty.continuous
+  have hG : Continuous G := by dsimp [G]; fun_prop
+  have hsG : HasCompactSupport G := hs.mul_left
+  obtain ⟨A, hA, he⟩ := compact_bubble_envelope _ hG hsG
+  have h0 := (actual_Hartree_bubble_four_potential_domination
+    (fun x => bubble x ^ 4) (hW.pow 4).measurable (by norm_num : (0:ℝ) ≤ 1)
+    (fun x _ => by rw [abs_of_nonneg (by positivity), one_mul]) hr).1
+  have h1 := (actual_Hartree_bubble_four_potential_domination
+    G hG.measurable hA (fun x _ => he x) hr).1
+  apply (h0.add h1).congr
+  filter_upwards with x
+  change x * hartreeRadialLog r x * bubble x ^ 4 + x * hartreeRadialLog r x * G x =
+    x * hartreeRadialLog r x * ‖phaseField B b x‖ ^ 4
+  rw [show ‖phaseField B b x‖ ^ 4 = (‖phaseField B b x‖ ^ 2) ^ 2 by ring]
+  simp only [G, Complex.sq_norm, Complex.normSq_apply, phaseField]
   ring
 
 /-- A uniform cubic bound after subtraction on any compact set of positive
@@ -151,6 +178,7 @@ theorem compact_off_support_cubic_bound (B f : ℝ → ℝ) (hB : Continuous B)
     _ ≤ G r := add_le_add ha hc
     _ ≤ _ := hGle
 
+#print axioms cutoff_background_row_integrable
 #print axioms off_support_expansion
 #print axioms compact_off_support_cubic_bound
 end HBL.TypeIIDynamicSelection.PhaseHessianSlowCorrection
