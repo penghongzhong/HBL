@@ -57,7 +57,6 @@ private theorem bubble_hasDeriv (r : ℝ) : HasDerivAt bubble (wind r) r := by
   calc
     _ = -r * (Real.sqrt (1+r^2))⁻¹ / Real.sqrt (1+r^2)^2 := by
       field_simp [hn]
-      ring
     _ = wind r := by rw [Real.sq_sqrt hp.le]; rfl
 
 private theorem wind_hasDeriv (r : ℝ) :

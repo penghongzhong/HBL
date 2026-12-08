@@ -4,6 +4,7 @@ on:
     branches: [hbl-dynamic-handoff-20261207]
     paths:
       - 'HBL/TypeIIDynamicSelection/ProjectedClockLimit.lean'
+      - 'HBL/TypeIIDynamicSelection/SelectedModulationProjection.lean'
       - '.github/workflows/hbl-dyn-selected-physical-clock-limit.yml'
   workflow_dispatch:
 permissions:

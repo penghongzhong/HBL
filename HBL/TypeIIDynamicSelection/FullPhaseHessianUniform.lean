@@ -143,7 +143,6 @@ theorem uniform_quadratic_envelope :
   have hterm : ((b*M:ℝ):ℂ) * (D * (M:ℂ)⁻¹) = (b:ℂ) * D := by
     push_cast
     field_simp
-    all_goals ring
   rw [hpnt, hterm] at H
   exact H.trans_eq (by ring)
 

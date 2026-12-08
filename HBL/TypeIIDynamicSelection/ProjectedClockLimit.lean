@@ -25,7 +25,6 @@ theorem clock_limit_with_sharp_tail (m : ℝ → ℝ) (S C δ : ℝ)
     have hz := Real.hasDerivAt_rpow_const (p := -δ) (Or.inl (hS.trans_le hs).ne')
     convert hz.const_mul (C/δ) using 1
     field_simp
-    ring
   have hpos (s : ℝ) (hs : S ≤ s) : 0 ≤ F s := by
     exact mul_nonneg (div_nonneg hC hδ.le) (Real.rpow_nonneg (hS.le.trans hs) _)
   have hmd (s : ℝ) (hs : S ≤ s) := (hm s hs).hasDerivAt
