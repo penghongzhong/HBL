@@ -216,7 +216,7 @@ private theorem timeProfile_exact (eta b : ℝ → ℝ) (he : ContDiff ℝ ∞ e
     have hmodel := (hinner.mul_const (b r)).const_mul (k^n)
     have hactual := hmodel.congr_of_eventuallyEq (by
       filter_upwards [lt_mem_nhds hs] with t ht
-      first | exact ih t ht r | exact (ih t ht r).symm)
+      exact ih t ht r)
     have hder := hactual.deriv
     change s * deriv (fun t => timeProfile eta b k n t r) s = _
     rw [hder, etaIter, pow_succ]
