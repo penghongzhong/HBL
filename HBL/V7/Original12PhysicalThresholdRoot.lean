@@ -38,11 +38,13 @@ private theorem paircoord (u v : E) : physicalRealPair u v =
       (physicalEnergyEmbedding u) =
       inner ℝ (weightedVolterraAPlus (physicalEnergyEmbedding u))
         (physicalEnergyEmbedding v) := by
-    rw [real_inner_comm (weightedVolterraAPlus (physicalEnergyEmbedding v))
-      (physicalEnergyEmbedding u)]
-    exact ((ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
-      weightedVolterraAPlus_selfAdjoint) (physicalEnergyEmbedding u)
-        (physicalEnergyEmbedding v)).symm
+    calc
+      _ = inner ℝ (physicalEnergyEmbedding u)
+          (weightedVolterraAPlus (physicalEnergyEmbedding v)) :=
+        real_inner_comm _ _
+      _ = _ := ((ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
+        weightedVolterraAPlus_selfAdjoint) (physicalEnergyEmbedding u)
+          (physicalEnergyEmbedding v)).symm
   rw [h]
   ring
 
@@ -77,10 +79,11 @@ private theorem negative_exists :
   let S : Submodule ℝ E := Submodule.span ℝ {w}
   have hw : realPhysicalForm w < 0 := by
     rw [qcoord, show physicalEnergyEmbedding w = weightedVolterraSineMode 0 from coord_back _]
-    exact mul_neg_of_pos_of_neg (by positivity) weightedVolterraAPlus_negative_quadratic
+    rw [weightedVolterraAPlus_negative_quadratic]
+    exact mul_neg_of_pos_of_neg (by positivity) (by norm_num)
   have hwne : w ≠ 0 := by
     intro h
-    simpa only [h, qcoord, map_zero, inner_zero_left, mul_zero, lt_self_iff_false] using hw
+    simp only [h, qcoord, map_zero, inner_zero_left, mul_zero, lt_self_iff_false] at hw
   have hn : ∀ u : S, u ≠ 0 → realPhysicalForm (u : E) < 0 := by
     intro u hu
     obtain ⟨c,hc⟩ := Submodule.mem_span_singleton.mp u.property
