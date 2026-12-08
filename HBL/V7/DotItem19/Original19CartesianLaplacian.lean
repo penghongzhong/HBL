@@ -1,5 +1,6 @@
 import Mathlib.Analysis.InnerProductSpace.Laplacian
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic
 
@@ -18,13 +19,15 @@ private theorem norm_hasFDerivAt_radial (x : X) (hx : x ≠ 0) :
   convert h using 1
   ext v
   simp [two_smul, smul_eq_mul]
-  <;> field_simp [hn] <;> ring
+  field_simp [hn]
+  ring
 
 private theorem lift_hasFDerivAt (f : ℝ → ℝ) (x : X) (hx : x ≠ 0)
     (hd : DifferentiableAt ℝ f ‖x‖) :
     HasFDerivAt (fun y : X => f ‖y‖) ((deriv f ‖x‖/‖x‖) • innerSL ℝ x) x := by
   have h := hd.hasDerivAt.comp_hasFDerivAt x (norm_hasFDerivAt_radial x hx)
-  simpa only [div_eq_mul_inv, smul_smul] using h
+  rw [div_eq_mul_inv, ← smul_smul]
+  exact h
 
 /-- The canonical Cartesian Laplacian of a radial lift on three-dimensional
 Euclidean space at a nonzero point. The scalar second derivative is required
@@ -46,7 +49,8 @@ theorem cartesian_laplacian_radial (f : ℝ → ℝ)
   have hpN : HasFDerivAt (fun y : X => p ‖y‖)
       ((m / r) • innerSL ℝ x) x := by
     have h := hp.comp_hasFDerivAt x (norm_hasFDerivAt_radial x hx)
-    simpa only [div_eq_mul_inv, smul_smul, r] using h
+    rw [div_eq_mul_inv, ← smul_smul]
+    exact h
   let T := innerSL ℝ (E := X)
   have hT : HasFDerivAt (fun y : X => T y) T x := T.hasFDerivAt
   have he : fderiv ℝ (fun y : X => f ‖y‖) =ᶠ[𝓝 x]
@@ -62,7 +66,8 @@ theorem cartesian_laplacian_radial (f : ℝ → ℝ)
     have hbi : inner ℝ (b i) (b i) = 1 := by
       rw [real_inner_self_eq_norm_sq, b.orthonormal.norm_eq_one i]
       norm_num
-    simp [T, ContinuousLinearMap.smulRight_apply, smul_eq_mul, hbi, r]
+    have hTii : (innerSL ℝ (b i)) (b i) = 1 := hbi
+    simp [T, ContinuousLinearMap.smulRight_apply, smul_eq_mul, hTii, r]
     <;> ring
   have hs : (∑ i, (inner ℝ x (b i))^2) = r^2 := by
     simpa only [Real.norm_eq_abs, sq_abs, r] using b.sum_sq_norm_inner_left x
