@@ -70,6 +70,16 @@ private theorem energy_bound {φ ψ : ℝ → ℝ} {k : ℕ} {δ : ℝ}
   · simp only [deriv_of_notMem_tsupport (fun h => hr (sφ h)),deriv_of_notMem_tsupport (fun h => hr (sψ h)),
       sub_self,abs_zero,indicator_of_notMem hr,norm_zero,mul_zero,le_refl]
 
+/-- Uniform energy control for the smooth two-jet topology on a fixed
+annulus, with a constant chosen before either smooth profile. -/
+theorem energy_window_modulus (k : ℕ) : ∃ C : ℝ, 0≤C ∧ ∀ {φ ψ : ℝ → ℝ}
+    (hφ : Test φ) (hψ : Test ψ), tsupport φ ⊆ QuadraticGalerkinTests.window k →
+    tsupport ψ ⊆ QuadraticGalerkinTests.window k → ∀ {δ : ℝ}, 0≤δ →
+    (∀ x ∈ QuadraticGalerkinTests.window k, |deriv (deriv φ) x-deriv (deriv ψ) x|≤δ) →
+    ‖smoothRay φ hφ-smoothRay ψ hψ‖ ≤ δ*C := by
+  exact ⟨upper k*‖box k‖,mul_nonneg (by unfold upper; positivity) (norm_nonneg _),
+    fun hφ hψ sφ sψ _ hδ h₂ => energy_bound hφ hψ sφ sψ hδ h₂⟩
+
 private theorem represented_ray (n : ℕ) (j : Fin n) :
     ∃ z : Fin (count n) → ℝ, model (frame n) (fun i => (z i:ℂ))=smoothRay (family j) (family_test j) := by
   classical

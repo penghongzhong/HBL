@@ -1,6 +1,5 @@
 import HBL.TypeIIDynamicSelection.QuadraticGalerkinPhysicalMass
 import HBL.TypeIIDynamicSelection.QuadraticGalerkinTerminalOrbit
-import HBL.TypeIIDynamicSelection.QuadraticGalerkinTerminal
 
 /-! At arbitrarily small prescribed widths the finite solutions can carry a
 single fixed, nonzero, imaginary radiation field at their terminal times.
@@ -13,27 +12,17 @@ namespace HBL.TypeIIDynamicSelection.GalerkinRadiativeData
 open TerminalMassRigidity QuadraticTypeII QuadraticBubbleCoordinate QuadraticGalerkinTests
 open QuadraticGalerkinHartree QuadraticGalerkinFlow QuadraticGalerkinHierarchy QuadraticGalerkinSequence
 open QuadraticGalerkinPhysicalMass QuadraticGalerkinGroundCutoff QuadraticGalerkinEnergyDensity
-open QuadraticGalerkinTerminal QuadraticGalerkinTerminalOrbit
+open QuadraticGalerkinTerminalOrbit
 
-private theorem nonzero_test : ∃ j, family j ≠ 0 := by
-  have core : shell 1 1=1 := by norm_num [shell,Real.smoothTransition.one_of_one_le (show (1:ℝ)≤4-2 by norm_num)]
-  obtain ⟨k,hk,hd⟩ := dense_tests (shell_test (l:=1) one_pos)
-  have inside : (1:ℝ)∈QuadraticGalerkinTests.window k := hk (subset_tsupport _ (by simp [Function.mem_support,core]))
-  obtain ⟨j,_,h⟩ := hd (1/4) (by norm_num)
-  refine ⟨j,?_⟩
-  intro hz
-  have a := (h 1 inside).1
-  norm_num [core,hz] at a
-
-private def joined {ι : Type*} (x y : ι → ℝ) (δ : ℝ) (j : ι) : ℂ :=
+def joined {ι : Type*} (x y : ι → ℝ) (δ : ℝ) (j : ι) : ℂ :=
   (x j:ℂ)+(Complex.I*(δ:ℂ))*(y j:ℂ)
 
-private theorem joined_model {ι : Type*} [Fintype ι] (E : Frame ι) (x y : ι → ℝ) (δ : ℝ) :
+theorem joined_model {ι : Type*} [Fintype ι] (E : Frame ι) (x y : ι → ℝ) (δ : ℝ) :
     model E (joined x y δ) = model E (fun j => (x j:ℂ)) +
       (Complex.I*(δ:ℂ)) • model E (fun j => (y j:ℂ)) := by
   simp only [model,joined,add_smul,Finset.sum_add_distrib,Finset.smul_sum,mul_smul]
 
-private theorem joined_mass {ι : Type*} [Fintype ι] (x y : ι → ℝ) (δ : ℝ) :
+theorem joined_mass {ι : Type*} [Fintype ι] (x y : ι → ℝ) (δ : ℝ) :
     QuadraticGalerkinODE.mass (joined x y δ) = QuadraticGalerkinODE.mass (fun j => (x j:ℂ)) +
       δ^2*QuadraticGalerkinODE.mass (fun j => (y j:ℂ)) := by
   simp only [QuadraticGalerkinODE.mass,Finset.mul_sum,←Finset.sum_add_distrib]
@@ -57,6 +46,20 @@ private theorem data_at_level (j : ℕ) (δ : ℝ) {l ε : ℝ} (hl : 0<l) (he :
   · rw [joined_mass,hp]
     exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ => sq_nonneg _)
 
+theorem detect_near_endpoint {U : ℝ → RayL2} {d : ℝ → ℝ} {τ : ℝ}
+    (reg : Continuous U) (hd : Continuous d) (hp : 0<d τ)
+    (close : ‖U τ-ground (inv_pos.mpr hp)‖<1/64) :
+    ∀ᶠ t in 𝓝 τ, 1/2≤probe (energyPrimitive (U t)) (d t) ∧ ∀ r : ℝ, 0<r →
+      (r<(1/16)*d t ∨ 16*d t<r) → probe (energyPrimitive (U t)) r≤3/8 := by
+  have near : ∀ᶠ t in 𝓝 τ, ‖U t-ground (inv_pos.mpr hp)‖<1/64 :=
+    ((reg.sub continuous_const).norm.continuousAt).eventually_lt_const close
+  have lc : Continuous (fun t => (d τ)⁻¹*d t) := continuous_const.mul hd
+  have center : (d τ)⁻¹*d τ=1 := inv_mul_cancel₀ hp.ne'
+  have lo : (1/2:ℝ)<(d τ)⁻¹*d τ := by rw [center]; norm_num
+  have hi : (d τ)⁻¹*d τ<2 := by rw [center]; norm_num
+  filter_upwards [near,lc.continuousAt.eventually_const_lt lo,lc.continuousAt.eventually_lt_const hi] with t h a b
+  exact detection_near_ground (inv_pos.mpr hp) h.le a.le b.le
+
 /-- The same macroscopic radiation works for every width, resolution and
 terminal time. Each finite orbit also satisfies the two moving-radius tests
 in a genuine neighbourhood of its endpoint. -/
@@ -71,7 +74,7 @@ theorem radiative_orbits {d : ℝ → ℝ} (hd : Continuous d) (τ ε : ℕ → 
           1/2≤probe (energyPrimitive (orbit (m n) (τ n) (z n) t)) (d t) ∧
           ∀ r : ℝ, 0<r → (r<(1/16)*d t ∨ 16*d t<r) →
             probe (energyPrimitive (orbit (m n) (τ n) (z n) t)) r≤3/8 := by
-  obtain ⟨j,hj⟩ := nonzero_test
+  obtain ⟨j,hj⟩ := exists_nonzero_family
   let D := ‖smoothRay (family j) (family_test j)‖
   let δ := (1/512:ℝ)/(D+1)
   have posD : 0<D+1 := by dsimp [D]; positivity
@@ -102,14 +105,7 @@ theorem radiative_orbits {d : ℝ → ℝ} (hd : Continuous d) (τ ε : ℕ → 
     have tri := norm_sub_le_norm_sub_add_norm_sub (U (τ n)) (ground (hl n)+radiation j δ) (ground (hl n))
     rw [add_sub_cancel_left] at tri
     linarith [hstart.trans_le (min_le_right _ _)]
-  have near : ∀ᶠ t in 𝓝 (τ n), ‖U t-ground (hl n)‖<1/64 :=
-    (((orbit_continuous _ _ _).sub continuous_const).norm.continuousAt).eventually_lt_const close
-  have lc : Continuous (fun t => l n*d t) := continuous_const.mul hd
-  have center : l n*d (τ n)=1 := inv_mul_cancel₀ (hp n).ne'
-  have lo : (1/2:ℝ)<l n*d (τ n) := by rw [center]; norm_num
-  have hi : l n*d (τ n)<2 := by rw [center]; norm_num
-  filter_upwards [near,lc.continuousAt.eventually_const_lt lo,lc.continuousAt.eventually_lt_const hi] with t h a b
-  exact detection_near_ground (hl n) h.le a.le b.le
+  exact detect_near_endpoint (orbit_continuous _ _ _) hd (hp n) close
 
 #print axioms radiative_orbits
 end HBL.TypeIIDynamicSelection.GalerkinRadiativeData
