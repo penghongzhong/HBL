@@ -18,6 +18,9 @@ on:
       - 'HBL/TypeIIDynamicSelection/QuadraticWeakEnergyClosure.lean'
       - 'HBL/TypeIIDynamicSelection/QuadraticHartreeDiagonal.lean'
       - 'HBL/TypeIIDynamicSelection/ExteriorWeightedResidual.lean'
+      - 'HBL/TypeIIDynamicSelection/CoulombTailPhysical.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticHartreeMiddle.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticWeakCompactness.lean'
       - 'HBL/MonopoleComplexResidual.lean'
       - '.github/workflows/hbl-single-quadratic-type-ii.yml'
   workflow_dispatch:
@@ -62,7 +65,7 @@ jobs:
           PY
           bash -euo pipefail /tmp/hbl-dependencies.sh > evidence/dependencies.log 2>&1
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
-          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics Mathlib.Topology.Order.IntermediateValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace Mathlib.Analysis.Normed.Lp.MeasurableSpace Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar Mathlib.Analysis.Calculus.ContDiff.Deriv Mathlib.Analysis.Calculus.Deriv.Support Mathlib.Analysis.Calculus.UniformLimitsDeriv Mathlib.Analysis.Convolution Mathlib.Analysis.Normed.Operator.BanachSteinhaus Mathlib.Analysis.SpecialFunctions.ImproperIntegrals Mathlib.Analysis.SpecialFunctions.Pow.Integral Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.MeasureTheory.Integral.Prod Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls > evidence/target-cache.log 2>&1
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics Mathlib.Topology.Order.IntermediateValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace Mathlib.Analysis.Normed.Lp.MeasurableSpace Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar Mathlib.Analysis.Calculus.ContDiff.Deriv Mathlib.Analysis.Calculus.Deriv.Support Mathlib.Analysis.Calculus.UniformLimitsDeriv Mathlib.Analysis.Convolution Mathlib.Analysis.Normed.Operator.BanachSteinhaus Mathlib.Analysis.SpecialFunctions.ImproperIntegrals Mathlib.Analysis.SpecialFunctions.Pow.Integral Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.MeasureTheory.Integral.Prod Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.InnerProductSpace.Dual Mathlib.Analysis.Normed.Module.WeakDual Mathlib.MeasureTheory.Function.L2Space Mathlib.MeasureTheory.Measure.SeparableMeasure > evidence/target-cache.log 2>&1
           lean --version | tee evidence/compiler-version.txt
           git rev-parse HEAD | tee evidence/commit.txt
       - uses: actions/cache/restore@v4
@@ -84,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.PureBubbleMassExclusion HBL.MonopoleComplexResidual HBL.RadialHartreePotential HBL.TypeIIDynamicSelection.QuadraticKineticRadius HBL.TypeIIDynamicSelection.RadialWeakNonlinearity > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.PureBubbleMassExclusion HBL.MonopoleComplexResidual HBL.RadialHartreePotential HBL.TypeIIDynamicSelection.QuadraticKineticRadius HBL.TypeIIDynamicSelection.RadialWeakNonlinearity HBL.TypeIIDynamicSelection.AnnularOuterCorrection HBL.TypeIIDynamicSelection.QuadraticWeakEnergyClosure > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -95,7 +98,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          modules=(QuadraticTypeIIGoal QuadraticBackwardEnergy QuadraticKineticRadius FiniteTerminalShooting QuadraticKineticTube QuadraticEndpoint QuadraticHartreeTail AnnularOuterCorrection QuadraticWeakLimit RadialWeakNonlinearity QuadraticWeakEnergyClosure QuadraticHartreeDiagonal ExteriorWeightedResidual)
+          modules=(QuadraticTypeIIGoal QuadraticBackwardEnergy QuadraticKineticRadius FiniteTerminalShooting QuadraticKineticTube QuadraticEndpoint QuadraticHartreeTail AnnularOuterCorrection QuadraticWeakLimit RadialWeakNonlinearity QuadraticWeakEnergyClosure QuadraticHartreeDiagonal ExteriorWeightedResidual CoulombTailPhysical QuadraticHartreeMiddle QuadraticWeakCompactness)
           for module in "${modules[@]}"; do
             target="HBL/TypeIIDynamicSelection/$module.lean"
             sha256sum "$target" >> evidence/source-hashes.txt
@@ -135,6 +138,20 @@ jobs:
               ],
               'ExteriorWeightedResidual': [
                   'moving_exterior_rates', 'exterior_polar_bounds',
+              ],
+              'CoulombTailPhysical': [
+                  'tail_residual_derivative_bounds',
+                  'tail_jet_bounds',
+              ],
+              'HartreeMiddle': [
+                  'middleInteraction_bound',
+                  'local_factor_continuity',
+                  'middleInteraction_localL2',
+              ],
+              'QuadraticWeakCompactness': [
+                  'countable_energy_subsequence',
+                  'testedRHS_bounded_on_ball',
+                  'tested_time_lipschitz',
               ],
               'FiniteTerminalShooting': ['weighted_wall_transversality',
                   'eventually_quadratic_wall_conditions', 'strict_exit_of_first_contact',
