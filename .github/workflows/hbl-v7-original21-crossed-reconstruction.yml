@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           target=HBL/V7/Original21CrossedReconstruction.lean
-          lake build HBL.V7.Original21CrossedNormalization HBL.V7.GlobalRealCorrectionScaling > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.V7.Original21CrossedNormalization HBL.V7.GlobalRealCorrectionScaling HBL.MonopoleProfileEquation > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
           sha256sum "$target" > evidence/source-hashes.txt
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
           lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log

@@ -1,5 +1,6 @@
 import HBL.V7.Original21CrossedNormalization
 import HBL.V7.GlobalRealCorrectionScaling
+import HBL.MonopoleProfileEquation
 
 noncomputable section
 open Set Filter MeasureTheory
