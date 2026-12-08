@@ -114,7 +114,7 @@ theorem weak_cartesian_of_physical (a : ℝ → ℝ) (om : ℝ)
       apply setIntegral_eq_integral_of_forall_compl_eq_zero
       intro x hx
       simp only [fderiv_of_notMem_tsupport ℝ (fun h => hx (hsup h)),
-        ContinuousLinearMap.zero_apply]
+        zero_apply]
     _ = ∫ x in ball (0:X) R, ((‖x‖ * deriv a ‖x‖ - a ‖x‖)/‖x‖^2) *
         (fderiv ℝ Φ x (‖x‖⁻¹ • x)) := by
       apply integral_congr_ae
