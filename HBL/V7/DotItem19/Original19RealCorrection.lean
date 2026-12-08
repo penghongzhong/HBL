@@ -172,10 +172,13 @@ theorem original19_real_correction_radial
       physicalGreen_second_deriv g hi,haEq] with r hr hd he
     have hde : deriv a =ᶠ[𝓝 r] fun t => deriv p t+deriv k t := by
       filter_upwards with t
-      exact ((hpD t).hasDerivAt.add (physicalGreen_hasDerivAt g hi t)).deriv
+      have hkD : HasDerivAt k (deriv k t) t :=
+        (physicalGreen_hasDerivAt g hi t).differentiableAt.hasDerivAt
+      exact ((hpD t).hasDerivAt.add hkD).deriv
     have haDD := (((hpDD r).hasDerivAt.add hd).congr_of_eventuallyEq hde).differentiableAt
     rw [radial_real_operator_conjugacy a haD hr haDD,he,resonanceMinus_def]
-    field_simp [ne_of_gt hr]
+    have hr0 : 0 < r := hr
+    field_simp [ne_of_gt hr0]
   have haZero : a 0 = 0 := by
     simp [a,p,b,q,k,quadraticLogProfile,hz 0 (by norm_num),physicalGreen_zero]
   have hG := halfLineMinGreen_C1_of_integrable g hi
