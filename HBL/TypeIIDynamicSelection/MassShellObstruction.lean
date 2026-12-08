@@ -510,7 +510,7 @@ theorem frozen_mass_obstruction_L1 (U : ℝ → ℝ → ℂ) (S : ℝ)
   have bal : deriv (mass U) s + ((2/3:ℝ)/s)*D s + (J s-F s) = 0 := hbal.2
   have drift : (-d/6)/s ≤ -(((2/3:ℝ)/s)*D s) + F s := by
     apply (div_le_iff₀ pos).mpr
-    have cancel : ((2/3:ℝ)/s*D s)*s = (2/3:ℝ)*D s := by field_simp; all_goals ring
+    have cancel : ((2/3:ℝ)/s*D s)*s = (2/3:ℝ)*D s := by field_simp
     rw [add_mul,neg_mul,cancel,mul_comm (F s) s]
     linarith
   linarith [le_trans (le_abs_self (J s)) bound]
