@@ -34,8 +34,7 @@ private theorem f_eq {δ r : ℝ} (hd : 0<δ) (d : ℝ) (hr : 0<r) :
 
 private def raw (δ d : ℝ) := (Ioi (0:ℝ)).indicator (fun r => (F δ d r:ℂ))
 private theorem mem {δ : ℝ} (hd : 0<δ) (d : ℝ) : MemLp (raw δ d) 2 volume := by
-  first | apply MemLp.indicator measurableSet_Ioi.nullMeasurableSet
-        | apply MemLp.indicator measurableSet_Ioi
+  apply MemLp.indicator measurableSet_Ioi.nullMeasurableSet
   exact (Complex.continuous_ofReal.comp (f_smooth δ d).continuous).memLp_of_hasCompactSupport
     ((f_compact hd d).comp_left (g:=Complex.ofReal) rfl)
 def matchedPrimitive {δ : ℝ} (hd : 0<δ) (d : ℝ) : RayL2 := (mem hd d).toLp _
