@@ -90,7 +90,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["frozen_mass_obstruction"]
+          targets=["frozen_mass_obstruction","frozen_mass_obstruction_late"]
           for n in targets:
               name='HBL.TypeIIDynamicSelection.MassShellObstruction.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)

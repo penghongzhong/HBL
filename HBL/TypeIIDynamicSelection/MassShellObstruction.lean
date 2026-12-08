@@ -207,25 +207,25 @@ private theorem moment_limit (U : ℝ → ℝ → ℂ) (e : ℝ → ℝ) (k : �
   exact (mul_le_mul (bd x hxi) (density_approx (hs x (shell hxi)) he1).2 (abs_nonneg _) hK).trans_eq (by ring)
 
 
-private theorem mass_deriv (U : ℝ → ℝ → ℂ)
-    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (univ ×ˢ Icc (1:ℝ) 2))
-    (htc : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (univ ×ˢ Icc (1:ℝ) 2))
-    (hd : ∀ t x, x ∈ Icc (1:ℝ) 2 → DifferentiableAt ℝ (fun u => U u x) t) (s : ℝ) :
+private theorem mass_deriv (U : ℝ → ℝ → ℂ) (S : ℝ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (htc : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t, S < t → ∀ x, x ∈ Icc (1:ℝ) 2 → DifferentiableAt ℝ (fun u => U u x) t) (s : ℝ) (hs : S+1<s) :
     HasDerivAt (mass U) (∫ x in lo..hi, timeRow U s x) s := by
   let F (t x : ℝ) := w x*n (U t x)
   let D (t x : ℝ) := timeRow U t x
   have wc := cweights.1
-  have cq : ContinuousOn (fun p : ℝ × ℝ => D p.1 p.2) (univ ×ˢ Icc (1:ℝ) 2) := by
+  have cq : ContinuousOn (fun p : ℝ × ℝ => D p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2) := by
     unfold D timeRow dn
     fun_prop
-  have cf : ContinuousOn (fun p : ℝ × ℝ => F p.1 p.2) (univ ×ˢ Icc (1:ℝ) 2) := by
+  have cf : ContinuousOn (fun p : ℝ × ℝ => F p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2) := by
     unfold F n
     fun_prop
-  have maps (t : ℝ) : MapsTo (fun x : ℝ => (t,x)) (Icc lo hi) (univ ×ˢ Icc (1:ℝ) 2) :=
-    fun _ hx => ⟨mem_univ _,shell hx⟩
-  have cc (t : ℝ) : ContinuousOn (F t) (Icc lo hi) := cf.comp (continuous_const.prodMk continuous_id).continuousOn (maps t)
-  have cd (t : ℝ) : ContinuousOn (D t) (Icc lo hi) := cq.comp (continuous_const.prodMk continuous_id).continuousOn (maps t)
-  have region : (Icc (s-1) (s+1)) ×ˢ Icc lo hi ⊆ univ ×ˢ Icc (1:ℝ) 2 := fun p hp => ⟨mem_univ _,shell hp.2⟩
+  have maps (t : ℝ) (hst : S<t) : MapsTo (fun x : ℝ => (t,x)) (Icc lo hi) (Ioi S ×ˢ Icc (1:ℝ) 2) :=
+    fun _ hx => ⟨hst,shell hx⟩
+  have cc (t : ℝ) (hst : S<t) : ContinuousOn (F t) (Icc lo hi) := cf.comp (continuous_const.prodMk continuous_id).continuousOn (maps t hst)
+  have cd (t : ℝ) (hst : S<t) : ContinuousOn (D t) (Icc lo hi) := cq.comp (continuous_const.prodMk continuous_id).continuousOn (maps t hst)
+  have region : (Icc (s-1) (s+1)) ×ˢ Icc lo hi ⊆ Ioi S ×ˢ Icc (1:ℝ) 2 := fun p hp => ⟨show S<p.1 by linarith [hp.1.1],shell hp.2⟩
   obtain ⟨C,hC⟩ := (isCompact_Icc.prod isCompact_Icc :
     IsCompact ((Icc (s-1) (s+1)) ×ˢ (Icc lo hi))).exists_bound_of_continuousOn (cq.mono region)
   have meas {g : ℝ → ℝ} (h : ContinuousOn g (Icc lo hi)) :
@@ -240,12 +240,15 @@ private theorem mass_deriv (U : ℝ → ℝ → ℂ)
     exact hC (t,x) ⟨⟨by linarith [ht.1],by linarith [ht.2]⟩,hxt⟩
   have der : ∀ᵐ x ∂(volume : Measure ℝ), x ∈ Ι lo hi → ∀ t ∈ Metric.ball s 1,
       HasDerivAt (fun u => F u x) (D t x) t :=
-    Eventually.of_forall fun x hx t _ => (n_deriv (hd t x (shell (Ioc_subset_Icc_self ((uIoc_of_le order) ▸ hx)))).hasDerivAt).const_mul (w x)
+    Eventually.of_forall fun x hx t hball => (n_deriv (hd t (by rw [Metric.mem_ball,Real.dist_eq,abs_lt] at hball; linarith [hball.1]) x (shell (Ioc_subset_Icc_self ((uIoc_of_le order) ▸ hx)))).hasDerivAt).const_mul (w x)
+  have hs0 : S<s := by linarith
+  have hmeas : ∀ᶠ t in 𝓝 s, AEStronglyMeasurable (F t) (volume.restrict (Ι lo hi)) :=
+    (lt_mem_nhds hs0).mono fun t ht => meas (cc t ht)
   exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F := F) (F' := D) (bound := fun _ => C) (μ := volume)
     (s := Metric.ball s 1) (Metric.ball_mem_nhds s one_pos)
-    (Eventually.of_forall fun t => meas (cc t))
-    ((cc s).intervalIntegrable_of_Icc order) (meas (cd s)) maj
+    hmeas
+    ((cc s hs0).intervalIntegrable_of_Icc order) (meas (cd s hs0)) maj
     (continuous_const.intervalIntegrable ..) der).2
 
 private theorem remflux_limit (U : ℝ → ℝ → ℂ) (e a : ℝ → ℝ) (C : ℝ)
@@ -365,10 +368,10 @@ uniform approach to W on the observation shell, o(1/s) imaginary amplitude,
 and an o(1/s) physical residual there, with bounded local radial energy.
 The statement takes no normalized phase jet, asymptotic shape, or phase equation
 as a hypothesis. -/
-theorem frozen_mass_obstruction (U : ℝ → ℝ → ℂ)
-    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (univ ×ˢ Icc (1:ℝ) 2))
-    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (univ ×ˢ Icc (1:ℝ) 2))
-    (hd : ∀ t x, x ∈ Icc (1:ℝ) 2 → DifferentiableAt ℝ (fun u => U u x) t)
+theorem frozen_mass_obstruction_late (U : ℝ → ℝ → ℂ) (S : ℝ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t, S<t → ∀ x, x ∈ Icc (1:ℝ) 2 → DifferentiableAt ℝ (fun u => U u x) t)
     (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧ DifferentiableAt ℝ (deriv (U s)) x) ∧
       ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2))
     (C : ℝ) (hg : ∀ᶠ s : ℝ in atTop, (∫ x in (5/4:ℝ)..(7/4:ℝ), ‖deriv (U s) x‖^2) ≤ C)
@@ -387,8 +390,8 @@ theorem frozen_mass_obstruction (U : ℝ → ℝ → ℂ)
   have hs : ∀ᶠ s : ℝ in atTop, ContinuousOn (U s) (Icc lo hi) ∧ ContinuousOn (deriv (U s)) (Icc lo hi) :=
     hr.mono fun _ hh => ⟨fun x hx => (hh.1 x (shell hx)).1.continuousAt.continuousWithinAt,
       fun x hx => (hh.1 x (shell hx)).2.continuousAt.continuousWithinAt⟩
-  have ht' (s : ℝ) : ContinuousOn (fun r => deriv (fun t => U t r) s) (Icc lo hi) :=
-    ht.comp (continuous_const.prodMk continuous_id).continuousOn (fun _ hx => ⟨mem_univ _,shell hx⟩)
+  have ht' (s : ℝ) (hs0 : S<s) : ContinuousOn (fun r => deriv (fun t => U t r) s) (Icc lo hi) :=
+    ht.comp (continuous_const.prodMk continuous_id).continuousOn (fun _ hx => ⟨hs0,shell hx⟩)
   have wc := cweights.1; have wdc := cweights.2.1
   have hMass := moment_limit U e w wc (hs.mono fun _ h => h.1) he hu
   have hD := moment_limit U e (fun x => -(x*wd x)) ((continuous_id.mul wdc).neg)
@@ -399,12 +402,13 @@ theorem frozen_mass_obstruction (U : ℝ → ℝ → ℂ)
     simpa only [mul_sub,sub_zero] using hJ.sub hF
   apply weak_test_exact_inverse_clock_precludes_limit (mass U) D (fun s => J s - F s)
     (by norm_num : 0 < (2/3:ℝ)) dnonzero _ _ hD hE _ hMass
-  · exact Eventually.of_forall fun s => (mass_deriv U hc ht hd s).differentiableAt
-  · filter_upwards [hr,hs] with s h space
-    rw [(mass_deriv U hc ht hd s).deriv]
+  · exact (eventually_gt_atTop (S+1)).mono fun s hsl => (mass_deriv U S hc ht hd s hsl).differentiableAt
+  · filter_upwards [hr,hs,eventually_gt_atTop (S+1)] with s h space hsl
+    have hs0 : S<s := by linarith
+    rw [(mass_deriv U S hc ht hd s hsl).deriv]
     apply balance U (b s) s (fun x hx => h.1 x (shell hx))
-    · exact projection_integrable U _ s space.1 space.2 (h.2.mono fun _ hx => shell hx) (ht' s)
-    · have hs₁ := space.1; have hs₂ := ht' s
+    · exact projection_integrable U _ s space.1 space.2 (h.2.mono fun _ hx => shell hx) (ht' s hs0)
+    · have hs₁ := space.1; have hs₂ := ht' s hs0
       apply ContinuousOn.intervalIntegrable_of_Icc order
       unfold timeRow dn
       fun_prop
@@ -418,6 +422,26 @@ theorem frozen_mass_obstruction (U : ℝ → ℝ → ℂ)
       unfold remflux
       fun_prop
 
+/-- In particular the obstruction applies to globally defined time regularity. -/
+theorem frozen_mass_obstruction (U : ℝ → ℝ → ℂ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (univ ×ˢ Icc (1:ℝ) 2))
+    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (univ ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t x, x ∈ Icc (1:ℝ) 2 → DifferentiableAt ℝ (fun u => U u x) t)
+    (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧ DifferentiableAt ℝ (deriv (U s)) x) ∧
+      ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2))
+    (C : ℝ) (hg : ∀ᶠ s : ℝ in atTop, (∫ x in (5/4:ℝ)..(7/4:ℝ), ‖deriv (U s) x‖^2) ≤ C)
+    (e : ℝ → ℝ) (he : Tendsto e atTop (𝓝 0))
+    (hu : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, ‖U s x - (bubble x : ℂ)‖ ≤ e s)
+    (z : ℝ → ℝ) (hz : Tendsto z atTop (𝓝 0))
+    (hf : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2,
+      s*‖complexRadialRenormalizedResidual U ((2/3:ℝ)/s) 0 s x‖ ≤ z s) :
+    ¬ ∃ a : ℝ → ℝ, Tendsto a atTop (𝓝 0) ∧
+      ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, s*|(U s x).im| ≤ a s := by
+  have subset : Ioi (0:ℝ) ×ˢ Icc (1:ℝ) 2 ⊆ univ ×ˢ Icc (1:ℝ) 2 := fun p hp => ⟨mem_univ _,hp.2⟩
+  exact frozen_mass_obstruction_late U 0 (hc.mono subset) (ht.mono subset) (fun t _ => hd t)
+    hr C hg e he hu z hz hf
+
+#print axioms frozen_mass_obstruction_late
 #print axioms frozen_mass_obstruction
 
 end HBL.TypeIIDynamicSelection.MassShellObstruction

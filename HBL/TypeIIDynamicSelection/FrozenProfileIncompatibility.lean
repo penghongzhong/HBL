@@ -175,5 +175,6 @@ theorem frozen_profile_incompatible
     (phase_uniform_fast U H energyProbe 2 (by norm_num) hbnd hact
       (below_inverse_time _ D q hq (fun _ => norm_nonneg _) hH))
 
+#print axioms complex_gradient_subannulus
 #print axioms frozen_profile_incompatible
 end HBL.TypeIIDynamicSelection.FrozenProfileIncompatibility
