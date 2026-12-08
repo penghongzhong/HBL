@@ -21,8 +21,7 @@ theorem exact_outer_equation (τ r : ℝ) :
     -(deriv (fun t => (outer t r).1) τ) + deriv (deriv (fun x => (outer τ x).2)) r = 0 := by
   have h : deriv (fun x : ℝ => x^2/2) = id := by
     funext x
-    have h1 := ((hasDerivAt_id' x).pow 2).div_const 2
-    simp [h1.deriv]
+    simp
   simp [outer,h]
 
 private theorem bubble_defect (r : ℝ) (hr : 1 ≤ r) :
@@ -40,7 +39,7 @@ private theorem bubble_defect (r : ℝ) (hr : 1 ≤ r) :
     have hA : (d-r)*(d+r) = 1 := by nlinarith [hd2]
     have hdr : d+r ≠ 0 := by positivity
     field_simp [hd.ne',hp.ne',hdr]
-    linear_combination (r*d)*hA
+    linear_combination hA
   rw [hh']
   apply one_div_le_one_div_of_le (by positivity)
   calc
@@ -72,11 +71,11 @@ theorem first_phase_linear_error (r : ℝ) (hr : 1 ≤ r) :
   have hA : |Real.arctan r| ≤ Real.pi/2 := (abs_le.mpr
     ⟨by linarith [Real.neg_pi_div_two_lt_arctan r],(Real.arctan_lt_pi_div_two r).le⟩)
   have lead : |bubble r*(r^2/4) - r/4| ≤ 1 := by
-    rw [show bubble r*(r^2/4)-r/4 = (bubble r-1/r)*(r^2/4) by field_simp; ring,
+    rw [show bubble r*(r^2/4)-r/4 = (bubble r-1/r)*(r^2/4) by field_simp,
       abs_mul,abs_of_nonneg (by positivity : 0 ≤ r^2/4)]
     calc
       _ ≤ 1/r^3*(r^2/4) := mul_le_mul_of_nonneg_right hd (by positivity)
-      _ = 1/(4*r) := by field_simp; ring
+      _ = 1/(4*r) := by field_simp
       _ ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
   have termA : |bubble r*(r*Real.arctan r)| ≤ Real.pi/2 := by
     rw [← mul_assoc,abs_mul,abs_of_nonneg (mul_nonneg wb hp.le)]
@@ -89,7 +88,7 @@ theorem first_phase_linear_error (r : ℝ) (hr : 1 ≤ r) :
     have hid : |Real.arctan r| / r ≤ Real.pi/2 := (div_le_iff₀ hp).mpr (hA.trans
       (le_mul_of_one_le_right (by positivity) hr))
     exact (mul_le_mul w1 hid (by positivity) zero_le_one).trans_eq (one_mul _)
-  rw [firstPhaseCorrector,if_neg hp.ne']
+  rw [firstPhaseCorrector,ite_eq_right hp.ne']
   have idd : bubble r*(r^2/4-r*Real.arctan r+Real.log (1+r^2)+Real.arctan r/r-1)-r/4 =
       (bubble r*(r^2/4)-r/4) - bubble r*(r*Real.arctan r) + bubble r*Real.log (1+r^2) +
        bubble r*(Real.arctan r/r) - bubble r := by ring
@@ -109,11 +108,11 @@ theorem physical_matching {τ r : ℝ} (hτ : 0 < τ) (hr : τ^2 ≤ r) :
   have hR : 1 ≤ r/τ^2 := (one_le_div (by positivity)).mpr hr
   constructor
   · calc
-      _ = |(bubble (r/τ^2)-1/(r/τ^2))/τ| := by congr 1; field_simp; ring
+      _ = |(bubble (r/τ^2)-1/(r/τ^2))/τ| := by congr 1; field_simp
       _ ≤ (1/(r/τ^2)^3)/τ := by
         rw [abs_div,abs_of_pos hτ]
         exact div_le_div_of_nonneg_right (bubble_defect _ hR) hτ.le
-      _ = _ := by field_simp; ring
+      _ = _ := by field_simp
   · have h := mul_le_mul_of_nonneg_left (first_phase_linear_error _ hR) (show 0 ≤ 2*τ^2 by positivity)
     calc
       _ = |(2*τ^2)*(firstPhaseCorrector (r/τ^2) - (r/τ^2)/4)| := by congr 1; field_simp; ring
