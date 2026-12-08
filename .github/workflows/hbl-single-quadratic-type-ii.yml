@@ -5,6 +5,9 @@ on:
     paths:
       - 'HBL/TypeIIDynamicSelection/QuadraticTypeIIGoal.lean'
       - 'HBL/TypeIIDynamicSelection/PureBubbleMassExclusion.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticBackwardEnergy.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticKineticRadius.lean'
+      - 'HBL/TypeIIDynamicSelection/FiniteTerminalShooting.lean'
       - 'HBL/MonopoleComplexResidual.lean'
       - '.github/workflows/hbl-single-quadratic-type-ii.yml'
   workflow_dispatch:
@@ -49,7 +52,7 @@ jobs:
           PY
           bash -euo pipefail /tmp/hbl-dependencies.sh > evidence/dependencies.log 2>&1
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
-          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries  > evidence/target-cache.log 2>&1
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics Mathlib.Topology.Order.IntermediateValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus > evidence/target-cache.log 2>&1
           lean --version | tee evidence/compiler-version.txt
           git rev-parse HEAD | tee evidence/commit.txt
       - uses: actions/cache/restore@v4
@@ -82,23 +85,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          target=HBL/TypeIIDynamicSelection/QuadraticTypeIIGoal.lean
-          sha256sum "$target" > evidence/source-hashes.txt
-          if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
-          lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log
-          python3 - <<'PY'
+          modules=(QuadraticTypeIIGoal QuadraticBackwardEnergy QuadraticKineticRadius FiniteTerminalShooting)
+          for module in "${modules[@]}"; do
+            target="HBL/TypeIIDynamicSelection/$module.lean"
+            sha256sum "$target" >> evidence/source-hashes.txt
+            if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
+            lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee -a evidence/audit.log
+          done
+          python3 - <<'PY_AUDIT'
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["fixed_tube_rate"]
-          for n in targets:
-              name='HBL.TypeIIDynamicSelection.QuadraticTypeII.'+n
+          required={
+              'QuadraticTypeII': ['fixed_tube_rate', 'shrinking_probe_of_strong_limit',
+                  'quadratic_rate_no_strong_limit', 'quadratic_tube_rate_and_nonextension',
+                  'backward_lens_energy_bound', 'backward_lens_energy_with_forcing'],
+              'QuadraticKineticRadius': ['groundDensity_lower', 'firstRadius_relative_error',
+                  'kineticRadius_relative_error'],
+              'FiniteTerminalShooting': ['weighted_wall_transversality',
+                  'eventually_quadratic_wall_conditions', 'strict_exit_of_first_contact',
+                  'isOpen_signedExit', 'incompatible_signedExits',
+                  'exists_parameter_of_transverse_contacts'],
+          }
+          names=['HBL.TypeIIDynamicSelection.'+ns+'.'+n for ns,targets in required.items() for n in targets]
+          for name in names:
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
               assert len(p)==1,(name,p)
               actual={x.strip() for x in p[0].split(',') if x.strip()}
               assert actual <= allowed,(name,actual)
               print('STRICT TARGET',name,'AXIOMS',sorted(actual))
-          PY
+          PY_AUDIT
       - uses: actions/upload-artifact@v4
         if: always()
         with:
