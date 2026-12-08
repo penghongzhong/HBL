@@ -23,8 +23,7 @@ def source (q : RayL2) : RayL2 := if h : MemLp (pos q) 2 volume then h.toLp _ el
 private theorem coord_mem {q : RayL2} {M U : ℝ} (hM : 0<M) (hU : 0<U) (hq : ‖q‖ ≤ M)
     (hu : ∀ r : ℝ, 0<r → ‖rayField q r‖ ≤ U) : MemLp (pos q) 2 volume := by
   change MemLp ((Ioi (0:ℝ)).indicator (coordSource q)) 2 volume
-  apply (memLp_indicator_iff_restrict (μ:=volume) (p:=2) (f:=coordSource q) (s:=Ioi (0:ℝ)) (by
-    first | exact measurableSet_Ioi.nullMeasurableSet | exact measurableSet_Ioi)).mpr
+  apply (memLp_indicator_iff_restrict (μ:=volume) (p:=2) (f:=coordSource q) (s:=Ioi (0:ℝ)) measurableSet_Ioi.nullMeasurableSet).mpr
   exact (memLp_two_iff_integrable_sq_norm (measurable_deriv _).aestronglyMeasurable).mpr
     (physical_coordinate_source_L2 hM hU hq hu).1
 

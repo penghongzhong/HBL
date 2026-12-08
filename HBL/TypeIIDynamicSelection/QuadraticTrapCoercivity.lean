@@ -68,7 +68,7 @@ private theorem plus_sq (a b : ℂ) : ‖a+b‖^2 ≤ 2*(‖a‖^2+‖b‖^2) :=
   have h := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le a b) 2
   nlinarith [sq_nonneg (‖a‖-‖b‖)]
 
-private theorem meas_field (a d : ℝ) (v : RayL2) : Measurable (fullField a d v) := by
+theorem measurable_fullField (a d : ℝ) (v : RayL2) : Measurable (fullField a d v) := by
   have hv : Measurable (rayField v) := (continuous_primitive v).measurable.div Complex.continuous_ofReal.measurable
   apply Measurable.add _ hv
   unfold threshold scaleRatio W bubble
@@ -135,7 +135,7 @@ theorem trapped_physical_mass (a d : ℝ) (v : RayL2) {M : ℝ} (hM : 2 ≤ M)
   let D := reducedEnergy M v g
   have h0 : 0 < M := by linarith
   have hj : 0 ≤ J := integral_nonneg fun r => mom_nn g r
-  have hm : Measurable f := by dsimp [f,g]; exact (measurable_id.pow_const 2).mul ((meas_field a d v).norm.pow_const 2)
+  have hm : Measurable f := by dsimp [f,g]; exact (measurable_id.pow_const 2).mul ((measurable_fullField a d v).norm.pow_const 2)
   have fnn (r : ℝ) : 0 ≤ f r := by dsimp [f]; positivity
   have ic : IntegrableOn (fun _ : ℝ => B) (Ioc 0 M) := integrableOn_const (by simp)
   have hn : ∀ᵐ r ∂volume.restrict (Ioc (0:ℝ) M), f r ≤ B := by
@@ -333,7 +333,7 @@ theorem trapped_hardy (a d : ℝ) (v : RayL2) {M : ℝ} (hM : 2 ≤ M)
       exact mul_le_mul_of_nonneg_right h' (by positivity)
     dsimp only [g,fullField,B]
     linarith [plus_sq (threshold a d r) (rayField v r)]
-  have iG : Integrable (fun r => ‖g r‖^2) μ := iB.mono' ((meas_field a d v).norm.pow_const 2).aestronglyMeasurable
+  have iG : Integrable (fun r => ‖g r‖^2) μ := iB.mono' ((measurable_fullField a d v).norm.pow_const 2).aestronglyMeasurable
     (Eventually.of_forall fun r => (Real.norm_of_nonneg (sq_nonneg _)).symm ▸ bd r)
   refine ⟨iG,(integral_mono iG iB bd).trans ?_⟩
   change (∫r, 2*A*H r+2*‖rayField v r‖^2 ∂μ) ≤ (2304*Real.pi+8)*M*D
@@ -396,6 +396,34 @@ theorem trapped_local_hessian_drift (U : ℝ → ℝ → ℂ) (a d : ℝ) (v : R
     change (∫r,trapDensity g r ∂μ) ≤ s^2*(K*D)
     dsimp only [K]
     nlinarith only [h,mul_nonneg (sq_nonneg s) d0,mul_nonneg (mul_nonneg Real.pi_pos.le (sq_nonneg s)) d0]
+
+/-- Morrey bound for the same trapped field, including its two zero modes. -/
+theorem trapped_pointwise (a d : ℝ) (v : RayL2) {M : ℝ} (hM : 2 ≤ M)
+    (hI : Integrable (trapDensity (fullField a d v)) μ) {r : ℝ} (hr : 0 < r) :
+    ‖fullField a d v r‖ ≤ Real.sqrt (2306*M*reducedEnergy M v (fullField a d v))/Real.sqrt r := by
+  let D := reducedEnergy M v (fullField a d v)
+  have vD : ‖v‖^2 ≤ D := by
+    dsimp [D,reducedEnergy]
+    linarith [div_nonneg (integral_nonneg (μ:=μ) (mom_nn (fullField a d v))) (by positivity : 0 ≤ 18*M^4)]
+  have d0 := (sq_nonneg _).trans vD
+  have h := pow_le_pow_left₀ (abs_nonneg _) (ratio_le r) 2
+  simp only [sq_abs,one_pow] at h
+  have ratio : (a*scaleRatio r)^2+d^2 ≤ a^2+d^2 := by nlinarith only [mul_le_mul_of_nonneg_left h (sq_nonneg a)]
+  have t : r*‖threshold a d r‖^2 ≤ a^2+d^2 := by
+    rw [thresh_sq,←mul_div_assoc]
+    apply (div_le_iff₀ (by positivity)).2
+    nlinarith only [mul_le_mul_of_nonneg_left ratio hr.le,
+      mul_le_mul_of_nonneg_right (show r≤1+r^2 by nlinarith [sq_nonneg (r-1)]) (show 0 ≤ a^2+d^2 by positivity)]
+  have hsq : r*‖fullField a d v r‖^2 ≤ 2306*M*D := by
+    dsimp only [fullField]
+    have aD : a^2+d^2 ≤ 1152*M*D := trapped_threshold_coefficients a d v hM hI
+    nlinarith only [t,mul_le_mul_of_nonneg_left (plus_sq (threshold a d r) (rayField v r)) hr.le,
+      field_sq_bound (q:=v) le_rfl hr,vD,aD,mul_le_mul_of_nonneg_right hM d0,d0]
+  apply (le_div_iff₀ (Real.sqrt_pos.mpr hr)).2
+  apply (Real.le_sqrt (by positivity) (show 0 ≤ 2306*M*D by positivity)).2
+  rwa [mul_pow,Real.sq_sqrt hr.le,mul_comm]
+
+#print axioms trapped_pointwise
 
 #print axioms trapped_local_hessian_drift
 

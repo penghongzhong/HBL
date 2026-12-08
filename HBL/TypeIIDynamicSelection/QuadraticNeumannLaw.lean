@@ -17,7 +17,7 @@ theorem moment_rep {η : ℝ → ℝ} (h : Continuous η) (hc : HasCompactSuppor
   let f := fun x => (η x : ℂ)
   have mf : MemLp f 2 volume := (Complex.continuous_ofReal.comp h).memLp_of_hasCompactSupport
     (hc.comp_left (g:=Complex.ofReal) rfl)
-  have m := mf.indicator (measurableSet_Ioi (a:=(0:ℝ)))
+  have m := mf.indicator (measurableSet_Ioi (a:=(0:ℝ))).nullMeasurableSet
   refine ⟨m.toLp _,?_⟩
   intro q
   rw [moment,L2.inner_def,← integral_indicator measurableSet_Ioi]

@@ -18,7 +18,7 @@ def window (R y : ℝ) := (Ioc (0:ℝ) R).indicator decay y
 def logConstant (R : ℝ) := |2*Real.pi*hartreeKappa| *(2*rowMass+4*Real.log (1+R))
 private abbrev μ : Measure ℝ := volume.restrict (Ioi 0)
 
-private theorem window_int {R : ℝ} (hR : 0 ≤ R) :
+theorem window_int {R : ℝ} (hR : 0 ≤ R) :
     Integrable (window R) μ ∧ (∫ y, window R y ∂μ) = Real.log (1+R) := by
   have hc : ContinuousOn decay (Icc 0 R) := by
     apply continuousOn_const.div (continuousOn_const.add continuousOn_id)

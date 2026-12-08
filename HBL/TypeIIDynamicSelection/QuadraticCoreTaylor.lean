@@ -71,7 +71,7 @@ private theorem exact_expansion (W X T : ℝ → ℝ) (m : ℝ) :
     Pi.pow_apply,Pi.mul_apply,Pi.sub_apply,Pi.add_apply]
   ring
 
-private theorem taylor_bound (W X T : ℝ → ℝ) {r m C : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
+theorem taylor_bound (W X T : ℝ → ℝ) {r m C : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
     (hm : |m| ≤ decay r) (hW : Bound r W (C*decay r)) (hX : Bound r X C) (hT : Bound r T C) :
     Bound r (remainder W X T m) (|m|^3*(66*C^4)*decay r) := by
   let u := decay r
