@@ -39,7 +39,7 @@ actual radial equation a.e. on positive radii and the constant tail;
 The exact refined cubic limit is now obtained for the same representative;
 Cartesian regularity and linear dependence are separate remaining
 obligations of the full original environment. -/
-theorem original19_real_correction_radial
+theorem original19_real_correction_radial_with_origin
     (χ ζ : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
     (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
     (hζc : Continuous ζ) (hζs : HasCompactSupport ζ)
@@ -54,6 +54,8 @@ theorem original19_real_correction_radial
     ∃ h : ℝ → ℝ, ZeroSlopeDirichlet h ∧ InWeightedL2 (-σ) h ∧
       (∫ r, ζ r*h r ∂halfLineMeasure) = 0 ∧
       let a := fun r => b r + ell*(χ r*r) + h r
+      (∃ m g : ℝ → ℝ, ContDiff ℝ 1 m ∧ Integrable g halfLineMeasure ∧
+        deriv a = fun r => m r + deriv (halfLineMinGreen g) r) ∧
       a 0 = 0 ∧
       (∀ᵐ r ∂halfLineMeasure, hPlusApply a r = om*resonanceMinus r) ∧
       (∀ᵐ r ∂halfLineMeasure, radialRealOperator (fun t => a t/t) r = om*bubble r) ∧
@@ -230,13 +232,45 @@ theorem original19_real_correction_radial
       (general_minus_tail_derivatives q 2 hqfar r hr).2]
     unfold a p potential
     ring
-  refine ⟨hI,hEll,k,hkd,hkw,hkn,haZero,haEq,haRad,haDiff,haC,
+  have hdecomp : deriv a = fun r => deriv p r + deriv (halfLineMinGreen g) r := by
+    funext r
+    rw [hDer,(hG.1 r).deriv]
+  refine ⟨hI,hEll,k,hkd,hkw,hkn,⟨deriv p,g,hpC1,hi,hdecomp⟩,haZero,haEq,haRad,haDiff,haC,
     ∫ t, t*g t ∂halfLineMeasure, ?_, ?_⟩
   · exact HBL.V7.DirichletGreenActualSlope.reconstructed_real_constant_tail
       a g om ell hi hm hExt
   · exact HBL.V7.DirichletGreenReconstructedEnvelope.reconstructed_refined_tail_of_C1
       a g om ell hi hm haZero haDiff haC hExt hSource
 
+theorem original19_real_correction_radial
+    (χ ζ : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
+    (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
+    (hζc : Continuous ζ) (hζs : HasCompactSupport ζ)
+    (hζ : (∫ r, ζ r*resonancePlus r ∂halfLineMeasure) ≠ 0)
+    (σ om : ℝ) (hσlo : 3/2 < σ) (hσhi : σ < 2) :
+    let b := quadraticLogProfile χ om
+    let F₀ := quadraticLogResidual χ om
+    let ell := -channelPairing HartreeChannel.plus F₀ /
+      channelLimit HartreeChannel.plus
+    IntegrableOn (fun r => resonancePlus r*F₀ r) (Ioi 0) ∧
+    ell = 2*(∫ r in Ioi (0:ℝ), resonancePlus r*F₀ r) ∧
+    ∃ h : ℝ → ℝ, ZeroSlopeDirichlet h ∧ InWeightedL2 (-σ) h ∧
+      (∫ r, ζ r*h r ∂halfLineMeasure) = 0 ∧
+      let a := fun r => b r + ell*(χ r*r) + h r
+      a 0 = 0 ∧
+      (∀ᵐ r ∂halfLineMeasure, hPlusApply a r = om*resonanceMinus r) ∧
+      (∀ᵐ r ∂halfLineMeasure, radialRealOperator (fun t => a t/t) r = om*bubble r) ∧
+      Differentiable ℝ a ∧ Continuous (deriv a) ∧
+      ∃ d : ℝ, Tendsto (fun r => a r-(-om/2*r^2+ell*r-5*om*Real.log r))
+        atTop (𝓝 d) ∧
+        Tendsto (fun r => r*(a r-(-om/2*r^2+ell*r-5*om*Real.log r+d)))
+          atTop (𝓝 (hartreeKappa*om*Real.pi^3-9*ell/2)) := by
+  have hu := original19_real_correction_radial_with_origin χ ζ hχ hz hf hζc hζs hζ σ om hσlo hσhi
+  dsimp only at hu ⊢
+  obtain ⟨hI,hEll,h,hb,hw,hn,_,hrest⟩ := hu
+  exact ⟨hI,hEll,h,hb,hw,hn,hrest⟩
+
+#print axioms original19_real_correction_radial_with_origin
 #check @original19_real_correction_radial
 #print axioms original19_real_correction_radial
 end HBL.V7.Item19
