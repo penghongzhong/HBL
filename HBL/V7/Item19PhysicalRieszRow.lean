@@ -1,12 +1,14 @@
 import HBL.V7.ExplicitAngularKernel
 import HBL.PhysicalNonlocalForm
-import HBL.RadialHartreePotential
+import HBL.RadialHartreeBubbleExact
+import HBL.V7.DotItem19.Item19ExactWeightedQuadraticSource
+import HBL.V7.DotItem19.Original19GeneralCutoffWeak
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 noncomputable section
 open MeasureTheory Set Metric Filter
-open scoped Pointwise Topology RealInnerProductSpace
+open scoped Pointwise Topology RealInnerProductSpace ContDiff
 namespace HBL.V7.Item19PhysicalRieszRow
 open HBL.V7.Spherical HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
 
@@ -184,6 +186,97 @@ theorem physical_correction_row (x : X) (hx : x ≠ 0) (a A : ℝ → ℝ)
   field_simp [hc,ht'.ne']
   <;> ring
 
+/-- The local Hartree coefficient, computed using the Cartesian density. -/
+theorem physical_bubble_four_row (x : X) (hx : x ≠ 0) :
+    Integrable (fun y : X => physicalHartreeKernel (y-x)*bubble ‖y‖^4) mu ∧
+    hartreeKappa*(∫ y : X, physicalHartreeKernel (y-x)*bubble ‖y‖^4) =
+      3*bubble ‖x‖^2 := by
+  have hr : 0 < ‖x‖ := norm_pos_iff.mpr hx
+  obtain ⟨hi,he⟩ := physical_riesz_row x hx (fun t => bubble t^4)
+    (bubble_contDiff_infty.continuous.measurable.pow_const 4)
+    (radialHartreeBubble_four_integrable hr)
+  exact ⟨hi,he.trans (radialHartreePotential_bubble_four hr)⟩
+
+open HBL.V7.Item19 HBL.V7.Item16Reuse HBL.L2Kernel
+
+private theorem quadratic_row (χ : ℝ → ℝ) (hc : ContDiff ℝ 2 χ)
+    (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
+    (om r : ℝ) (hr : 0 < r) :
+    IntegrableOn (fun t => hartreeKernel r t * quadraticLogProfile χ om t) (Ioi 0) := by
+  let b := quadraticLogProfile χ om
+  obtain ⟨M,hM,hb⟩ := quadraticLogProfile_p2_envelope χ hc hz hf om
+  have hi := (original16_signed_row_bound b
+    (quadraticLogProfile_contDiff χ hc hz om).continuous.measurable.aemeasurable
+    M r hM hr hb).1
+  have he : (fun t => hartreeKernel r t * quadraticLogProfile χ om t) =
+      (fun t => (8*Real.pi*hartreeKappa*bubble r^3) *
+        (bubble t^3*b t*hartreeRadialLog r t)) := by
+    funext t
+    unfold hartreeKernel hartreeRadialLog b
+    ring
+  rw [he]
+  exact hi.const_mul _
+
+theorem normalized_quadratic_profile_row
+    (χ h : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
+    (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
+    (om ell σ : ℝ) (hs : σ ≤ 2) (hh : InWeightedL2 (-σ) h)
+    (r : ℝ) (hr : 0 < r) :
+    IntegrableOn (fun t => hartreeKernel r t*
+      (quadraticLogProfile χ om t + ell*(χ t*t) + h t)) (Ioi (0:ℝ)) := by
+  let q := fun t : ℝ => χ t*t
+  have hq : ContDiff ℝ ∞ q := hχ.mul contDiff_id
+  have hqfar (t : ℝ) (ht : 2 < t) : q t = t := by simp [q,hf t ht.le]
+  have hqLp := general_affine_conjugate_memLp q hq.continuous 2 le_rfl hqfar
+  have hb := quadratic_row χ (hχ.of_le (by simp)) hz hf om r hr
+  have hqRow := nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le
+  have hhRow := nonlocalApply_integrable_of_weighted_memLp h (dress_memLp σ hs h hh) hr.le
+  apply ((hb.add (hqRow.const_mul ell)).add hhRow).congr
+  filter_upwards with t
+  change hartreeKernel r t*quadraticLogProfile χ om t+ell*(hartreeKernel r t*q t)+
+    hartreeKernel r t*h t = hartreeKernel r t*(quadraticLogProfile χ om t+ell*q t+h t)
+  ring
+
+
+/-- Genuine convolution for the normalized quadratic/logarithmic model,
+affine direction, and arbitrary weighted correction on the same shell. -/
+theorem normalized_quadratic_cartesian_row
+    (χ h A : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
+    (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
+    (om ell σ : ℝ) (hs : σ ≤ 2) (hh : InWeightedL2 (-σ) h)
+    (hA : ContinuousOn A (Ici 0))
+    (hrep : ∀ t > 0, A t = (quadraticLogProfile χ om t + ell*(χ t*t) + h t)/t)
+    (x : X) (hx : x ≠ 0) :
+    Integrable (fun y : X => physicalHartreeKernel (y-x)*(bubble ‖y‖^3*A ‖y‖)) mu ∧
+    hartreeKappa*(∫ y : X, physicalHartreeKernel (y-x)*(bubble ‖y‖^3*A ‖y‖)) =
+      radialHartreePotential (fun t => bubble t^3*A t) ‖x‖ := by
+  let a := fun t => quadraticLogProfile χ om t + ell*(χ t*t) + h t
+  let B := fun t : ℝ => A (max 0 t)
+  have hB : Continuous B := hA.comp_continuous (continuous_const.max continuous_id)
+    (fun t => le_max_left 0 t)
+  have he (t : ℝ) (ht : 0 ≤ t) : B t = A t := by simp only [B,max_eq_right ht]
+  have hBrep (t : ℝ) (ht : 0 < t) : B t = a t/t := (he t ht.le).trans (hrep t ht)
+  have hrow := normalized_quadratic_profile_row χ h hχ hz hf om ell σ hs hh
+    ‖x‖ (norm_pos_iff.mpr hx)
+  obtain ⟨hi,hr⟩ := physical_correction_row x hx a B hB.measurable hBrep hrow
+  have hfun : (fun y : X => physicalHartreeKernel (y-x)*(bubble ‖y‖^3*B ‖y‖)) =
+      (fun y : X => physicalHartreeKernel (y-x)*(bubble ‖y‖^3*A ‖y‖)) := by
+    funext y
+    rw [he ‖y‖ (norm_nonneg y)]
+  have hpot : radialHartreePotential (fun t => bubble t^3*B t) ‖x‖ =
+      radialHartreePotential (fun t => bubble t^3*A t) ‖x‖ := by
+    unfold radialHartreePotential
+    congr 1
+    apply setIntegral_congr_fun measurableSet_Ioi
+    intro t ht
+    rw [he t (le_of_lt ht)]
+  rw [hfun] at hi
+  rw [hfun,hpot] at hr
+  exact ⟨hi,hr⟩
+
 #print axioms physical_riesz_row
 #print axioms physical_correction_row
+#print axioms physical_bubble_four_row
+#print axioms normalized_quadratic_profile_row
+#print axioms normalized_quadratic_cartesian_row
 end HBL.V7.Item19PhysicalRieszRow

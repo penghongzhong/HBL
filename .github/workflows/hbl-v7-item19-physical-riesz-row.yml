@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           target=HBL/V7/Item19PhysicalRieszRow.lean
-          lake build HBL.V7.ExplicitAngularKernel HBL.PhysicalNonlocalForm HBL.RadialHartreePotential Mathlib.Analysis.InnerProductSpace.Projection.Reflection Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.V7.ExplicitAngularKernel HBL.PhysicalNonlocalForm HBL.RadialHartreeBubbleExact HBL.V7.DotItem19.Item19ExactWeightedQuadraticSource HBL.V7.DotItem19.Original19GeneralCutoffWeak Mathlib.Analysis.InnerProductSpace.Projection.Reflection Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
           sha256sum "$target" > evidence/source-hashes.txt
           if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
           lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log
@@ -70,7 +70,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=['physical_riesz_row','physical_correction_row']
+          targets=['physical_riesz_row','physical_correction_row','physical_bubble_four_row','normalized_quadratic_profile_row','normalized_quadratic_cartesian_row']
           for n in targets:
               name='HBL.V7.Item19PhysicalRieszRow.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
