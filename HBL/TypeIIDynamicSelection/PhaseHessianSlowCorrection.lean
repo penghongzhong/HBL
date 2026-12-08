@@ -174,7 +174,7 @@ theorem compact_off_support_cubic_bound (B f : ℝ → ℝ) (hB : Continuous B)
     |a + b ^ 2 * c| ≤ |a| + |b ^ 2 * c| := abs_add_le _ _
     _ ≤ |a| + |c| := by
       rw [abs_mul, abs_pow]
-      exact add_le_add_left (mul_le_of_le_one_left (abs_nonneg c) hb₂) _
+      linarith [mul_le_of_le_one_left (abs_nonneg c) hb₂]
     _ ≤ G r := add_le_add ha hc
     _ ≤ _ := hGle
 
