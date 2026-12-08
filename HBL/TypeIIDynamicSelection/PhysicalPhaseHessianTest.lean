@@ -65,7 +65,7 @@ theorem bubble_test_response_pos : 0 < (response (fun x => (bubble x : ℂ))).re
     refine ⟨?_, hx0⟩
     change x * hartreeRadialLog 1 x * (4 * bubble x^4 * thresholdBump x) ≠ 0
     rw [hone]
-    positivity
+    exact (mul_pos (mul_pos hx0 hlog) (mul_pos (mul_pos (by norm_num) (pow_pos (hb x) 4)) one_pos)).ne'
   have hspos : 0 < volume (Ioo (3/8:ℝ) (5/8)) :=
     isOpen_Ioo.measure_pos _ ⟨1/2,by norm_num⟩
   have hint : 0 < ∫ x in Ioi (0:ℝ), row x :=
@@ -74,9 +74,9 @@ theorem bubble_test_response_pos : 0 < (response (fun x => (bubble x : ℂ))).re
     unfold radialHartreePotential
     exact mul_pos (by unfold hartreeKappa; positivity) hint
   rw [response_at_one]
-  simp only [density_at_bubble, ← Complex.ofReal_mul, Complex.ofReal_re]
-  exact mul_pos (mul_pos hP (sq_pos_of_ne_zero (by exact norm_ne_zero_iff.mpr
-    (Complex.ofReal_ne_zero.mpr (hb 1).ne')))) (hb 1)
+  simp only [density_at_bubble, ← Complex.ofReal_mul, Complex.ofReal_re, Complex.norm_real,
+    Real.norm_eq_abs, abs_of_pos (hb 1)]
+  exact mul_pos (mul_pos hP (sq_pos_of_pos (hb 1))) (hb 1)
 
 /-- The modulus of the true Hessian difference controls the phase at radius one.
 Only the value at that radius is used; all distant background values are free. -/
@@ -86,8 +86,8 @@ theorem phase_detected_by_hessian (U : ℝ → ℂ) :
   let base := response (fun x => (bubble x : ℂ))
   have hreal : base.im = 0 := by
     dsimp [base]
-    rw [response_at_one]
-    simp
+    rw [response_at_one, ← Complex.ofReal_mul]
+    exact Complex.ofReal_im _
   have hpar : (U 1).re * (response U).im - (U 1).im * (response U).re = 0 := by
     rw [response_at_one]
     simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
@@ -106,6 +106,45 @@ def firstPhaseAtOne : ℝ := bubble 1 * (Real.log 2 - 3/4)
 theorem first_phase_at_one_neg : firstPhaseAtOne < 0 := by
   have hb : 0 < bubble 1 := by unfold bubble; positivity
   exact mul_neg_of_pos_of_neg hb (by linarith [Real.log_two_lt_d9])
+
+/-- Direct lower bound on the admissible frozen path b=2/(3s) at the
+normalized first inner core. The rest of the spatial background is free. -/
+theorem normalized_core_detected_at_inverse_time (U : ℝ → ℂ) (s : ℝ) (hs : 1 ≤ s)
+    (hU : U 1 = (bubble 1 : ℂ) +
+      (((2/3:ℝ)/s * firstPhaseAtOne : ℝ) : ℂ) * Complex.I) :
+    (2/3:ℝ) * |firstPhaseAtOne| * (response (fun x => (bubble x : ℂ))).re ≤
+      (bubble 1 + (2/3:ℝ) * |firstPhaseAtOne|) *
+        (s * ‖response U - response (fun x => (bubble x : ℂ))‖) := by
+  let b : ℝ := (2/3:ℝ)/s
+  have hs0 : 0 < s := by linarith
+  have hb : 0 ≤ b := by dsimp [b]; positivity
+  have hbu : b ≤ 2/3 := by
+    dsimp [b]
+    apply (div_le_iff₀ hs0).mpr
+    linarith
+  have hc : s * b = 2/3 := by dsimp [b]; field_simp
+  have hW : 0 < bubble 1 := by unfold bubble; positivity
+  have hi : (U 1).im = b * firstPhaseAtOne := by
+    rw [hU]
+    simp [b]
+  have hu : ‖U 1‖ ≤ bubble 1 + (2/3:ℝ) * |firstPhaseAtOne| := by
+    rw [hU]
+    apply (norm_add_le _ _).trans
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
+      Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hW, abs_mul, abs_of_nonneg hb]
+    linarith [mul_le_mul_of_nonneg_right hbu (abs_nonneg firstPhaseAtOne)]
+  let w := response (fun x => (bubble x : ℂ))
+  have htest := phase_detected_by_hessian U
+  rw [hi, abs_mul, abs_of_nonneg hb] at htest
+  calc
+    _ = s * (b * |firstPhaseAtOne| * w.re) := by
+      rw [← hc]
+      ring
+    _ ≤ s * (‖U 1‖ * ‖response U - w‖) :=
+      mul_le_mul_of_nonneg_left htest hs0.le
+    _ ≤ s * ((bubble 1 + (2/3:ℝ) * |firstPhaseAtOne|) * ‖response U - w‖) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hu (norm_nonneg _)) hs0.le
+    _ = _ := by ring
 
 /-- A family retaining the leading imaginary inner jet cannot have an o(1/s)
 Hessian difference, even if every correction is arbitrary off the observation
@@ -133,5 +172,6 @@ theorem first_phase_excludes_integrable_hessian
 #print axioms bubble_test_response_pos
 #print axioms phase_detected_by_hessian
 #print axioms first_phase_at_one_neg
+#print axioms normalized_core_detected_at_inverse_time
 #print axioms first_phase_excludes_integrable_hessian
 end HBL.TypeIIDynamicSelection.PhaseHessianTest
