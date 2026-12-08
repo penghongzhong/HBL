@@ -37,6 +37,12 @@ on:
       - 'HBL/TypeIIDynamicSelection/QuadraticPhysicalPotential.lean'
       - 'HBL/TypeIIDynamicSelection/QuadraticRadialMorrey.lean'
       - 'HBL/TypeIIDynamicSelection/QuadraticFiniteFlowSelection.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticShootingLimit.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticRadialPotentialL2.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticRadialHardy.lean'
+      - 'HBL/TypeIIDynamicSelection/HartreeBackgroundRemainder.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticIntegratedExterior.lean'
+      - 'HBL/TypeIIDynamicSelection/QuadraticCentralPotential.lean'
       - 'HBL/MonopoleComplexResidual.lean'
       - '.github/workflows/hbl-single-quadratic-type-ii.yml'
   workflow_dispatch:
@@ -81,7 +87,7 @@ jobs:
           PY
           bash -euo pipefail /tmp/hbl-dependencies.sh > evidence/dependencies.log 2>&1
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
-          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics Mathlib.Topology.Order.IntermediateValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace Mathlib.Analysis.Normed.Lp.MeasurableSpace Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar Mathlib.Analysis.Calculus.ContDiff.Deriv Mathlib.Analysis.Calculus.Deriv.Support Mathlib.Analysis.Calculus.UniformLimitsDeriv Mathlib.Analysis.Convolution Mathlib.Analysis.Normed.Operator.BanachSteinhaus Mathlib.Analysis.SpecialFunctions.ImproperIntegrals Mathlib.Analysis.SpecialFunctions.Pow.Integral Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.MeasureTheory.Integral.Prod Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.InnerProductSpace.Dual Mathlib.Analysis.Normed.Module.WeakDual Mathlib.MeasureTheory.Function.L2Space Mathlib.MeasureTheory.Measure.SeparableMeasure Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Pow Mathlib.Analysis.Calculus.ParametricIntegral Mathlib.Analysis.Convex.Mul Mathlib.Analysis.LocallyConvex.Separation Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv Mathlib.MeasureTheory.Function.ConvergenceInMeasure Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.Normed.Module.HahnBanach Mathlib.MeasureTheory.Integral.IntegralEqImproper Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun Mathlib.MeasureTheory.Integral.MeanInequalities > evidence/target-cache.log 2>&1
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics Mathlib.Topology.Order.IntermediateValue Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace Mathlib.Analysis.Normed.Lp.MeasurableSpace Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar Mathlib.Analysis.Calculus.ContDiff.Deriv Mathlib.Analysis.Calculus.Deriv.Support Mathlib.Analysis.Calculus.UniformLimitsDeriv Mathlib.Analysis.Convolution Mathlib.Analysis.Normed.Operator.BanachSteinhaus Mathlib.Analysis.SpecialFunctions.ImproperIntegrals Mathlib.Analysis.SpecialFunctions.Pow.Integral Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.MeasureTheory.Integral.Prod Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.InnerProductSpace.Dual Mathlib.Analysis.Normed.Module.WeakDual Mathlib.MeasureTheory.Function.L2Space Mathlib.MeasureTheory.Measure.SeparableMeasure Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Pow Mathlib.Analysis.Calculus.ParametricIntegral Mathlib.Analysis.Convex.Mul Mathlib.Analysis.LocallyConvex.Separation Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv Mathlib.MeasureTheory.Function.ConvergenceInMeasure Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.Normed.Module.HahnBanach Mathlib.MeasureTheory.Integral.IntegralEqImproper Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun Mathlib.MeasureTheory.Integral.MeanInequalities Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.MeasureTheory.Measure.Prod Mathlib.MeasureTheory.Measure.WithDensity > evidence/target-cache.log 2>&1
           lean --version | tee evidence/compiler-version.txt
           git rev-parse HEAD | tee evidence/commit.txt
       - uses: actions/cache/restore@v4
@@ -103,7 +109,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.PureBubbleMassExclusion HBL.MonopoleComplexResidual HBL.RadialHartreePotential HBL.TypeIIDynamicSelection.QuadraticKineticRadius HBL.TypeIIDynamicSelection.RadialWeakNonlinearity HBL.TypeIIDynamicSelection.AnnularOuterCorrection HBL.TypeIIDynamicSelection.QuadraticWeakEnergyClosure HBL.TypeIIDynamicSelection.CoulombTailPhysical HBL.TypeIIDynamicSelection.ExteriorWeightedResidual HBL.TypeIIDynamicSelection.QuadraticOrbitExtraction HBL.TypeIIDynamicSelection.QuadraticWeakCompactness HBL.TypeIIDynamicSelection.QuadraticWeakLimit HBL.TypeIIDynamicSelection.QuadraticWeakSeparation HBL.AffineTailHartreeIntegrability HBL.RadialHartreeBubbleExact HBL.TypeIIDynamicSelection.FiniteTerminalShooting HBL.TypeIIDynamicSelection.FullCoulombTailResidual HBL.TypeIIDynamicSelection.QuadraticLensDynamics HBL.TypeIIDynamicSelection.QuadraticPhysicalDensity HBL.TypeIIDynamicSelection.QuadraticPotentialJet HBL.TypeIIDynamicSelection.QuadraticShellCubic HBL.TypeIIDynamicSelection.QuadraticTypeIIGoal HBL.TypeIIDynamicSelection.RadialHartreePotentialEnergy > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.PureBubbleMassExclusion HBL.MonopoleComplexResidual HBL.RadialHartreePotential HBL.TypeIIDynamicSelection.QuadraticKineticRadius HBL.TypeIIDynamicSelection.RadialWeakNonlinearity HBL.TypeIIDynamicSelection.AnnularOuterCorrection HBL.TypeIIDynamicSelection.QuadraticWeakEnergyClosure HBL.TypeIIDynamicSelection.CoulombTailPhysical HBL.TypeIIDynamicSelection.ExteriorWeightedResidual HBL.TypeIIDynamicSelection.QuadraticOrbitExtraction HBL.TypeIIDynamicSelection.QuadraticWeakCompactness HBL.TypeIIDynamicSelection.QuadraticWeakLimit HBL.TypeIIDynamicSelection.QuadraticWeakSeparation HBL.AffineTailHartreeIntegrability HBL.RadialHartreeBubbleExact HBL.TypeIIDynamicSelection.FiniteTerminalShooting HBL.TypeIIDynamicSelection.FullCoulombTailResidual HBL.TypeIIDynamicSelection.QuadraticLensDynamics HBL.TypeIIDynamicSelection.QuadraticPhysicalDensity HBL.TypeIIDynamicSelection.QuadraticPotentialJet HBL.TypeIIDynamicSelection.QuadraticShellCubic HBL.TypeIIDynamicSelection.QuadraticTypeIIGoal HBL.TypeIIDynamicSelection.RadialHartreePotentialEnergy HBL.TypeIIDynamicSelection.MovingHartreeWork HBL.TypeIIDynamicSelection.QuadraticFiniteFlowSelection HBL.TypeIIDynamicSelection.QuadraticMatchedPotential HBL.TypeIIDynamicSelection.QuadraticMatchedShellResidual HBL.TypeIIDynamicSelection.QuadraticRadialPotentialL2 HBL.TypeIIDynamicSelection.QuadraticStrichartzLimit HBL.TypeIIDynamicSelection.QuadraticWeakTube > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -114,7 +120,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          modules=(QuadraticTypeIIGoal QuadraticBackwardEnergy QuadraticKineticRadius FiniteTerminalShooting QuadraticKineticTube QuadraticEndpoint QuadraticHartreeTail AnnularOuterCorrection QuadraticWeakLimit RadialWeakNonlinearity QuadraticWeakEnergyClosure QuadraticHartreeDiagonal ExteriorWeightedResidual CoulombTailPhysical QuadraticHartreeMiddle QuadraticWeakCompactness QuadraticWeakSeparation FullCoulombTailResidual QuadraticOrbitExtraction QuadraticWeakTube QuadraticPhysicalDensity QuadraticPotentialJet QuadraticLensDynamics QuadraticStrichartzLimit QuadraticMatchedPotential QuadraticShellCubic QuadraticMatchedShellResidual RadialHartreePotentialEnergy MovingHartreeWork QuadraticPhysicalPotential QuadraticRadialMorrey QuadraticFiniteFlowSelection)
+          modules=(QuadraticTypeIIGoal QuadraticBackwardEnergy QuadraticKineticRadius FiniteTerminalShooting QuadraticKineticTube QuadraticEndpoint QuadraticHartreeTail AnnularOuterCorrection QuadraticWeakLimit RadialWeakNonlinearity QuadraticWeakEnergyClosure QuadraticHartreeDiagonal ExteriorWeightedResidual CoulombTailPhysical QuadraticHartreeMiddle QuadraticWeakCompactness QuadraticWeakSeparation FullCoulombTailResidual QuadraticOrbitExtraction QuadraticWeakTube QuadraticPhysicalDensity QuadraticPotentialJet QuadraticLensDynamics QuadraticStrichartzLimit QuadraticMatchedPotential QuadraticShellCubic QuadraticMatchedShellResidual RadialHartreePotentialEnergy MovingHartreeWork QuadraticPhysicalPotential QuadraticRadialMorrey QuadraticFiniteFlowSelection QuadraticShootingLimit QuadraticRadialPotentialL2 QuadraticRadialHardy HartreeBackgroundRemainder QuadraticIntegratedExterior QuadraticCentralPotential)
           for module in "${modules[@]}"; do
             target="HBL/TypeIIDynamicSelection/$module.lean"
             sha256sum "$target" >> evidence/source-hashes.txt
@@ -233,6 +239,28 @@ jobs:
               ],
               'QuadraticFiniteFlowSelection': [
                   'exists_trapped_finite_flow',
+              ],
+              'QuadraticShootingLimit': [
+                  'exists_rate_from_finite_flows',
+              ],
+              'QuadraticRadialPotentialL2': [
+                  'mellinMass_lt_top',
+                  'radial_potential_L2',
+              ],
+              'QuadraticRadialHardy': [
+                  'rayField_hardy',
+                  'physical_gradient_energy',
+              ],
+              'HartreeBackgroundRemainder': [
+                  'background_work_speed_bound',
+                  'integrated_background_symmetric',
+                  'quadratic_background_work',
+              ],
+              'QuadraticIntegratedExterior': [
+                  'integrated_exterior_rates',
+              ],
+              'QuadraticCentralPotential': [
+                  'physical_center_second_order',
               ],
               'FiniteTerminalShooting': ['weighted_wall_transversality',
                   'eventually_quadratic_wall_conditions', 'strict_exit_of_first_contact',
