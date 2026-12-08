@@ -5,7 +5,7 @@ noncomputable section
 open MeasureTheory Set Filter
 open scoped Topology ContDiff
 namespace HBL.V7.Item19RadialReturn
-open HBL.Modulation.AffineTail HBL.Modulation.Monopole
+open HBL.Modulation HBL.Modulation.AffineTail HBL.Modulation.Monopole
 
 /-- Local superposition needs differentiability only at strictly positive
 radii; a Dirichlet representative need not have a smooth extension
