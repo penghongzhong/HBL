@@ -1,0 +1,107 @@
+name: HBL dynamic annular Hessian detector without a phase jet
+on:
+  push:
+    branches: [hbl-dynamic-handoff-20261207]
+    paths:
+      - 'HBL/TypeIIDynamicSelection/AnnularPhaseDetector.lean'
+      - 'HBL/TypeIIDynamicSelection/PhysicalHessianNormObstruction.lean'
+      - 'HBL/MonopoleFredholmDecay.lean'
+      - '.github/workflows/hbl-dyn-213-annular-phase-detector.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      MATHLIB_NO_CACHE_ON_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/hbl-pinned-compiler/lean-4.35.0-rc3-linux.tar.zst
+          key: hbl-compiler-linux-4.35.0-rc3-1526de16c0496f16b46a168f26c990af4e3796505273c3342fec17d72d763997
+      - name: Install pinned compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$HOME/.cache/hbl-pinned-compiler" "$RUNNER_TEMP/hbl-compiler"
+          archive="$HOME/.cache/hbl-pinned-compiler/lean-4.35.0-rc3-linux.tar.zst"
+          test -f "$archive" || curl --proto '=https' --tlsv1.2 -fL https://github.com/leanprover/lean4/releases/download/v4.35.0-rc3/lean-4.35.0-rc3-linux.tar.zst -o "$archive"
+          echo "1526de16c0496f16b46a168f26c990af4e3796505273c3342fec17d72d763997  $archive" | sha256sum -c -
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP/hbl-compiler"
+          echo "$RUNNER_TEMP/hbl-compiler/lean-4.35.0-rc3-linux/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: .lake/packages
+          key: hbl-pinned-mathlib-tactics-${{ runner.os }}-a98628e16c11f5167f16124105ddce53efa9bfe5-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}
+      - name: Resolve locked Mathlib
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, subprocess, textwrap
+          old=subprocess.check_output(['git','show','c640b3735f3cb08ac9a52d3136c33f3dd4163db7:.github/workflows/lean.yml'],text=True)
+          chunk=old.split('      - name: Resolve exact dependencies and obtain targeted Mathlib cache\n',1)[1].split('\n      - ',1)[0]
+          pathlib.Path('/tmp/hbl-dependencies.sh').write_text(textwrap.dedent(chunk.split('        run: |\n',1)[1]))
+          PY
+          bash -euo pipefail /tmp/hbl-dependencies.sh > evidence/dependencies.log 2>&1
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.Complex.ExponentialBounds > evidence/target-cache.log 2>&1
+          lean --version | tee evidence/compiler-version.txt
+          git rev-parse HEAD | tee evidence/commit.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: hbl-dyn-213-annular-phase-detector-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-${{ github.sha }}
+          restore-keys: |
+            hbl-realized-atlas-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-
+            hbl-project-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean') }}-
+      - name: Restore exact project dependencies
+        id: warm
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: hbl-dyn-213-annular-phase-detector-deps-e013-a986-2
+          restore-keys: |
+            hbl-dyn-213-slow-phase-correction-deps-e013-a986-2
+      - name: Build project dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build HBL.TypeIIDynamicSelection.PhysicalHessianNormObstruction HBL.MonopoleFredholmDecay > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+      - name: Save compiled dependencies before the target check
+        if: steps.warm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: hbl-dyn-213-annular-phase-detector-deps-e013-a986-2
+      - name: Kernel check and exact dependency audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=HBL/TypeIIDynamicSelection/AnnularPhaseDetector.lean
+          sha256sum "$target" > evidence/source-hashes.txt
+          if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom)([^[:alnum:]_]|$)' "$target"; then exit 1; fi
+          lake env lean --trust=0 -DwarningAsError=true "$target" 2>&1 | tee evidence/audit.log
+          python3 - <<'PY'
+          import re, pathlib
+          data=pathlib.Path('evidence/audit.log').read_text()
+          allowed={'propext','Classical.choice','Quot.sound'}
+          targets=["phase_uniform_bound","representation_bound","phase_uniform_fast"]
+          for n in targets:
+              name='HBL.TypeIIDynamicSelection.AnnularPhaseDetector.'+n
+              p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
+              assert len(p)==1,(name,p)
+              actual={x.strip() for x in p[0].split(',') if x.strip()}
+              assert actual <= allowed,(name,actual)
+              print('STRICT TARGET',name,'AXIOMS',sorted(actual))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hbl-dyn-213-annular-phase-detector-evidence
+          path: evidence
+          retention-days: 14
