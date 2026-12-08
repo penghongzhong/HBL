@@ -17,7 +17,7 @@ def linearizedResidual (U V : ℝ → ℝ → ℂ) (b omega s r : ℝ) : ℂ :=
 private theorem phase_pair (z : ℂ) (a : ℝ) :
     actualHartreeComplexRealPair z ((a : ℂ)*Complex.I*z) = 0 := by
   simp [actualHartreeComplexRealPair,Complex.mul_re,Complex.mul_im]
-  <;> ring
+  ring
 
 theorem nonlinear_phase_column (U : ℝ → ℂ) (a r : ℝ) :
     actualHartreeComplexLinearization U (fun x => (a : ℂ)*Complex.I*U x) r =
@@ -26,7 +26,7 @@ theorem nonlinear_phase_column (U : ℝ → ℂ) (a r : ℝ) :
     simp [radialHartreePotential]
   simp only [actualHartreeComplexLinearization,actualHartreeComplexCubicLinear,
     actualHartreeComplexDensityLinear,phase_pair,mul_zero,zero_mul,
-    Complex.ofReal_zero,zero_add,add_zero,hp,complexRadialHartreeNonlinearity]
+    Complex.ofReal_zero,add_zero,hp,complexRadialHartreeNonlinearity]
   ring
 
 theorem modulated_phase_column (U : ℝ → ℝ → ℂ) (a : ℝ → ℝ) (b omega s r da : ℝ)
@@ -41,9 +41,14 @@ theorem modulated_phase_column (U : ℝ → ℝ → ℂ) (a : ℝ → ℝ) (b om
   have hf : deriv (fun x => m*U s x) =ᶠ[𝓝 r] fun x => m*deriv (U s) x := by
     filter_upwards [Ioi_mem_nhds hr] with x hxpos using ((hx x hxpos).hasDerivAt.const_mul m).deriv
   have h2 := (hxx.hasDerivAt.const_mul m).congr_of_eventuallyEq hf
-  have htime := ((ha.ofReal_comp.mul_const Complex.I).mul ht.hasDerivAt).deriv
+  have htime : deriv (fun t => (a t : ℂ)*Complex.I*U t r) s =
+      (da : ℂ)*Complex.I*U s r + (a s : ℂ)*Complex.I*deriv (fun t => U t r) s :=
+    ((ha.ofReal_comp.mul_const Complex.I).mul ht.hasDerivAt).deriv
+  have hs1 : deriv (fun x => (a s : ℂ)*Complex.I*U s x) r = m*deriv (U s) r := hf.eq_of_nhds
+  have hs2 : deriv (deriv (fun x => (a s : ℂ)*Complex.I*U s x)) r =
+      m*deriv (deriv (U s)) r := h2.deriv
   unfold linearizedResidual complexRadialRenormalizedResidual complexRadialLaplacian complexRadialDilation
-  rw [nonlinear_phase_column, htime, h2.deriv, hf.eq_of_nhds]
+  rw [nonlinear_phase_column, htime, hs2, hs1]
   dsimp [m]
   linear_combination ((da : ℂ)*U s r)*Complex.I_sq
 
