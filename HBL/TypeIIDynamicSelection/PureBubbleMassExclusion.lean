@@ -40,7 +40,8 @@ def window (R r : ℝ) : ℝ := if 0 < r then 1 - cutoff (r/R) else 0
 
 private theorem window_abs (R r : ℝ) : |window R r| ≤ 1 := by
   by_cases h : 0 < r
-  · rw [window,if_pos h,abs_of_nonneg (sub_nonneg.mpr (show cutoff _ ≤ 1 from Real.smoothTransition.le_one _))]
+  · have he : window R r = 1 - cutoff (r/R) := by simp [window,h]
+    rw [he,abs_of_nonneg (sub_nonneg.mpr (show cutoff _ ≤ 1 from Real.smoothTransition.le_one _))]
     linarith [show 0 ≤ cutoff (r/R) from Real.smoothTransition.nonneg _]
   · simp [window,h]
 
@@ -147,7 +148,8 @@ private theorem exclude_with_flux_bound (Y G : ℝ → ℝ → RayL2) (F : ℝ �
   have ha0 : 0 < a := by linarith
   have hh : ∀ᵐ r : ℝ, r ∈ Ioo (1/a) (2/a) → F t r = 0 := by
     filter_upwards [hY 1 zero_lt_one t,Lp.coeFn_zero ℂ 2 (volume:Measure ℝ)] with r hy hz hr
-    rw [hzero t ht.1,hz] at hy
+    have hz0 : (0 : RayL2) r = (0:ℂ) := hz
+    rw [hzero t ht.1,hz0] at hy
     have hr0 : 0 < r := (one_div_pos.mpr ha0).trans hr.1
     have hr1 : r ≤ 1 := hr.2.le.trans ((div_le_one ha0).mpr ha.le)
     simpa only [window_ball zero_lt_one hr0 hr1,Complex.ofReal_one,one_mul] using hy.symm
