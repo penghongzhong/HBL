@@ -35,7 +35,7 @@ private theorem mass_mono (q : RadialDotH1) {a b : ℝ} (h : a ≤ b) : mass q a
   apply setIntegral_mono_set hi' (.of_forall fun x => sq_nonneg _)
   exact ae_of_all _ fun _ hx => ⟨hx.1,hx.2.trans h⟩
 
-private theorem mass_pos (q : RadialDotH1) (x : ℝ) : 0 ≤ mass q x := integral_nonneg fun _ => sq_nonneg _
+private theorem prefix_positive (r : ℝ) : Ioc (0:ℝ) r ⊆ Ioi 0 := fun _ hr => hr.1
 
 private theorem mass_tendsto (q : RadialDotH1) {x : ℝ → ℝ} (hx : Tendsto x atTop (𝓝 0)) :
     Tendsto (fun s => mass q (x s)) atTop (𝓝 0) := by
@@ -43,14 +43,14 @@ private theorem mass_tendsto (q : RadialDotH1) {x : ℝ → ℝ} (hx : Tendsto x
     have hfun (t : ℝ) : halfLineMeasure (Ioc (0:ℝ) t) = ENNReal.ofReal t := by
       rw [Measure.restrict_apply measurableSet_Ioc, inter_eq_left.2 Ioc_subset_Ioi_self,
         Real.volume_Ioc, sub_zero]
-    simpa only [hfun, ENNReal.ofReal_zero] using (ENNReal.continuous_ofReal.continuousAt.tendsto.comp hx)
+    simpa only [hfun, ENNReal.ofReal_zero, Function.comp_def] using (ENNReal.continuous_ofReal.continuousAt.tendsto.comp hx)
   have ht := (sqint q).tendsto_setIntegral_nhds_zero (s := fun t => Ioc (0:ℝ) (x t)) hm
   simpa only [Measure.restrict_restrict_of_subset Ioc_subset_Ioi_self, mass] using ht
 
 private theorem primitive_sq (q : RadialDotH1) {r : ℝ} (hr : 0 < r) :
     (∫ x in Ioc (0:ℝ) r, q x)^2 ≤ r * mass q r := by
   let μ : Measure ℝ := volume.restrict (Ioc (0:ℝ) r)
-  haveI : IsFiniteMeasure μ := by dsimp [μ]; infer_instance
+  have : IsFiniteMeasure μ := by dsimp [μ]; infer_instance
   have hme : MemLp (fun x => q x) 2 μ :=
     (Lp.memLp q).mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)
   let p := hme.toLp _
@@ -97,8 +97,9 @@ private theorem dilation_mem (ell : ℝ) (he : 0 < ell) (q : RadialDotH1) :
   have hm : Measurable (fun x : ℝ => q (ell*x)) :=
     (Lp.stronglyMeasurable q).measurable.comp (measurable_const.mul measurable_id)
   have hi := (integrableOn_Ioi_comp_mul_left_iff (fun x => (q x)^2) 0 he).2
-    (by simpa only [mul_zero] using sqint q)
+    (by rw [mul_zero]; exact sqint q)
   apply (memLp_two_iff_integrable_sq (measurable_const.mul hm).aestronglyMeasurable).2
+  change Integrable (fun x => (Real.sqrt ell * q (ell*x))^2) (volume.restrict (Ioi 0))
   simpa only [mul_pow,Real.sq_sqrt he.le] using hi.const_mul ell
 
 /-- Critical spreading by ell = 1/λ on the actual energy coordinate. -/
@@ -125,7 +126,7 @@ theorem spread_norm (ell : ℝ) (he : 0 < ell) (q : RadialDotH1) :
 
 private theorem mass_spread (ell : ℝ) (he : 0 < ell) (q : RadialDotH1) (r : ℝ) (hr : 0 ≤ r) :
     mass (spread ell he q) r = mass q (ell*r) := by
-  have ha := ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioi_self (a := (0:ℝ)) (b := r))
+  have ha := ae_restrict_of_ae_restrict_of_subset (prefix_positive r)
     (spread_ae he q)
   unfold mass
   calc
@@ -141,7 +142,7 @@ private theorem mass_spread (ell : ℝ) (he : 0 < ell) (q : RadialDotH1) (r : �
 
 theorem trace_spread (ell : ℝ) (he : 0 < ell) (q : RadialDotH1) (r : ℝ) (hr : 0 < r) :
     trace (spread ell he q) r = Real.sqrt ell * trace q (ell*r) := by
-  have ha := ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioi_self (a := (0:ℝ)) (b := r))
+  have ha := ae_restrict_of_ae_restrict_of_subset (prefix_positive r)
     (spread_ae he q)
   unfold trace
   rw [integral_congr_ae ha, integral_const_mul, ← intervalIntegral.integral_of_le hr.le,
@@ -171,7 +172,7 @@ theorem smooth_annulus_jets (f : ℝ → ℝ) (hf : ContDiff ℝ 1 f)
 private theorem local_int (q : RadialDotH1) (r : ℝ) :
     IntegrableOn (fun x => q x) (Ioc (0:ℝ) r) := by
   let μ : Measure ℝ := volume.restrict (Ioc (0:ℝ) r)
-  haveI : IsFiniteMeasure μ := by dsimp [μ]; infer_instance
+  have : IsFiniteMeasure μ := by dsimp [μ]; infer_instance
   have hm : MemLp (fun x => q x) 2 μ :=
     (Lp.memLp q).mono_measure (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)
   exact hm.integrable (by norm_num)
@@ -179,7 +180,7 @@ private theorem local_int (q : RadialDotH1) (r : ℝ) :
 private theorem trace_add (p q : RadialDotH1) (r : ℝ) :
     trace (p+q) r = trace p r + trace q r := by
   unfold trace
-  have h := ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioi_self (a := (0:ℝ)) (b := r))
+  have h := ae_restrict_of_ae_restrict_of_subset (prefix_positive r)
     (Lp.coeFn_add p q)
   rw [integral_congr_ae h]
   change (∫ x in Ioc (0:ℝ) r, p x + q x) / r = _
@@ -224,7 +225,7 @@ theorem terminal_recovery (V : ℝ → RadialDotH1) (W eta : RadialDotH1)
   · filter_upwards [hE.eventually_lt_const zero_lt_one] with s hs
     rw [hid s]
     have H := (norm_add_le (E s + spread (ell s) (he s) eta) W).trans
-      (add_le_add_right (norm_add_le (E s) _) _)
+      (add_le_add (norm_add_le (E s) (spread (ell s) (he s) eta)) (le_refl ‖W‖))
     rw [spread_norm] at H
     linarith
 
@@ -236,7 +237,7 @@ theorem shell_gradient_le (q : RadialDotH1) (f : ℝ → ℝ)
       f r = trace q r ∧ q r = f r + r * deriv f r) :
     (∫ r in Ioc (1:ℝ) 2, r^2*(deriv f r)^2) ≤ 4*‖q‖^2 := by
   let μ : Measure ℝ := volume.restrict (Ioc (1:ℝ) 2)
-  haveI : IsFiniteMeasure μ := by dsimp [μ]; infer_instance
+  have : IsFiniteMeasure μ := by dsimp [μ]; infer_instance
   have hsub : Ioc (1:ℝ) 2 ⊆ Ioi 0 := fun _ h => zero_lt_one.trans h.1
   have ha : IntegrableOn (fun r => (q r)^2) (Ioi (0:ℝ)) := sqint q
   have hsq : Integrable (fun r => (q r)^2) μ := ha.mono_set hsub
@@ -269,7 +270,7 @@ theorem inner_shell_variation_le (q : RadialDotH1) (f : ℝ → ℝ)
     (∫ r in Ioc (5/4:ℝ) (7/4), |deriv f r|) ≤ 2*‖q‖ := by
   let J := Ioc (5/4:ℝ) (7/4)
   let μ := volume.restrict J
-  haveI : IsFiniteMeasure μ := by dsimp [μ,J]; infer_instance
+  have : IsFiniteMeasure μ := by dsimp [μ,J]; infer_instance
   have hsub : J ⊆ Ioc (1:ℝ) 2 := by intro r hr; exact ⟨by linarith [hr.1],by linarith [hr.2]⟩
   have hsub' : J ⊆ Ioi 0 := fun r hr => zero_lt_one.trans (hsub hr).1
   have qmem : MemLp (fun r => q r) 2 μ :=
@@ -300,7 +301,7 @@ theorem inner_shell_variation_le (q : RadialDotH1) (f : ℝ → ℝ)
       _ ≤ r * |deriv f r| := le_mul_of_one_le_left (abs_nonneg _) h1
       _ = |q r - f r| := by rw [← heq, abs_mul,abs_of_nonneg (zero_le_one.trans h1)]
       _ ≤ |q r| + |f r| := abs_sub _ _
-      _ ≤ _ := by rw [hr.1]; exact add_le_add_left (trace_bound q h1) _
+      _ ≤ _ := by rw [hr.1]; exact add_le_add le_rfl (trace_bound q h1)
   calc
     _ ≤ ∫ r, (|q r| + ‖q‖) ∂μ := integral_mono_of_nonneg (.of_forall fun _ => abs_nonneg _) (hi.add (integrable_const _)) hpt
     _ = (∫ r, |q r| ∂μ) + ‖q‖/2 := by rw [integral_add hi (integrable_const _),hlen]
@@ -341,7 +342,7 @@ theorem terminal_bubble_annulus (V : ℝ → ComplexRadialDotH1)
     have hz : trace 0 r = 0 := by
       unfold trace
       have ha := ae_restrict_of_ae_restrict_of_subset
-        (Ioc_subset_Ioi_self (a := (0:ℝ)) (b := r)) (Lp.coeFn_zero ℝ 2 halfLineMeasure)
+        (prefix_positive r) (Lp.coeFn_zero ℝ 2 halfLineMeasure)
       rw [integral_congr_ae ha]
       simp
     rw [hu s r hr,hv s r hr,← hb]
