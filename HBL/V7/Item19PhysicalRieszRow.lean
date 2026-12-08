@@ -274,6 +274,7 @@ theorem normalized_quadratic_cartesian_row
     congr 1
     apply setIntegral_congr_fun measurableSet_Ioi
     intro t ht
+    dsimp only
     rw [he t (le_of_lt ht)]
   rw [hfun] at hi
   rw [hfun,hpot] at hr
