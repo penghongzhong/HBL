@@ -37,7 +37,7 @@ set_option maxHeartbeats 2000000 in
 /-- No sequence of successful trajectories is given. The topological selection
 precedes extraction. The PDE is assumed only where the partial trajectory
 exists; the quantitative spacetime estimates are on finite windows. -/
-theorem exists_rate_from_finite_flows {t₀ T M : ℝ} {Tn : ℕ → ℝ}
+theorem exists_weakly_continuous_rate_from_finite_flows {t₀ T M : ℝ} {Tn : ℕ → ℝ}
     (ht : t₀ < T) (hends : ∀ n, t₀ < Tn n) (hT : Tendsto Tn atTop (𝓝 T)) (hM : 0 ≤ M)
     (F : (n : ℕ) → ShootingFlow (Tn n-t₀))
     (hPDE : ∀ n q, q ∈ Icc (-1:ℝ) 1 → ∀ t ∈ Ioo t₀ (Tn n), (q,Tn n-t) ∈ (F n).domain →
@@ -56,6 +56,7 @@ theorem exists_rate_from_finite_flows {t₀ T M : ℝ} {Tn : ℕ → ℝ}
         (∫⁻ t in Icc a b, (radialGradientSixth ((F n).trajectory q t))^(1/3 : ℝ)) ≤ C) :
     ∃ Q : ℝ → RayL2, (∀ t, ‖Q t‖ ≤ M ∧ ∀ᵐ r : ℝ, r ≤ 0 → Q t r = 0) ∧
       satisfiesHartree Q t₀ T ∧ localStrichartz Q t₀ T ∧
+      (∀ w : RayL2, ContinuousOn (fun t => ⟪w,Q t⟫_ℂ) (Ioo t₀ T)) ∧
       quadraticRate Q T ∧ ∀ z : RayL2, ¬ Tendsto Q (𝓝[<] T) (𝓝 z) := by
   classical
   have hsel (n : ℕ) : ∃ q ∈ Icc (-1:ℝ) 1, trapped (F n).domain (F n).mode (Tn n-t₀) q :=
@@ -87,7 +88,33 @@ theorem exists_rate_from_finite_flows {t₀ T M : ℝ} {Tn : ℕ → ℝ}
     have hend := (hT.comp hk.tendsto_atTop).eventually (Ioi_mem_nhds (show t < T from htT))
     filter_upwards [hk.tendsto_atTop.eventually htk,hend] with i hi hiT
     exact hi _ (hq (k i)) ⟨ht0,hiT⟩ (hp _ _ ⟨ht0,hiT⟩)
-  exact ⟨Q,hQ,hsol,hstr,quadratic_tube_rate_and_nonextension hqt⟩
+  exact ⟨Q,hQ,hsol,hstr,(fun w t ht' => (inner_continuousAt_of_joint (Qn:=fun i => A (k i)) ht' hj w).continuousWithinAt),
+    quadratic_tube_rate_and_nonextension hqt⟩
 
+theorem exists_rate_from_finite_flows {t₀ T M : ℝ} {Tn : ℕ → ℝ}
+    (ht : t₀ < T) (hends : ∀ n, t₀ < Tn n) (hT : Tendsto Tn atTop (𝓝 T)) (hM : 0 ≤ M)
+    (F : (n : ℕ) → ShootingFlow (Tn n-t₀))
+    (hPDE : ∀ n q, q ∈ Icc (-1:ℝ) 1 → ∀ t ∈ Ioo t₀ (Tn n), (q,Tn n-t) ∈ (F n).domain →
+      ∀ φ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) φ → HasCompactSupport φ → tsupport φ ⊆ Ioi 0 →
+        HasDerivAt (fun x => testedField φ ((F n).trajectory q x))
+          (testedRHS φ ((F n).trajectory q t)) t)
+    (henergy : ∀ n q, q ∈ Icc (-1:ℝ) 1 → ∀ t ∈ Ioo t₀ (Tn n),
+      trapped (F n).domain (F n).mode (Tn n-t) q →
+      ‖(F n).trajectory q t‖ ≤ M ∧ (∀ᵐ r : ℝ, r ≤ 0 → (F n).trajectory q t r = 0))
+    (htube : ∀ᶠ t in 𝓝[<] T, ∀ᶠ n in atTop, ∀ q ∈ Icc (-1:ℝ) 1, t ∈ Ioo t₀ (Tn n) →
+      trapped (F n).domain (F n).mode (Tn n-t) q →
+      bubbleTube ((F n).trajectory q t) ((T-t)^2)⁻¹ (1/8))
+    (hspace : ∀ a b : ℝ, t₀ < a → a < b → b < T → ∃ C : ℝ≥0∞, C < ⊤ ∧
+      ∀ᶠ n in atTop, ∀ q ∈ Icc (-1:ℝ) 1, trapped (F n).domain (F n).mode (Tn n-t₀) q →
+        AEMeasurable (fun t => radialGradientSixth ((F n).trajectory q t)) (volume.restrict (Icc a b)) ∧
+        (∫⁻ t in Icc a b, (radialGradientSixth ((F n).trajectory q t))^(1/3 : ℝ)) ≤ C) :
+    ∃ Q : ℝ → RayL2, (∀ t, ‖Q t‖ ≤ M ∧ ∀ᵐ r : ℝ, r ≤ 0 → Q t r = 0) ∧
+      satisfiesHartree Q t₀ T ∧ localStrichartz Q t₀ T ∧
+      quadraticRate Q T ∧ ∀ z : RayL2, ¬ Tendsto Q (𝓝[<] T) (𝓝 z) := by
+  obtain ⟨Q,he,hp,hs,_,hr,hn⟩ := exists_weakly_continuous_rate_from_finite_flows
+    ht hends hT hM F hPDE henergy htube hspace
+  exact ⟨Q,he,hp,hs,hr,hn⟩
+
+#print axioms exists_weakly_continuous_rate_from_finite_flows
 #print axioms exists_rate_from_finite_flows
 end HBL.TypeIIDynamicSelection.QuadraticShootingLimit

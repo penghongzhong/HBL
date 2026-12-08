@@ -1,5 +1,6 @@
 import HBL.TypeIIDynamicSelection.QuadraticSecondSource
 import HBL.MonopoleFredholmTail
+import HBL.TypeIIDynamicSelection.QuadraticPoissonEquation
 
 /-! The fixed weighted second-order inverse is realized by a radial
 Green representative. This verifies the original integral equation
@@ -16,7 +17,7 @@ open HBL.TypeIIDynamicSelection.QuadraticSecondSource
 
 private abbrev L := RealL2 halfLineMeasure
 private abbrev a := weightedGreenDecay
-private def rhs (q : ℝ → ℝ) (r : ℝ) := 9*a r^2*q r+nonlocalApply q r
+def rhs (q : ℝ → ℝ) (r : ℝ) := 9*a r^2*q r+nonlocalApply q r
 
 private theorem denominator (t : ℝ) : a t*(1+t^2)=1 := by
   unfold a weightedGreenDecay
@@ -41,7 +42,7 @@ private theorem real_source {y : L} {q : ℝ → ℝ}
 The regular part has a uniform bound after multiplication by r;
 the physical profile has at most logarithmic growth. -/
 theorem exists_real_second_green_profile :
-    ∃ (q : ℝ → ℝ) (k C : ℝ), 0 ≤ C ∧ q 0 = 0 ∧
+    ∃ (q : ℝ → ℝ) (k C : ℝ), 0 ≤ C ∧ q 0 = 0 ∧ Continuous q ∧
       MemLp (fun r => a r*q r) 2 halfLineMeasure ∧
       Integrable (rhs q) halfLineMeasure ∧
       (∀ r : ℝ, q r = seed source r+k*r+∫ t in Ioi (0:ℝ), min r t*rhs q t) ∧
@@ -84,7 +85,9 @@ theorem exists_real_second_green_profile :
     have g0 : g 0 = 0 := by rw [eqg]; exact halfLineMinGreen_zero _
     simp [q,g0,seed_interval source le_rfl]
   let C := weightedGreenPrimitiveBound f
-  refine ⟨q,k,C,weightedGreenPrimitiveBound_nonneg _,q0,(memLp_congr_ae yy).mp (Lp.memLp y),ig,
+  refine ⟨q,k,C,weightedGreenPrimitiveBound_nonneg _,q0,
+    ((QuadraticPoissonEquation.seed_continuous sourceBound_nonneg source_measurable (fun _ hy => source_bound hy)).add
+      (continuous_const.mul continuous_id)).add (weightedGreenPrimitive_continuous _),(memLp_congr_ae yy).mp (Lp.memLp y),ig,
     fun r => congrArg (seed source r+k*r+·) (eqg r),?_,?_⟩
   · intro r hr
     change |seed source r+k*r+g r-seed source r-k*r| ≤ _

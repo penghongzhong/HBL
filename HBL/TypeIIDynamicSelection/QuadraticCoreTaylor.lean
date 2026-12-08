@@ -135,7 +135,7 @@ theorem cubic_potential_remainder (W X T : ℝ → ℝ) {m C R : ℝ} (hC : 0 �
 def rowIntegrable (r : ℝ) (f : ℝ → ℝ) :=
   IntegrableOn (fun y => y*hartreeRadialLog r y*f y) (Ioi 0)
 
-private theorem pot_add {r : ℝ} {f g : ℝ → ℝ} (hf : rowIntegrable r f) (hg : rowIntegrable r g) :
+theorem pot_add {r : ℝ} {f g : ℝ → ℝ} (hf : rowIntegrable r f) (hg : rowIntegrable r g) :
     rowIntegrable r (f+g) ∧ radialHartreePotential (f+g) r =
       radialHartreePotential f r + radialHartreePotential g r := by
   have h : (fun y => y*hartreeRadialLog r y*(f+g) y) =
@@ -146,7 +146,7 @@ private theorem pot_add {r : ℝ} {f g : ℝ → ℝ} (hf : rowIntegrable r f) (
   unfold radialHartreePotential
   rw [h,integral_add hf hg,mul_add]
 
-private theorem pot_scale {r : ℝ} {f : ℝ → ℝ} (hf : rowIntegrable r f) (a : ℝ) :
+theorem pot_scale {r : ℝ} {f : ℝ → ℝ} (hf : rowIntegrable r f) (a : ℝ) :
     rowIntegrable r (k a*f) ∧ radialHartreePotential (k a*f) r = a*radialHartreePotential f r := by
   have h : (fun y => y*hartreeRadialLog r y*(k a*f) y) =
       (fun y => a*(y*hartreeRadialLog r y*f y)) := by
