@@ -45,7 +45,8 @@ theorem cartesian_laplacian_radial (f : ℝ → ℝ)
   let m := (deriv (deriv f) r * r - deriv f r) / r^2
   have hp : HasDerivAt p m r := by
     have h := hdd.hasDerivAt.div (hasDerivAt_id r) hr.ne'
-    simpa only [id_eq, mul_one, p, m] using h
+    simp only [id_eq, mul_one] at h
+    exact h
   have hpN : HasFDerivAt (fun y : X => p ‖y‖)
       ((m / r) • innerSL ℝ x) x := by
     have h := hp.comp_hasFDerivAt x (norm_hasFDerivAt_radial x hx)
