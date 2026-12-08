@@ -39,7 +39,7 @@ theorem core_phase_hasDerivAt {r : ℝ} (hr : 0<r) :
     field_simp
     ring
   · filter_upwards [Ioi_mem_nhds hr] with y hy
-    exact if_neg (ne_of_gt hy)
+    simp [corePhase, ne_of_gt hy]
 
 private theorem velocity_diff {r : ℝ} (hr : 0<r) : HasDerivAt coreVelocity (acceleration r) r := by
   have x := hasDerivAt_id' r
@@ -58,7 +58,7 @@ private theorem W_deriv (r : ℝ) :
   apply h.congr_deriv
   dsimp [bubble]
   field_simp
-  nlinarith [Real.sq_sqrt d.le]
+  rw [Real.sq_sqrt d.le]
 
 /-- The explicit phase solves precisely the imaginary first-order
 equation at W, derived from the physical Laplacian. -/
@@ -176,7 +176,9 @@ theorem inverse_time_core_residual (β s r : ℝ) (P : ℝ → ℝ → ℝ) (hs 
     ring
   rw [cutoff_core_residual _ P hr hb ht hx,norm_mul]
   have hn : ‖unitPhase ((β/s)*corePhase r)‖ = 1 := by simp [unitPhase,Complex.norm_exp]
-  rw [hn,one_mul,Complex.norm_real,Real.norm_eq_abs,← abs_of_nonneg (sq_nonneg s),← abs_mul]
+  rw [hn,one_mul,Complex.norm_real,Real.norm_eq_abs]
+  have pull (a : ℝ) : s^2*|a| = |s^2*a| := by rw [abs_mul,abs_of_nonneg (sq_nonneg s)]
+  rw [pull]
   apply congrArg abs
   field_simp
   ring
