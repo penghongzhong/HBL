@@ -31,7 +31,7 @@ theorem actual_poisson_source_weighted (ch : HartreeChannel) (σ : ℝ)
       unfold InWeightedL2
       convert hp.add hF using 1
       funext r
-      simp only [Pi.add_apply,mul_add]
+      simp only [Pi.add_apply, mul_add, p]
     unfold InWeightedL2 at hw ⊢
     exact MemLp.ae_eq (he.mono fun r hr => congrArg (affineJapaneseWeight σ r * ·) hr) hw
   · let p := undress (weightedPotentialOperator x)
@@ -48,7 +48,7 @@ theorem actual_poisson_source_weighted (ch : HartreeChannel) (σ : ℝ)
       unfold InWeightedL2
       convert hp.add hF using 1
       funext r
-      simp only [Pi.add_apply,mul_add]
+      simp only [Pi.add_apply, mul_add, p]
     unfold InWeightedL2 at hw ⊢
     exact MemLp.ae_eq (he.mono fun r hr => congrArg (affineJapaneseWeight σ r * ·) hr) hw
 
