@@ -31,7 +31,7 @@ private theorem polar_integral (F : X → ℝ) (hF : Integrable F mu) :
       (surface.prod (Measure.volumeIoiPow 2)) := by
     simpa only [H, surface, hd] using mu.measurePreserving_homeomorphUnitSphereProd
   let G : P → ℝ := fun p => F ((p.2 : ℝ) • (p.1 : X))
-  have hc : (fun x : ({0}ᶜ : Set X) => G (H x)) = fun x => F (x : X) := by
+  have hc : (fun x : ({0}ᶜ : Set X) => G (H x)) = (fun x : ({0}ᶜ : Set X) => F (x : X)) := by
     funext x
     have h := congrArg Subtype.val (H.symm_apply_apply x)
     rw [show ((H.symm (H x) : ({0}ᶜ : Set X)) : X) =
@@ -59,6 +59,7 @@ private theorem polar_integral (F : X → ℝ) (hF : Integrable F mu) :
           (fun r => Real.toNNReal (r ^ 2) • (∫ w : S2, F (r • (w : X)) ∂surface))]
       · apply setIntegral_congr_fun measurableSet_Ioi
         intro r hr
+        dsimp only
         rw [NNReal.smul_def, Real.coe_toNNReal _ (sq_nonneg r), smul_eq_mul]
       · exact (measurable_subtype_coe.pow_const _).real_toNNReal
 
@@ -148,9 +149,11 @@ theorem physical_double_integral (f : ℝ → ℝ)
   congr 1
   apply setIntegral_congr_fun measurableSet_Ioi
   intro r hr
+  dsimp only
   rw [← mul_assoc, ← integral_const_mul]
   apply setIntegral_congr_fun measurableSet_Ioi
   intro s hs
+  dsimp only
   have hr' : 0 < r := hr
   have hs' : 0 < s := hs
   unfold angularRow density hartreeKernel radialU
