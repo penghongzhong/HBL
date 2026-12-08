@@ -12,10 +12,14 @@ def orthogonalPullback (A : X ≃ₗᵢ[ℝ] X) : PhysicalL2 →ₗᵢ[ℂ] Phys
 private theorem pullback_schwartz (A : X ≃ₗᵢ[ℝ] X) (f : 𝓢(X, ℂ)) :
     orthogonalPullback A (f.toLp 2) =
       ((SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv) f).toLp 2 := by
+  let g := (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv) f
+  have hf : (f.toLp 2 volume : X → ℂ) =ᵐ[volume] (f : X → ℂ) := f.coeFn_toLp 2 volume
+  have ha : ∀ᵐ x ∂(volume : Measure X), (f.toLp 2 volume) (A x) = f (A x) :=
+    A.measurePreserving.quasiMeasurePreserving.ae hf
   apply Lp.ext
-  exact ((Lp.coeFn_compMeasurePreserving _ A.measurePreserving).trans
-    (A.measurePreserving.quasiMeasurePreserving.ae (f.coeFn_toLp 2))).trans
-    (((SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv) f).coeFn_toLp 2).symm
+  filter_upwards [Lp.coeFn_compMeasurePreserving (f.toLp 2 volume) A.measurePreserving,
+    ha, g.coeFn_toLp 2 volume] with x hx hfx hg
+  exact hx.trans (hfx.trans hg.symm)
 
 /-- Euclidean L² Fourier transformation commutes with every orthogonal pullback. -/
 theorem fourier_orthogonal_pullback (A : X ≃ₗᵢ[ℝ] X) (u : PhysicalL2) :
@@ -29,9 +33,11 @@ theorem fourier_orthogonal_pullback (A : X ≃ₗᵢ[ℝ] X) (u : PhysicalL2) :
   intro f
   change 𝓕 (orthogonalPullback A (f.toLp 2)) = orthogonalPullback A (𝓕 (f.toLp 2))
   rw [pullback_schwartz, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq, pullback_schwartz]
-  apply congrArg (fun g : 𝓢(X, ℂ) => g.toLp 2)
-  ext x
-  exact Real.fourier_comp_linearIsometry A (f : X → ℂ) x
+  have he : 𝓕 ((SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv) f) =
+      (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv) (𝓕 f) := by
+    ext1 x
+    exact Real.fourier_comp_linearIsometry A (f : X → ℂ) x
+  exact congrArg (fun g : 𝓢(X, ℂ) => g.toLp 2 (volume : Measure X)) he
 
 /-- A radial spectrum gives a rotation-invariant physical L² class. -/
 theorem physical_radial_of_spectrum (u : PhysicalL2) (f : ℝ → ℂ)
