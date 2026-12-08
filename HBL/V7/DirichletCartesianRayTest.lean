@@ -50,7 +50,7 @@ theorem cartesian_ray_flux_test (a : ℝ → ℝ) (R : ℝ) (ha : ContDiff ℝ 1
   have hd (r : ℝ) : deriv (fun t : ℝ => Φ (γ t)) r =
       (fderiv ℝ Φ (γ r)) (w : PhysicalRadialSpace3) := by
     have he := ((hΦ.differentiable (by norm_num) (γ r)).hasFDerivAt.comp r γ.hasFDerivAt).hasDerivAt.deriv
-    simpa [γ] using he
+    simpa [γ, Function.comp_def] using he
   simp only [hd] at h
   simpa [γ] using h
 
@@ -127,6 +127,7 @@ private theorem ball_polar_integral (F : X → ℝ) (R : ℝ) (hR : 0 ≤ R)
     _ = _ := by
       apply setIntegral_congr_fun measurableSet_Ioo
       intro r hr
+      change r^2 * G (r • (w : X)) = r^2 * F (r • (w : X))
       rw [show G (r • (w : X)) = F (r • (w : X)) from indicator_of_mem ((hmem r hr.1).2 hr.2) _]
 
 private theorem norm_factor_integrable (f : ℝ → ℝ) (R : ℝ)
@@ -171,8 +172,8 @@ theorem physical_ball_dirichlet_flux (a : ℝ → ℝ) (R : ℝ) (hR : 0 < R)
     exact hC x (ball_subset_closedBall hx)
   have hv : IntegrableOn (fun x : X => v ‖x‖) (ball 0 R) mu := by
     apply norm_factor_integrable
-    have hJ := ((continuous_id.mul (ha.continuous_deriv (by norm_num))).sub ha.continuous).integrableOn_Icc
-      (a := (0:ℝ)) (b := R)
+    have hJ : IntegrableOn (fun r : ℝ => r * deriv a r - a r) (Icc 0 R) volume :=
+      ((continuous_id.mul ha.continuous_deriv_one).sub ha.continuous).integrableOn_Icc
     apply (hJ.mono_set Ioo_subset_Icc_self).congr
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioo] with r hr
     change r * deriv a r - a r = r^2 * ((r*deriv a r-a r)/r^2)
@@ -187,9 +188,9 @@ theorem physical_ball_dirichlet_flux (a : ℝ → ℝ) (R : ℝ) (hR : 0 < R)
     field_simp [ne_of_gt hr.1]
     <;> ring
   have hL : IntegrableOn (fun x : X => v ‖x‖ * T x) (ball 0 R) mu := by
-    simpa only [mul_comm] using hv.bdd_mul hT.aestronglyMeasurable hBnd
+    exact hv.mul_bdd hT.aestronglyMeasurable hBnd
   have hG : IntegrableOn (fun x : X => g ‖x‖ * Φ x) (ball 0 R) mu := by
-    simpa only [mul_comm] using hg.bdd_mul hΦ.continuous.aestronglyMeasurable hCnd
+    exact hg.mul_bdd hΦ.continuous.aestronglyMeasurable hCnd
   change (∫ x in ball (0 : X) R, v ‖x‖ * T x) = -(∫ x in ball (0 : X) R, g ‖x‖ * Φ x)
   rw [ball_polar_integral _ R hR.le hL, ball_polar_integral _ R hR.le hG, ← integral_neg]
   apply integral_congr_ae
