@@ -43,7 +43,8 @@ private theorem angular_abs (r t : ℝ) (b : ℝ) (hr : 0 < r) (ht : 0 < t)
     (∫ w : S2, ‖pointKernel axis r t w*b‖ ∂surface) =
       (2*Real.pi/(r*t))*hartreeRadialLog r t*|b| := by
   have he (w : S2) : ‖pointKernel axis r t w*b‖ = pointKernel axis r t w*|b| := by
-    rw [norm_mul, Real.norm_of_nonneg (sq_nonneg _), Real.norm_eq_abs]
+    have hn : 0 ≤ pointKernel axis r t w := sq_nonneg _
+    rw [norm_mul,Real.norm_of_nonneg hn,Real.norm_eq_abs]
   simp_rw [he]
   rw [integral_mul_const]
   change angularIntegral axis r t * |b| = _
@@ -70,7 +71,8 @@ theorem physical_riesz_row (x : X) (hx : x ≠ 0) (g : ℝ → ℝ) (hg : Measur
     apply (integrable_prod_iff' hGm.aestronglyMeasurable).2
     constructor
     · filter_upwards [ray_ae_ne r] with t ht
-      exact (angular_row_integrable hr t.property ht.symm).mul_const _
+      change Integrable (fun w : S2 => pointKernel axis r t w * g t) surface
+      exact (angular_row_integrable hr t.property ht.symm).mul_const (g t)
     · let L : ℝ → ℝ := fun t => (2*Real.pi/(r*t))*hartreeRadialLog r t*|g t|
       have hL : IntegrableOn (fun t => t^2*L t) (Ioi (0:ℝ)) := by
         apply (hrow.norm.const_mul (2*Real.pi/r)).congr
@@ -89,7 +91,7 @@ theorem physical_riesz_row (x : X) (hx : x ≠ 0) (g : ℝ → ℝ) (hg : Measur
         have h := (integrableOn_iff_comap_subtypeVal measurableSet_Ioi).mp hL
         apply h.congr
         filter_upwards with t
-        simp [Function.comp_def,ENNReal.toReal_ofReal (sq_nonneg (t : ℝ)),smul_eq_mul]
+        simp [ENNReal.toReal_ofReal (sq_nonneg (t : ℝ)),smul_eq_mul]
       apply hR.congr
       filter_upwards [ray_ae_ne r] with t ht
       exact (angular_abs r t (g t) hr t.property ht.symm).symm
@@ -114,7 +116,8 @@ theorem physical_riesz_row (x : X) (hx : x ≠ 0) (g : ℝ → ℝ) (hg : Measur
     have h := (hp.integrable_comp_emb H.measurableEmbedding).mpr hG
     change Integrable (fun u => G (H u)) _ at h
     rw [hcomp] at h
-    have h' := (integrableOn_iff_comap_subtypeVal (measurableSet_singleton (0:X)).compl).mpr h
+    have h' : IntegrableOn F ({0}ᶜ : Set X) mu :=
+      (integrableOn_iff_comap_subtypeVal (measurableSet_singleton (0:X)).compl).mpr h
     simpa only [IntegrableOn,restrict_compl_singleton] using h'
   let R : X ≃ₗᵢ[ℝ] X := (Submodule.span ℝ {x-z})ᗮ.reflection
   have hz : ‖x‖ = ‖z‖ := by simp [z,r,norm_smul,axis_norm]
@@ -156,6 +159,7 @@ theorem physical_riesz_row (x : X) (hx : x ≠ 0) (g : ℝ → ℝ) (hg : Measur
     · apply setIntegral_congr_fun measurableSet_Ioi
       intro t ht
       have ht' : 0 < t := ht
+      dsimp only
       rw [NNReal.smul_def,Real.coe_toNNReal _ (sq_nonneg t),smul_eq_mul]
       dsimp only [L]
       field_simp [hr.ne',ht'.ne']
@@ -180,6 +184,7 @@ theorem physical_correction_row (x : X) (hx : x ≠ 0) (a A : ℝ → ℝ)
   apply (hrow.const_mul c⁻¹).congr
   filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) measurableSet_Ioi] with t ht
   have ht' : 0 < t := ht
+  change c⁻¹*(hartreeKernel ‖x‖ t*a t) = t*hartreeRadialLog ‖x‖ t*(bubble t^3*A t)
   rw [hrep t ht']
   change c⁻¹*(c*bubble t^3*Real.log ((‖x‖+t)/|‖x‖-t|)*a t) =
     t*Real.log ((‖x‖+t)/|‖x‖-t|)*(bubble t^3*(a t/t))
