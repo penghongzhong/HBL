@@ -325,5 +325,144 @@ theorem hessian_row_split (U : ℝ → ℝ → ℂ) (g : ℝ → ℂ) {t r : ℝ
 
 #print axioms hessian_row_split
 
+/-- The frozen-perturbation local linearized energy is differentiated after
+integrating in the physical radial variable. Finite mass and variance suffice. -/
+theorem local_block_derivative {U D : ℝ → ℝ → ℂ} {g : ℝ → ℂ} {s l C L : ℝ} {J : Set ℝ}
+    (hJ : J ∈ 𝓝 s) (hs : 4 ≤ s) (hl : 0 ≤ l) (hc : 0 ≤ C) (hL : 0 ≤ L)
+    (mU : ∀ t ∈ J, Measurable (U t)) (mD : ∀ t ∈ J, Measurable (D t)) (mg : Measurable g)
+    (du : ∀ t ∈ J, ∀ r>0, HasDerivAt (fun τ => U τ r) (D t r) t)
+    (ub : ∀ t ∈ J, ∀ r>0, ‖U t r‖^2 ≤ C*(weight r+l*cut L r))
+    (db : ∀ t ∈ J, ∀ r>0, s*(‖U t r‖*‖D t r‖) ≤ C*l)
+    (iM : Integrable (fun r => r^2*‖g r‖^2) μ) (iJ : Integrable (fun r => r^4*‖g r‖^2) μ) :
+    HasDerivAt (fun t => ∫r, r^2*⟪localDN U t r (g r),g r⟫_ℝ ∂μ)
+      (∫r, r^2*deriv (fun t => ⟪localDN U t r (g r),g r⟫_ℝ) s ∂μ) s := by
+  simp only [localDN_pair]
+  let I := interior J ∩ Ioo (s/2) (2*s)
+  have io : IsOpen I := isOpen_interior.inter isOpen_Ioo
+  have is : s ∈ I := ⟨mem_interior_iff_mem_nhds.mpr hJ,by constructor <;> linarith⟩
+  have ij {t : ℝ} (ht : t ∈ I) : t ∈ J := interior_subset ht.1
+  let B := C*(1+l)
+  let P := 2*(2*C)^2*(3+coefficient*l^2*L)
+  let Q := 4*(2*C)^2*coefficient*(l+l^2*L)
+  let T := B+P+Q+2*C*l
+  have ck : 0 ≤ coefficient := by unfold coefficient; exact mul_nonneg a0 (by linarith [rowMass_nonneg,Real.pi_pos])
+  have bn : 0 ≤ B := by dsimp [B]; positivity
+  have pn : 0 ≤ P := by dsimp [P]; positivity
+  have qn : 0 ≤ Q := by dsimp [Q]; positivity
+  have x0 : 0 ≤ 2*C*l := by positivity
+  have tn : 0 ≤ T := by dsimp [T]; positivity
+  have bT : B ≤ T := by dsimp [T]; linarith
+  have pT : P ≤ T := by dsimp [T]; linarith
+  have qT : Q ≤ T := by dsimp [T]; linarith
+  have xT : 2*C*l ≤ T := by dsimp [T]; linarith
+  have w1 (r : ℝ) : weight r ≤ 1 := by unfold weight; exact (div_le_one (by positivity)).2 (by nlinarith [sq_nonneg r])
+  have c1 (r : ℝ) : cut L r ≤ 1 := by unfold cut; by_cases h : r ∈ Ioc 0 L <;> simp [h]
+  have mform {t : ℝ} (ht : t ∈ I) : Measurable (fun r => form U t r (g r)) := by
+    have mV : Measurable (rotate clockB U t) := by
+      apply Measurable.mul _ (mU t (ij ht))
+      unfold phase; fun_prop
+    have mP : Measurable (multiplier U t) := QuadraticPhysicalForcing.potentialMeas _ ((mU t (ij ht)).norm.pow_const 4)
+    unfold form; fun_prop
+  have facts {t r : ℝ} (ht : t ∈ I) (hr : 0 < r) :
+      DifferentiableAt ℝ (fun τ => form U τ r (g r)) t ∧
+      |form U t r (g r)| ≤ 3*T^2*‖g r‖^2 ∧
+      |deriv (fun τ => form U τ r (g r)) t| ≤ 24*T^2*(2+r^2)*‖g r‖^2 := by
+    have hti : 1 ≤ t := by have := ht.2.1; linarith
+    have tp : 0 < t := zero_lt_one.trans_le hti
+    have cb : clockB t ≤ 1 := by unfold clockB; apply (div_le_one (by positivity)).2; linarith
+    have db' (u : ℝ) (hu : u ∈ I) (y : ℝ) (hy : 0<y) : t*(‖U u y‖*‖D u y‖) ≤ 2*C*l := by
+      nlinarith only [db u (ij hu) y hy,mul_le_mul_of_nonneg_right ht.2.2.le (mul_nonneg (norm_nonneg (U u y)) (norm_nonneg (D u y)))]
+    have ub' (u : ℝ) (hu : u ∈ I) (y : ℝ) (hy : 0<y) :
+        ‖U u y‖^2 ≤ 2*C*(weight y+l*cut L y) :=
+      (ub u (ij hu) y hy).trans (mul_le_mul_of_nonneg_right (by linarith) (add_nonneg (w0 y) (mul_nonneg hl (c0 L y))))
+    obtain ⟨pj,ps,pd⟩ := moving_potential_jet (io.mem_nhds ht) tp hl (by positivity : 0 ≤ 2*C) hL hr
+      (fun τ hτ => mU τ (ij hτ)) (mD t (ij ht)) (fun τ hτ => du τ (ij hτ)) ub' db'
+    let V := rotate clockB U t r
+    have vj := (time_phase (clock_jet tp).1 r).mul (du t (ij ht) r hr)
+    have vp : DifferentiableAt ℝ (fun τ => rotate clockB U τ r) t := vj.differentiableAt
+    have fj : DifferentiableAt ℝ (fun τ => form U τ r (g r)) t :=
+      pj.differentiableAt.mul ((vp.hasDerivAt.norm_sq.differentiableAt.mul_const _).add ((differentiableAt_const (2:ℝ)).mul ((vp.inner ℝ (differentiableAt_const (g r))).pow 2)))
+    have uT : ‖U t r‖^2 ≤ T := by
+      apply le_trans _ bT
+      dsimp only [B]
+      nlinarith only [ub t (ij ht) r hr,mul_le_mul_of_nonneg_left (c1 r) (mul_nonneg hc hl),mul_le_mul_of_nonneg_left (w1 r) hc]
+    have psT : |multiplier U t r| ≤ T := by
+      apply le_trans _ pT
+      dsimp only [P]
+      nlinarith only [ps,mul_le_mul_of_nonneg_left (w1 r) (show 0 ≤ 3*(2*C)^2 by positivity)]
+    have vN : ‖V‖=‖U t r‖ := by dsimp [V,rotate]; rw [norm_mul,phase_norm,one_mul]
+    have inn := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm V (g r)) 2
+    rw [sq_abs,mul_pow] at inn
+    have val : |form U t r (g r)| ≤ 3*T^2*‖g r‖^2 := by
+      change |multiplier U t r*(‖V‖^2*‖g r‖^2+2*⟪V,g r⟫_ℝ^2)| ≤ _
+      rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ ‖V‖^2*‖g r‖^2+2*⟪V,g r⟫_ℝ^2)]
+      have hh : ‖V‖^2*‖g r‖^2+2*⟪V,g r⟫_ℝ^2 ≤ 3*T*‖g r‖^2 := by
+        rw [vN] at inn ⊢
+        nlinarith only [inn,mul_le_mul_of_nonneg_right uT (sq_nonneg ‖g r‖)]
+      exact (mul_le_mul psT hh (by positivity) tn).trans_eq (by ring)
+    have ex := physical_local_hessian_drift U (g r) (l:=1) tp (by norm_num) cb tn
+      (du t (ij ht) r hr).differentiableAt pj.differentiableAt
+      (uT.trans (by nlinarith only [mul_nonneg tn (w0 r)]))
+      (by rw [(du t (ij ht) r hr).deriv]; nlinarith only [db' t ht r hr,xT])
+      (psT.trans (by nlinarith only [mul_nonneg tn (w0 r)]))
+      (by nlinarith only [pd,qT])
+    rw [abs_mul,abs_of_pos tp] at ex
+    refine ⟨fj,val,?_⟩
+    nlinarith only [ex,mul_le_mul_of_nonneg_right hti (abs_nonneg (deriv (fun τ => form U τ r (g r)) t)),
+      mul_le_mul_of_nonneg_right (w1 r) (show 0 ≤ 24*T^2*‖g r‖^2 by positivity),
+      mul_le_mul_of_nonneg_right cb (show 0 ≤ 24*T^2*r^2*‖g r‖^2 by positivity)]
+  let F := fun t r => r^2*form U t r (g r)
+  let F' := fun t r => r^2*deriv (fun τ => form U τ r (g r)) t
+  let E := fun r => 24*T^2*(2*(r^2*‖g r‖^2)+r^4*‖g r‖^2)
+  have iE : Integrable E μ := ((iM.const_mul 2).add iJ).const_mul _
+  have pos : ∀ᵐ r : ℝ ∂μ, 0 < r := ae_restrict_mem measurableSet_Ioi
+  have iF : Integrable (F s) μ := (iM.const_mul (3*T^2)).mono' ((measurable_id.pow_const 2).mul (mform is)).aestronglyMeasurable (by
+    filter_upwards [pos] with r hr
+    dsimp only [F]
+    rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (sq_nonneg _)]
+    exact (mul_le_mul_of_nonneg_left (facts is hr).2.1 (sq_nonneg _)).trans_eq (by ring))
+  have ms := measurable_deriv_slice (io.mem_nhds is) (fun t ht => mform ht) (pos.mono fun r hr => (facts is hr).1)
+  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ:=μ) (F:=F) (F':=F') (bound:=E)
+    (io.mem_nhds is) (Eventually.mono (io.mem_nhds is) fun t ht => ((measurable_id.pow_const 2).mul (mform ht)).aestronglyMeasurable) iF
+    ((measurable_id.pow_const 2).aestronglyMeasurable.mul ms) (by
+      filter_upwards [pos] with r hr
+      intro t ht
+      dsimp only [F',E]
+      rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (sq_nonneg _)]
+      exact (mul_le_mul_of_nonneg_left (facts ht hr).2.2 (sq_nonneg _)).trans_eq (by ring)) iE
+    (pos.mono fun r hr t ht => ((facts ht hr).1.hasDerivAt).const_mul (r^2))).2
+
+#print axioms local_block_derivative
+
+/-- The physical local block itself has the integrable s^(-7/6) drift
+at the quadratic concentration scale. -/
+theorem trapped_local_block_drift {U D : ℝ → ℝ → ℂ} {s l C L A : ℝ} {J : Set ℝ}
+    (a d : ℝ) (v : RayL2) (hJ : J ∈ 𝓝 s) (hs : 4 ≤ s) (hl : 0 ≤ l)
+    (hl' : l ≤ s^(-(2/3):ℝ)) (hb : clockB s ≤ l) (hc : 0 ≤ C) (hL : 0 ≤ L) (hA : l*L ≤ A)
+    (mU : ∀ t ∈ J, Measurable (U t)) (mD : ∀ t ∈ J, Measurable (D t))
+    (du : ∀ t ∈ J, ∀ r>0, HasDerivAt (fun τ => U τ r) (D t r) t)
+    (ub : ∀ t ∈ J, ∀ r>0, ‖U t r‖^2 ≤ C*(weight r+l*cut L r))
+    (db : ∀ t ∈ J, ∀ r>0, s*(‖U t r‖*‖D t r‖) ≤ C*l)
+    (hI : Integrable (trapDensity (fullField a d v)) μ) :
+    let g := fullField a d v
+    |s*deriv (fun t => ∫r, r^2*⟪localDN U t r (g r),g r⟫_ℝ ∂μ) s| ≤
+      72*(driftConstant C A)^2*s^(-(1/6):ℝ)*((2304*Real.pi+2324)*reducedEnergy (Real.sqrt s) v g) := by
+  intro g
+  have sp : 0 < s := by linarith
+  have ht : 2 ≤ Real.sqrt s := (Real.le_sqrt (by norm_num) sp.le).2 (by nlinarith)
+  have jf := local_block_derivative hJ hs hl hc hL mU mD (measurable_fullField a d v) du ub db
+    (trapped_physical_mass a d v ht hI).1 hI
+  have est := (localDN_trapped_drift a d v hJ hs hl hl' hb hc hL hA mU (mD s (mem_of_mem_nhds hJ)) du ub db hI).2
+  rw [jf.deriv,←integral_const_mul,←Real.norm_eq_abs]
+  apply (norm_integral_le_integral_norm _).trans
+  apply le_trans _ est
+  apply le_of_eq
+  apply integral_congr_ae
+  filter_upwards with r
+  rw [Real.norm_eq_abs,abs_mul,abs_mul,abs_of_nonneg (sq_nonneg r),abs_mul]
+  ring
+
+#print axioms trapped_local_block_drift
+
 #print axioms moving_potential_jet
 end HBL.TypeIIDynamicSelection.QuadraticMovingPotential

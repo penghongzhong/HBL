@@ -408,6 +408,45 @@ theorem phase_even (r : ℝ) : B (-r)=B r := by
   · simp [h]
   · simp [B,W,k,quotient h,quotient (neg_ne_zero.mpr h),Real.arctan_neg]
 
+/-- Global first-order envelope used on the support of the joining cutoff. -/
+theorem uniform_matching_slope : ∃ C : ℝ, 0≤C ∧ ∀ r : ℝ, 0≤r →
+    |J r|≤C ∧ |deriv J r|≤C ∧ |B r|≤C*(1+r) ∧ |deriv B r|≤C := by
+  obtain ⟨d,jtail⟩ := matching_bounded
+  have hJ : ContDiff ℝ (⊤:ℕ∞) J := phase_profile_smooth.sub (contDiff_id.div_const _)
+  let m := fun r => |J r|+|deriv J r|
+  have cm : Continuous m := hJ.continuous.abs.add (hJ.continuous_deriv (by norm_num)).abs
+  obtain ⟨v,hv⟩ := (isCompact_Icc.image_of_continuousOn
+    (cm.continuousOn : ContinuousOn m (Icc (0:ℝ) 1))).bddAbove
+  let C := 13+|v|+|d|
+  have hC : 13≤C := by dsimp [C]; linarith [abs_nonneg v,abs_nonneg d]
+  refine ⟨C+1,by linarith,?_⟩
+  intro r hr
+  have bounds : |J r|≤C ∧ |deriv J r|≤C := by
+    rcases le_or_gt r 1 with h|h
+    · have b := hv (mem_image_of_mem m (show r∈Icc (0:ℝ) 1 from ⟨hr,h⟩))
+      change |J r|+|deriv J r| ≤ v at b
+      dsimp [C]; constructor <;> linarith [abs_nonneg (J r),abs_nonneg (deriv J r),le_abs_self v,abs_nonneg d]
+    · refine ⟨(jtail r h.le).trans (by dsimp [C]; linarith [le_abs_self d,abs_nonneg v]),?_⟩
+      have k := phase_tail_deriv h.le
+      have l := Real.log_le_sub_one_of_pos (by positivity : 0<1+r^2)
+      have h2 : 1≤r^2 := by nlinarith only [h.le,mul_nonneg hr (sub_nonneg.mpr h.le)]
+      have : |deriv J r|≤11 := by
+        by_contra! contra
+        nlinarith only [k,l,h2,mul_lt_mul_of_pos_left contra (sq_pos_of_pos (by linarith : 0<r))]
+      linarith
+  have db := (phase_profile_smooth.differentiable (by norm_num) r).hasDerivAt
+  have dj : deriv J r=deriv B r-1/4 := (db.sub ((hasDerivAt_id r).div_const 4)).deriv
+  have value : B r=J r+r/4 := by unfold J;ring
+  have slope : deriv B r=deriv J r+1/4 := by linarith
+  rw [value,slope]
+  have bt := abs_add_le (J r) (r/4)
+  rw [abs_of_nonneg (show 0≤r/4 by positivity)] at bt
+  have dt := abs_add_le (deriv J r) (1/4)
+  norm_num at dt
+  exact ⟨by linarith [bounds.1],by linarith [bounds.2],
+    by nlinarith only [bt,bounds.1,hr,mul_nonneg (by linarith : 0≤C) hr],by linarith [bounds.2]⟩
+
+#print axioms uniform_matching_slope
 #print axioms phase_scale_cancellation
 #print axioms phase_tail_deriv_three
 #print axioms phase_tail_value

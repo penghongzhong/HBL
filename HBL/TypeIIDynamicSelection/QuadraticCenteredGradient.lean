@@ -66,7 +66,7 @@ private theorem product_int {f : ℝ → ℝ} {B x : ℝ} (hx : 0 < x) (mf : Mea
   rw [Real.norm_eq_abs,abs_mul,mul_comm B]
   exact mul_le_mul_of_nonneg_left (b _ (mul_pos hx hz)) (abs_nonneg _)
 
-private theorem center_repr {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r) (mf : Measurable f)
+theorem center_repr {f : ℝ → ℝ} {B r : ℝ} (hr : 0 < r) (mf : Measurable f)
     (i : Integrable f μ) (b : ∀ y, 0 < y → |f y| ≤ B) :
     radialHartreePotential f r = centralMoment f+c*r*∫ z in Ioi (0:ℝ), defect z*f (r*z) := by
   change IntegrableOn f (Ioi 0) at i
