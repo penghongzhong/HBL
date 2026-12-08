@@ -49,7 +49,7 @@ theorem nonlocal_radial_conjugacy (a : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
   rw [integral_congr_ae he,integral_const_mul]
   unfold radialHartreePotential C f
   field_simp [hr.ne']
-  <;> ring
+  ring
 
 /-- Radial expression of the true real linearized Hartree operator.
 This is the positive-radius expression; the Cartesian distributional

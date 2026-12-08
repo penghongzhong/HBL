@@ -24,10 +24,14 @@ private theorem quadratic_row (χ : ℝ → ℝ) (hc : ContDiff ℝ 2 χ)
   have hi := (original16_signed_row_bound b
     (quadraticLogProfile_contDiff χ hc hz om).continuous.measurable.aemeasurable
     M r hM hr hb).1
-  convert hi.const_mul (8*Real.pi*hartreeKappa*bubble r^3) using 1
-  funext t
-  unfold hartreeKernel hartreeRadialLog b
-  ring
+  have he : (fun t => hartreeKernel r t * quadraticLogProfile χ om t) =
+      (fun t => (8*Real.pi*hartreeKappa*bubble r^3) *
+        (bubble t^3*b t*hartreeRadialLog r t)) := by
+    funext t
+    unfold hartreeKernel hartreeRadialLog b
+    ring
+  rw [he]
+  exact hi.const_mul _
 
 /-- The real application of the original affine inverse: the cutoff,
 source and normalization are the original ones. This root proves the
@@ -116,28 +120,33 @@ theorem original19_real_correction_radial
   have hpC : ContDiff ℝ 2 p := hbc.add (contDiff_const.mul (hq.of_le (by simp)))
   have hqC : ContDiff ℝ 2 (fun r => ell*q r) := contDiff_const.mul (hq.of_le (by simp))
   have hbD := hbc.differentiable (by norm_num)
-  have hbDD := (hbc.deriv' (n:=1) (by norm_num)).differentiable (by norm_num)
+  have hbDD := (hbc.deriv' (n:=1)).differentiable (by norm_num)
   have hqD := hqC.differentiable (by norm_num)
-  have hqDD := (hqC.deriv' (n:=1) (by norm_num)).differentiable (by norm_num)
+  have hqDD := (hqC.deriv' (n:=1)).differentiable (by norm_num)
   have hpD := hpC.differentiable (by norm_num)
-  have hpDD := (hpC.deriv' (n:=1) (by norm_num)).differentiable (by norm_num)
+  have hpDD := (hpC.deriv' (n:=1)).differentiable (by norm_num)
   have hqLp := general_affine_conjugate_memLp q hq.continuous 2 le_rfl hqfar
   have hpRow (r : ℝ) (hr : 0 < r) :
       IntegrableOn (fun t => hartreeKernel r t*p t) (Ioi 0) := by
     have hbRow := quadratic_row χ hχ2 hz hf om r hr
     have hqRow := nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le
-    convert hbRow.add (hqRow.const_mul ell) using 1
-    funext t
-    unfold p
-    simp only [Pi.add_apply]
-    ring
+    have he : (fun t => hartreeKernel r t*p t) =
+        (fun t => hartreeKernel r t*b t + ell*(hartreeKernel r t*q t)) := by
+      funext t
+      unfold p
+      ring
+    rw [he]
+    exact hbRow.add (hqRow.const_mul ell)
   have hpEq (r : ℝ) (hr : 0 < r) :
       hPlusApply p r = hPlusApply b r + ell*hPlusApply q r := by
     have hbRow := quadratic_row χ hχ2 hz hf om r hr
     have hqRow : IntegrableOn (fun t => hartreeKernel r t*(ell*q t)) (Ioi 0) := by
-      convert (nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le).const_mul ell using 1
-      funext t
-      ring
+      have he : (fun t => hartreeKernel r t*(ell*q t)) =
+          (fun t => ell*(hartreeKernel r t*q t)) := by
+        funext t
+        ring
+      rw [he]
+      exact (nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le).const_mul ell
     change hPlusApply (fun r => b r+ell*q r) r = _
     rw [hPlus_add_positive b (fun t => ell*q t) hr
       (fun t _ => hbD t) (fun t _ => hqD t) (hbDD r) (hqDD r) hbRow hqRow,
