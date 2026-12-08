@@ -70,9 +70,7 @@ theorem spatial_phase_laplacian (p : ℝ → ℝ) (Z : ℝ → ℂ) {r : ℝ} (h
     ((hpp.hasDerivAt.ofReal_comp.const_mul Complex.I).mul (hZ r hr).hasDerivAt))
   rw [complexRadialLaplacian, (hd.congr_of_eventuallyEq eq).deriv, eq.eq_of_nhds]
   unfold complexRadialLaplacian
-  ring_nf
-  simp only [Complex.I_sq]
-  ring
+  linear_combination (unitPhase (p r) * ((deriv p r : ℝ) : ℂ)^2 * Z r) * Complex.I_sq
 
 /-- Pullback of the original Hartree equation by an arbitrary real
 space-time phase. All new terms are explicit local differential terms. -/
