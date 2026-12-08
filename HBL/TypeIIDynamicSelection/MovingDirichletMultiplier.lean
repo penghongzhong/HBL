@@ -1,5 +1,6 @@
 import HBL.TypeIIDynamicSelection.MovingPhaseHessianGain
 import HBL.MonopoleFredholmDecay
+import HBL.TypeIIDynamicSelection.ActualHartreeRieszMeasurability
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 /-! The local matrix multiplying the derivative of the test in the radial
@@ -84,7 +85,8 @@ theorem multiplier_norm_le {s R b r : ℝ} (hs : 0 < s) (hR : 1 ≤ R) (hwin : R
   have hwB : bubble r * |core R r| ≤ 2 := by
     apply (mul_le_mul_of_nonneg_left (core_growth R r hr) hW).trans
     unfold bubble
-    field_simp [ne_of_gt (Real.sqrt_pos.2 (show (0:ℝ)<1+r^2 by positivity))]
+    rw [show (Real.sqrt (1+r^2))⁻¹ * (2*Real.sqrt (1+r^2)) = 2 by
+      field_simp [ne_of_gt (Real.sqrt_pos.2 (show (0:ℝ)<1+r^2 by positivity))]]
   have hwB2 := pow_le_pow_left₀ (mul_nonneg hW (abs_nonneg _)) hwB 2
   rw [mul_pow, sq_abs] at hwB2
   have hI : ‖(⟨0,core R r⟩ : ℂ)‖ ≤ |core R r| := by
@@ -122,19 +124,52 @@ theorem multiplier_norm_le {s R b r : ℝ} (hs : 0 < s) (hR : 1 ≤ R) (hwin : R
   rw [multiplier_identity]
   exact ((norm_add_le _ _).trans (add_le_add d1 d2)).trans_eq (by ring)
 
+private theorem multiplier_measurable (R b : ℝ) (k : ℝ → ℂ) (hk : Measurable k) :
+    Measurable (fun r => gradientMultiplier R b r (k r)) := by
+  have hW : Measurable bubble := bubble_contDiff_infty.continuous.measurable
+  have hc := (core_continuous R).measurable
+  have hU : Measurable (field R b) := by
+    have he : field R b = fun x => (bubble x : ℂ) +
+        (((b * core R x : ℝ) : ℂ) * Complex.I) := by
+      funext x
+      apply Complex.ext <;> simp [field]
+    rw [he]
+    fun_prop
+  have hi : Measurable (fun x => (⟨0,core R x⟩ : ℂ)) := by
+    have he : (fun x => (⟨0,core R x⟩ : ℂ)) =
+        fun x => ((core R x : ℂ) * Complex.I) := by
+      funext x
+      apply Complex.ext <;> simp
+    rw [he]
+    fun_prop
+  have hP := actual_radialHartreePotential_measurable _ (hU.norm.pow_const 4)
+  have hP0 := actual_radialHartreePotential_measurable _ (hW.pow_const 4)
+  have hD (f : ℝ → ℂ) (hf : Measurable f) :
+      Measurable (fun r => actualHartreeComplexCubicLinear (f r) (k r)) := by
+    unfold actualHartreeComplexCubicLinear actualHartreeComplexRealPair
+    fun_prop
+  simp_rw [multiplier_identity]
+  exact ((Complex.measurable_ofReal.comp (hP.sub hP0)).mul (hD _ hU)).add
+    ((measurable_const.mul (Complex.measurable_ofReal.comp hP0)).mul (hD _ hi))
+
 /-- The radial three-dimensional Dirichlet L² multiplier bound, written
 in the coordinate r k(r) on the positive half-line. In particular k may
 be the radial derivative of any smooth finite-energy complex test. -/
-theorem multiplier_dirichlet_L2 (k : ℝ → ℂ) {s R b : ℝ}
+theorem multiplier_dirichlet_L2 (k : ℝ → ℂ) (hk : Measurable k) {s R b : ℝ}
     (hs : 0 < s) (hR : 1 ≤ R) (hwin : R^2 ≤ s) (hb : |b| ≤ 1/s) :
     eLpNorm (fun r : ℝ => (r : ℂ)*gradientMultiplier R b r (k r)) 2 (volume.restrict (Ioi 0)) ≤
       ENNReal.ofReal ((9792*363+36)/(s*Real.sqrt s)) *
         eLpNorm (fun r : ℝ => (r : ℂ)*k r) 2 (volume.restrict (Ioi 0)) := by
+  have hout := Complex.measurable_ofReal.mul (multiplier_measurable R b k hk)
+  have hin := Complex.measurable_ofReal.mul hk
+  have hdom : ∀ᵐ r : ℝ ∂volume.restrict (Ioi 0), ‖(r:ℂ)*gradientMultiplier R b r (k r)‖ ≤
+      ((9792*363+36)/(s*Real.sqrt s))*‖(r:ℂ)*k r‖ := by
+    filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) measurableSet_Ioi] with r hr
+    rw [norm_mul, norm_mul]
+    exact (mul_le_mul_of_nonneg_left (multiplier_norm_le hs hR hwin hb hr (k r))
+      (norm_nonneg (r:ℂ))).trans_eq (by ring)
   apply eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-  filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) measurableSet_Ioi] with r hr
-  rw [norm_mul, norm_mul]
-  exact (mul_le_mul_of_nonneg_left (multiplier_norm_le hs hR hwin hb hr (k r))
-    (norm_nonneg (r:ℂ))).trans_eq (by ring)
+  all_goals first | exact hout.aestronglyMeasurable | exact hin.aestronglyMeasurable | exact hdom
 
 #print axioms multiplier_identity
 #print axioms multiplier_norm_le

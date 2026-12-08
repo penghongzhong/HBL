@@ -6,6 +6,7 @@ on:
       - 'HBL/TypeIIDynamicSelection/MovingDirichletMultiplier.lean'
       - 'HBL/TypeIIDynamicSelection/MovingPhaseHessianGain.lean'
       - 'HBL/MonopoleFredholmDecay.lean'
+      - 'HBL/TypeIIDynamicSelection/ActualHartreeRieszMeasurability.lean'
       - '.github/workflows/hbl-dyn-213-moving-dirichlet-multiplier.yml'
   workflow_dispatch:
 permissions:
@@ -71,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.MovingPhaseHessianGain HBL.MonopoleFredholmDecay > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.MovingPhaseHessianGain HBL.MonopoleFredholmDecay HBL.TypeIIDynamicSelection.ActualHartreeRieszMeasurability > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
