@@ -73,7 +73,6 @@ theorem normalized_cartesian_equation
   obtain ⟨hi,hrow⟩ := normalized_quadratic_cartesian_row χ h A hχ hz hf om ell σ hs
     hw hcont hrep x hx0
   refine ⟨hi,?_⟩
-  change cartesianRealOperator (fun y => A ‖y‖) x = om*bubble ‖x‖
   unfold cartesianRealOperator
   rw [cartesian_laplacian_radial A hd x hx0 hdx,hrow,← hex]
   unfold radialRealOperator radialLaplacian
