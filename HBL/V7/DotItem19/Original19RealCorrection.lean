@@ -32,7 +32,8 @@ private theorem quadratic_row (χ : ℝ → ℝ) (hc : ContDiff ℝ 2 χ)
 /-- The real application of the original affine inverse: the cutoff,
 source and normalization are the original ones. This root proves the
 actual radial equation a.e. on positive radii and the constant tail;
-Cartesian regularity and the refined cubic limit are separate remaining
+The exact refined cubic limit is now obtained for the same representative;
+Cartesian regularity and linear dependence are separate remaining
 obligations of the full original environment. -/
 theorem original19_real_correction_radial
     (χ ζ : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
@@ -52,8 +53,11 @@ theorem original19_real_correction_radial
       a 0 = 0 ∧
       (∀ᵐ r ∂halfLineMeasure, hPlusApply a r = ω*resonanceMinus r) ∧
       (∀ᵐ r ∂halfLineMeasure, radialRealOperator (fun t => a t/t) r = ω*bubble r) ∧
+      Differentiable ℝ a ∧ Continuous (deriv a) ∧
       ∃ d : ℝ, Tendsto (fun r => a r-(-ω/2*r^2+ell*r-5*ω*Real.log r))
-        atTop (𝓝 d) := by
+        atTop (𝓝 d) ∧
+        Tendsto (fun r => r*(a r-(-ω/2*r^2+ell*r-5*ω*Real.log r+d)))
+          atTop (𝓝 (hartreeKappa*ω*Real.pi^3-9*ell/2)) := by
   dsimp only
   let b := quadraticLogProfile χ ω
   let F₀ := quadraticLogResidual χ ω
@@ -163,13 +167,63 @@ theorem original19_real_correction_radial
     have haDD := (((hpDD r).hasDerivAt.add hd).congr_of_eventuallyEq hde).differentiableAt
     rw [radial_real_operator_conjugacy a haD hr haDD,he,resonanceMinus_def]
     field_simp [ne_of_gt hr]
-  refine ⟨hI,hEll,k,hkd,hkw,hkn,?_,haEq,haRad,?_⟩
-  · simp [b,quadraticLogProfile,hz 0 (by norm_num),physicalGreen_zero]
-  · refine ⟨∫ t, t*g t ∂halfLineMeasure,?_⟩
-    apply (physicalGreen_tendsto_moment g hi hm).congr'
+  have haZero : a 0 = 0 := by
+    simp [a,p,b,q,k,quadraticLogProfile,hz 0 (by norm_num),physicalGreen_zero]
+  have hG := halfLineMinGreen_C1_of_integrable g hi
+  have haDer (r : ℝ) : HasDerivAt a
+      (deriv p r + halfLineL1GreenSlope g r) r :=
+    (hpD r).hasDerivAt.add (hG.1 r)
+  have haDiff : Differentiable ℝ a := fun r => (haDer r).differentiableAt
+  have hDer : deriv a = fun r => deriv p r + halfLineL1GreenSlope g r :=
+    funext fun r => (haDer r).deriv
+  have hpC1 : ContDiff ℝ 1 (deriv p) :=
+    (contDiff_succ_iff_deriv.mp (show ContDiff ℝ (1+1) p from hpC)).2.2
+  have haC : Continuous (deriv a) := by
+    rw [hDer]
+    exact hpC1.continuous.add hG.2
+  have hExt : ∀ᶠ r in atTop,
+      a r = -ω/2*r^2+ell*r-5*ω*Real.log r+halfLineMinGreen g r := by
     filter_upwards [eventually_ge_atTop (2:ℝ)] with r hr
+    change a r = -ω/2*r^2+ell*r-5*ω*Real.log r+k r
     simp only [a,p,b,quadraticLogProfile,quadraticLogBare,q,hf r hr,one_mul]
     ring
+  have hNp (r : ℝ) (hr : 0 < r) :
+      nonlocalApply p r = nonlocalApply b r + ell*nonlocalApply q r := by
+    have hbRow := quadratic_row χ hχ2 hz hf ω r hr
+    have hqRow := nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le
+    unfold nonlocalApply
+    have he : (fun t => hartreeKernel r t*p t) =
+        (fun t => hartreeKernel r t*b t + ell*(hartreeKernel r t*q t)) := by
+      funext t
+      unfold p
+      ring
+    rw [he,integral_add hbRow (hqRow.const_mul ell),integral_const_mul]
+  have hNa (r : ℝ) (hr : 0 < r) :
+      nonlocalApply a r = nonlocalApply p r + nonlocalApply k r := by
+    unfold nonlocalApply
+    change (∫ t, hartreeKernel r t*(p t+k t) ∂halfLineMeasure) = _
+    simp only [mul_add]
+    exact integral_add (hpRow r hr)
+      (nonlocalApply_integrable_of_weighted_memLp k hkLp hr.le)
+  have hSource : ∀ᶠ r in atTop,
+      g r = ω*resonanceMinus r + 3*potential r*a r +
+        nonlocalApply a r - ω + 5*ω/r^2 := by
+    filter_upwards [eventually_gt_atTop (2:ℝ)] with r hr
+    have hr0 : 0 < r := by linarith
+    rw [hNa r hr0,hNp r hr0]
+    unfold g F F₀ quadraticLogResidual
+    rw [hek r hr0.le,hT r]
+    unfold hPlusApply
+    rw [quadraticLogProfile_second_deriv_far χ hf ω r hr,
+      (general_minus_tail_derivatives q 2 hqfar r hr).2]
+    unfold a p potential
+    ring
+  refine ⟨hI,hEll,k,hkd,hkw,hkn,haZero,haEq,haRad,haDiff,haC,
+    ∫ t, t*g t ∂halfLineMeasure, ?_, ?_⟩
+  · exact HBL.V7.DirichletGreenActualSlope.reconstructed_real_constant_tail
+      a g ω ell hi hm hExt
+  · exact HBL.V7.DirichletGreenReconstructedEnvelope.reconstructed_refined_tail_of_C1
+      a g ω ell hi hm haZero haDiff haC hExt hSource
 
 #check @original19_real_correction_radial
 #print axioms original19_real_correction_radial
