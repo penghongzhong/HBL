@@ -100,15 +100,15 @@ private theorem actual_X_row {r : ℝ} (hr : 0 < r) :
   field_simp
   linarith only [h]
 
-/-- A regular second profile satisfying all three actual stationary rows
-with the original fixed monopole, including the nonlocal quadratic row. -/
-theorem exists_stationary_core :
-    ∃ (T : ℝ → ℝ) (C : ℝ), 0 ≤ C ∧ ContinuousOn T (Ici 0) ∧
-      (∀ r, 1 ≤ r → |T r| ≤ sourceBound*Real.log (1+r^2)/2+C) ∧ StationaryCore bubble monopoleRadialProfile T := by
-  obtain ⟨T,C,hC,cT,mT,far,ht⟩ := exists_regular_second_correction
+theorem stationary_core_of_second {T : ℝ → ℝ}
+    (mT : MemLp (fun y => weightedGreenDecay y*(y*T y)) 2 halfLineMeasure)
+    (ht : ∀ r, 0 < r → DifferentiableAt ℝ T r ∧ DifferentiableAt ℝ (deriv T) r ∧
+      -radialLaplacian T r-9*W r^4*T r-
+        4*W r^3*radialHartreePotential (fun y => W y^3*T y) r=QuadraticSecondSource.source r) :
+    StationaryCore W X T := by
   have bd := contDiff_infty_iff_deriv.mp bubble_contDiff_infty
   have d (t : ℝ) (h : 0 < t) := (certified_X t h).1
-  refine ⟨T,C,hC,cT,far,?_,?_,?_,?_,?_⟩
+  refine ⟨?_,?_,?_,?_,?_⟩
   · intro t h
     exact ⟨bd.1 t,(div_radius_hasDerivAt monopoleProfile h (d t h)).differentiableAt,(ht t h).1⟩
   · intro t h
@@ -130,6 +130,14 @@ theorem exists_stationary_core :
       (4*radialHartreePotential (fun y => W y^3*T y) r+6*radialHartreePotential f₂ r)*W r^3-
       3*(1+4*radialHartreePotential f₁ r)*W r^2*X r
     nlinarith only [h]
+
+/-- A regular second profile satisfying all three actual stationary rows
+with the original fixed monopole, including the nonlocal quadratic row. -/
+theorem exists_stationary_core :
+    ∃ (T : ℝ → ℝ) (C : ℝ), 0 ≤ C ∧ ContinuousOn T (Ici 0) ∧
+      (∀ r, 1 ≤ r → |T r| ≤ sourceBound*Real.log (1+r^2)/2+C) ∧ StationaryCore bubble monopoleRadialProfile T := by
+  obtain ⟨T,C,hC,cT,mT,far,ht⟩ := exists_regular_second_correction
+  exact ⟨T,C,hC,cT,far,stationary_core_of_second mT ht⟩
 
 /-- The differentiated static residual estimate now uses the constructed
 profiles and has no elliptic equation or Fredholm invertibility premise. -/
