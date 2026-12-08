@@ -42,7 +42,7 @@ theorem selected_bubble_bounded_energy_and_no_extension (t₀ T : ℝ) (ht : t�
   · rintro ⟨v,hv,heq⟩
     apply hnon (v T)
     have hv' : Tendsto v (𝓝[<] T) (𝓝 (v T)) :=
-      hv.mono (fun x hx => le_of_lt hx)
+      hv.mono Iio_subset_Iic_self
     apply hv'.congr'
     filter_upwards [Ico_mem_nhdsLT ht] with t ht'
     exact heq ht'
