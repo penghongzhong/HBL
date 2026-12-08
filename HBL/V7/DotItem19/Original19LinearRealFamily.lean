@@ -147,7 +147,7 @@ private theorem radial_operator_rep (a : ℝ → ℝ) {r : ℝ} (hr : 0 < r) :
 normalized actual real-channel corrections, including the corrected
 origin value and refined tail of each member. Full Cartesian regularity
 beyond the continuous origin and zero scalar flux is still separate. -/
-theorem original19_linear_real_family
+theorem original19_linear_real_family_with_origin
     (χ ζ : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
     (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
     (hζc : Continuous ζ) (hζs : HasCompactSupport ζ)
@@ -159,6 +159,9 @@ theorem original19_linear_real_family
       let a := fun r => quadraticLogProfile χ om r + ell*(χ r*r) + h r
       let a₁ := fun r => quadraticLogProfile χ 1 r + realEll χ 1*(χ r*r) + h₁ r
       let A := realRadialRepresentative a
+      (a 0 = 0 ∧ Differentiable ℝ a ∧ Continuous (deriv a) ∧
+        ∃ m g : ℝ → ℝ, ContDiff ℝ 1 m ∧ Integrable g halfLineMeasure ∧
+          deriv a = fun r => om*(m r + deriv (halfLineMinGreen g) r)) ∧
       ell = om*realEll χ 1 ∧
       a = (fun r => om*a₁ r) ∧
       A = (fun r => om*realRadialRepresentative a₁ r) ∧
@@ -174,9 +177,9 @@ theorem original19_linear_real_family
         atTop (𝓝 (om*d₁)) ∧
       Tendsto (fun r => r*(a r-(-om/2*r^2+ell*r-5*om*Real.log r+om*d₁)))
         atTop (𝓝 (hartreeKappa*om*Real.pi^3-9*ell/2)) := by
-  have hu := original19_real_correction_radial χ ζ hχ hz hf hζc hζs hζ σ 1 hσlo hσhi
+  have hu := original19_real_correction_radial_with_origin χ ζ hχ hz hf hζc hζs hζ σ 1 hσlo hσhi
   dsimp only at hu
-  obtain ⟨hI,hEll,h₁,hb,hw,hn,ha0,he,hRad,hd,hc,d₁,ht,hFine⟩ := hu
+  obtain ⟨hI,hEll,h₁,hb,hw,hn,hdecomp,ha0,he,hRad,hd,hc,d₁,ht,hFine⟩ := hu
   let a₁ := fun r => quadraticLogProfile χ 1 r+realEll χ 1*(χ r*r)+h₁ r
   refine ⟨h₁,d₁,?_⟩
   intro om
@@ -245,7 +248,12 @@ theorem original19_linear_real_family
     change om * a₁ 0 = 0
     rw [ha0,mul_zero]
   obtain ⟨hcont,hflux⟩ := real_radial_origin_control a haZ hda hca
-  refine ⟨hell,ha,hA,zeroSlope_scale h₁ hb om,hhw,hhn,hi,hEll',haEq,hAEq,hcont,hflux,?_,?_⟩
+  obtain ⟨m,g,hm,hg,hmg⟩ := hdecomp
+  change deriv a₁ = fun r => m r + deriv (halfLineMinGreen g) r at hmg
+  have hDa : deriv a = fun r => om*(m r + deriv (halfLineMinGreen g) r) := by
+    funext r
+    rw [ha,deriv_const_mul_field,hmg]
+  refine ⟨⟨haZ,hda,hca,m,g,hm,hg,hDa⟩,hell,ha,hA,zeroSlope_scale h₁ hb om,hhw,hhn,hi,hEll',haEq,hAEq,hcont,hflux,?_,?_⟩
   · have h := ht.const_mul om
     apply h.congr'
     filter_upwards with r
@@ -269,6 +277,38 @@ theorem original19_linear_real_family
       r*(a r-(-om/2*r^2+ell*r-5*om*Real.log r+om*d₁))
     rw [ha,hell]
     ring
+
+theorem original19_linear_real_family
+    (χ ζ : ℝ → ℝ) (hχ : ContDiff ℝ ∞ χ)
+    (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
+    (hζc : Continuous ζ) (hζs : HasCompactSupport ζ)
+    (hζ : (∫ r, ζ r*resonancePlus r ∂halfLineMeasure) ≠ 0)
+    (σ : ℝ) (hσlo : 3/2 < σ) (hσhi : σ < 2) :
+    ∃ (h₁ : ℝ → ℝ) (d₁ : ℝ), ∀ om : ℝ,
+      let h := fun r => om*h₁ r
+      let ell := realEll χ om
+      let a := fun r => quadraticLogProfile χ om r + ell*(χ r*r) + h r
+      let a₁ := fun r => quadraticLogProfile χ 1 r + realEll χ 1*(χ r*r) + h₁ r
+      let A := realRadialRepresentative a
+      ell = om*realEll χ 1 ∧
+      a = (fun r => om*a₁ r) ∧
+      A = (fun r => om*realRadialRepresentative a₁ r) ∧
+      ZeroSlopeDirichlet h ∧ InWeightedL2 (-σ) h ∧
+      (∫ r, ζ r*h r ∂halfLineMeasure) = 0 ∧
+      IntegrableOn (fun r => resonancePlus r*quadraticLogResidual χ om r) (Ioi 0) ∧
+      ell = 2*(∫ r in Ioi (0:ℝ), resonancePlus r*quadraticLogResidual χ om r) ∧
+      (∀ᵐ r ∂halfLineMeasure, hPlusApply a r = om*resonanceMinus r) ∧
+      (∀ᵐ r ∂halfLineMeasure, radialRealOperator A r = om*bubble r) ∧
+      ContinuousOn A (Ici 0) ∧
+      Tendsto (fun r => r^2*deriv A r) (𝓝[>] (0:ℝ)) (𝓝 0) ∧
+      Tendsto (fun r => a r-(-om/2*r^2+ell*r-5*om*Real.log r))
+        atTop (𝓝 (om*d₁)) ∧
+      Tendsto (fun r => r*(a r-(-om/2*r^2+ell*r-5*om*Real.log r+om*d₁)))
+        atTop (𝓝 (hartreeKappa*om*Real.pi^3-9*ell/2)) := by
+  obtain ⟨h₁,d₁,hs⟩ := original19_linear_real_family_with_origin χ ζ hχ hz hf hζc hζs hζ σ hσlo hσhi
+  exact ⟨h₁,d₁,fun om => (hs om).2⟩
+
+#print axioms original19_linear_real_family_with_origin
 
 private theorem dirichlet_second_differentiable_ae (h : ℝ → ℝ) (hb : ZeroSlopeDirichlet h) :
     ∀ᵐ r ∂halfLineMeasure, DifferentiableAt ℝ (deriv h) r := by
