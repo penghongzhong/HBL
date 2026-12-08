@@ -124,7 +124,7 @@ theorem exists_weak_hartree_limit {Qn : ℕ → ℝ → RayL2} {Tn : ℕ → ℝ
           Tendsto (fun n => ⟪w,Qn (k (a n)) (y n)⟫_ℂ) atTop (𝓝 ⟪w,Q t⟫_ℂ) := by
   classical
   let V (n : ℕ) (t : ℝ) : RayL2 := if t ∈ Ioo t₀ (Tn n) then Qn n t else 0
-  have hV (n : ℕ) (t : ℝ) (ht : t ∈ Ioo t₀ (Tn n)) : V n t = Qn n t := by simp [V,ht]
+  have hV (n : ℕ) (t : ℝ) (ht : t ∈ Ioo t₀ (Tn n)) : V n t = Qn n t := ite_eq_left ht
   have hVs (n : ℕ) : satisfiesHartree (V n) t₀ (Tn n) := by
     intro t ht φ hφ hc hs
     change HasDerivAt (fun x => testedField φ (V n x)) (testedRHS φ (V n t)) t
@@ -136,7 +136,7 @@ theorem exists_weak_hartree_limit {Qn : ℕ → ℝ → RayL2} {Tn : ℕ → ℝ
   have hVb (n : ℕ) (t : ℝ) : ‖V n t‖ ≤ M := by
     by_cases ht : t ∈ Ioo t₀ (Tn n)
     · exact (hV n t ht) ▸ hball n t ht
-    · simpa [V,ht] using hM
+    · simpa only [V,ite_eq_right ht,norm_zero] using hM
   have hVp (n : ℕ) (t : ℝ) : PositiveRay (V n t) := by
     by_cases ht : t ∈ Ioo t₀ (Tn n)
     · exact (hV n t ht) ▸ hpos n t ht
