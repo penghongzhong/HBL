@@ -83,7 +83,7 @@ theorem rayField_hardy (q : RayL2) :
       exact weighted q hr
     _ = _ := by rw [lintegral_const_mul' _ _ (by norm_num),hd,← mul_assoc]; norm_num
 
-private theorem total_energy (q : RayL2) : (∫⁻ y, ‖q y‖ₑ^2) = ‖q‖ₑ^2 := by
+theorem total_energy (q : RayL2) : (∫⁻ y, ‖q y‖ₑ^2) = ‖q‖ₑ^2 := by
   rw [Lp.enorm_def,eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)
     (Lp.stronglyMeasurable q).aestronglyMeasurable]
   norm_num only [ENNReal.toReal_ofNat,ENNReal.rpow_two]
