@@ -3,7 +3,8 @@ import HBL.SelectedClockSourceVariationLipschitz
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 noncomputable section
-open MeasureTheory Set Filter
+open MeasureTheory Set Filter Metric
+open scoped NNReal ENNReal
 namespace HBL.DynamicAudit.PhysicalSobolevChirp
 open HBL.DynamicAudit.PhysicalChirpScale HBL.DynamicAudit.ActualChirpScale
 open HBL.DynamicAudit.ExactSelectedChirp HBL.DynamicAudit.RowDifference
@@ -12,8 +13,9 @@ open HBL.DynamicAudit.SourceVariationUnweighted HBL.DynamicAudit.SourceVariation
 
 private def density (q : ℝ) (ξ : X) : ℝ≥0 := Real.toNNReal ((‖ξ‖^q)^2)
 
-private theorem density_measurable (q : ℝ) : Measurable (density q) :=
-  ((continuous_norm.measurable.pow_const q).pow_const (2:ℕ)).real_toNNReal
+private theorem density_measurable (q : ℝ) : Measurable (density q) := by
+  have hn : Measurable (fun ξ : X => ‖ξ‖) := continuous_norm.measurable
+  exact ((hn.pow_const q).pow_const (2:ℕ)).real_toNNReal
 
 def sobolevMeasure (q : ℝ) : Measure X :=
   volume.withDensity (fun ξ => (density q ξ : ℝ≥0∞))
@@ -85,7 +87,7 @@ theorem sobolev_spectrum_transfer (q : ℝ) (u : PhysicalL2) (f : ℝ → ℂ)
   refine ⟨hU,?_⟩
   have hrepr : (∫ ξ : X, ‖U ξ‖^2 ∂sobolevMeasure q) = physicalSobolevSquare q u := by
     unfold sobolevMeasure physicalSobolevSquare
-    rw [integral_withDensity_eq_integral_smul (density_measurable q)]
+    rw [integral_withDensity_eq_integral_smul (density_measurable q) (fun ξ : X => ‖U ξ‖^2)]
     apply integral_congr_ae
     filter_upwards with ξ
     rw [NNReal.smul_def]
@@ -98,6 +100,37 @@ theorem sobolev_spectrum_transfer (q : ℝ) (u : PhysicalL2) (f : ℝ → ℂ)
   filter_upwards [hs] with ξ hξ
   rw [hξ]
 
+/-- A continuous radial spectrum with finite first homogeneous moment already
+belongs to Euclidean L². Continuity controls the unit frequency ball; the
+weight controls its complement. -/
+theorem radial_memLp_of_first_sobolev (f : ℝ → ℂ) (hc : Continuous f)
+    (hf : MemLp f 2 (radialSobolevMeasure 1)) : MemLp f 2 radialSpectralMeasure := by
+  let F := fun ξ : X => f ‖ξ‖
+  have hC : Continuous F := hc.comp continuous_norm
+  have hM : MemLp F 2 (sobolevMeasure 1) := hf.comp_measurePreserving (radius_preserving 1)
+  have hI := (memLp_two_iff_integrable_sq_norm hM.aestronglyMeasurable).mp hM
+  have hW : Integrable (fun ξ : X => ‖ξ‖^2 * ‖F ξ‖^2) volume := by
+    have h := (integrable_withDensity_iff_integrable_smul (density_measurable 1)).1 hI
+    convert h using 1
+    funext ξ
+    simp [density, NNReal.smul_def, smul_eq_mul]
+  have hi : IntegrableOn (fun ξ : X => ‖F ξ‖^2) (Metric.closedBall 0 1) volume :=
+    (hC.norm.pow 2).continuousOn.integrableOn_compact (isCompact_closedBall _ _)
+  have ho : IntegrableOn (fun ξ : X => ‖F ξ‖^2) (Metric.closedBall 0 1)ᶜ volume := by
+    apply hW.integrableOn.mono' (hC.norm.pow 2).aestronglyMeasurable
+    have hset : MeasurableSet ((Metric.closedBall (0:X) (1:ℝ))ᶜ) :=
+      Metric.isClosed_closedBall.measurableSet.compl
+    filter_upwards [ae_restrict_mem (μ := volume) hset] with ξ hx
+    have hx' : 1 < ‖ξ‖ := by
+      simpa only [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le] using hx
+    rw [Real.norm_eq_abs,abs_of_nonneg (sq_nonneg _)]
+    exact le_mul_of_one_le_left (sq_nonneg _) (by nlinarith)
+  have hfull : Integrable (fun ξ : X => ‖F ξ‖^2) volume := by
+    simpa only [Set.union_compl_self,integrableOn_univ] using hi.union ho
+  apply (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).mpr
+  apply (integrable_map_measure (hc.norm.pow 2).aestronglyMeasurable continuous_norm.aemeasurable).2
+  exact hfull
+
 theorem physical_selected_two_sobolev_lipschitz (c₀ c₁ : ℂ) (ell₀ ell₁ : ℝ → ℝ)
     (s t a b δ C M ε : ℝ)
     (h₀ : ∀ u, 0 < ell₀ u) (h₁ : ∀ u, 0 < ell₁ u) (hst : s ≤ t)
@@ -107,8 +140,6 @@ theorem physical_selected_two_sobolev_lipschitz (c₀ c₁ : ℂ) (ell₀ ell₁
     (f₀ f₁ : ℝ → ℂ) (hf₀ : Differentiable ℝ f₀) (hf₁ : Continuous f₁)
     (hab : a ≤ b) (hc₀ : ‖c₀‖ ≤ C) (hc₁ : ‖c₁‖ ≤ C)
     (hcd : ‖c₁-c₀‖ ≤ C*δ) (hd : b-a ≤ δ)
-    (hbase₀ : MemLp (dilate f₀ a) 2 radialSpectralMeasure)
-    (hbase₁ : MemLp (dilate f₁ b) 2 radialSpectralMeasure)
     (hmom : ∀ q ∈ ({1,25/16} : Set ℝ), ∃ G,
       SourceMoments (radialSobolevMeasure q) f₀ f₁ G a b δ M) :
     ∃ u₀ u₁ : PhysicalL2,
@@ -125,6 +156,12 @@ theorem physical_selected_two_sobolev_lipschitz (c₀ c₁ : ℂ) (ell₀ ell₁
   let p₁ := selectedTerminalChirp ell₁ s t
   let R₀ := row c₀ p₀ a f₀
   let R₁ := row c₁ p₁ b f₁
+  obtain ⟨G₁,hFirst⟩ := hmom 1 (by simp)
+  have hbase₀ := radial_memLp_of_first_sobolev (dilate f₀ a)
+    (hf₀.continuous.comp (continuous_const.mul continuous_id)) hFirst.base
+  have hbase₁ := radial_memLp_of_first_sobolev (dilate f₁ b)
+    (hf₁.comp (continuous_const.mul continuous_id))
+    (second_input_mem f₀ f₁ hf₀ G₁ a b δ M hab (radialSobolevMeasure 1) hFirst)
   have hL := row_mem c₀ p₀ a f₀ hf₀.continuous radialSpectralMeasure hbase₀
   have hR := row_mem c₁ p₁ b f₁ hf₁ radialSpectralMeasure hbase₁
   let u₀ := inverseRadialFourier (hL.toLp _)
@@ -164,10 +201,10 @@ theorem physical_selected_two_sobolev_lipschitz (c₀ c₁ : ℂ) (ell₀ ell₁
     _ ≤ 2*(C^2*(δ^2*M^2)+3*(C^2*δ^2*M^2+(C*δ)^2*M^2+
         C^2*(2*ε^2*δ)^2*M^2)) := by
       gcongr
-      all_goals first | exact hm.input_sq | exact hm.base_sq | exact hm.env_sq | exact hm.moment_sq
-        | exact h0 | exact h1 | exact h2 | exact h3 | exact h4 | exact hc₀ | exact hc₁ | exact hcd | exact hd | exact hp | positivity
+      all_goals first | exact hm.input_sq | exact hm.base_sq | exact hm.env_sq | exact hm.moment_sq | exact h0 | exact h1 | exact h2 | exact h3 | exact h4 | exact hc₀ | exact hc₁ | exact hcd | exact hd | exact hp | positivity
     _ = _ := by ring
 
+#print axioms radial_memLp_of_first_sobolev
 #print axioms sobolev_spectrum_transfer
 #print axioms physical_selected_two_sobolev_lipschitz
 end HBL.DynamicAudit.PhysicalSobolevChirp

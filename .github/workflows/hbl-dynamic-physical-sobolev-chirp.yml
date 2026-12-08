@@ -70,7 +70,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["sobolev_spectrum_transfer","physical_selected_two_sobolev_lipschitz"]
+          targets=["radial_memLp_of_first_sobolev","sobolev_spectrum_transfer","physical_selected_two_sobolev_lipschitz"]
           for n in targets:
               name='HBL.DynamicAudit.PhysicalSobolevChirp.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
