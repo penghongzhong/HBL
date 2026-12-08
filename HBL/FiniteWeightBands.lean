@@ -32,14 +32,14 @@ private theorem clear_band (pending : S → Finset ℝ) (step : S → S → Prop
     intro u hn hu
     by_cases done : ∀ v ∈ pending u, hi ≤ v
     · exact ⟨u, .refl, done⟩
-    push_neg at done
+    push Not at done
     obtain ⟨w, hw, hwhi⟩ := done
     have hne : (pending u).Nonempty := ⟨w, hw⟩
     let m := (pending u).min' hne
     have hm : m ∈ pending u := Finset.min'_mem _ _
     have hmin : ∀ v ∈ pending u, m ≤ v := fun v hv => Finset.min'_le _ v hv
     have hmhi := lt_of_le_of_lt (hmin w hw) hwhi
-    have hcut : hi ≤ m + k := hwidth.trans (add_le_add_right (hu m hm) _)
+    have hcut : hi ≤ m + k := by linarith [hu m hm]
     obtain ⟨u', hstep, hnew⟩ := produce u m hm hmin (hmhi.trans_le hhi)
     have hsub : inside u' ⊆ inside u := by
       intro v hv
