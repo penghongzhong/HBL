@@ -104,6 +104,12 @@ private theorem int_row (j : Bool) {φ : ℝ → ℝ} {k : ℕ} (ht : Test φ)
     · exact indicator_of_mem hr _
     · simp [indicator_of_notMem hr,row_support j hs q hr]
 
+theorem integrable_rhs_row {φ : ℝ → ℝ} (ht : Test φ) (q : RayL2) :
+    Integrable (fun r => energyPrimitive q r*((deriv (deriv φ) r:ℝ):ℂ) +
+      ((r:ℂ)*complexRadialHartreeNonlinearity (rayField q) r)*(φ r:ℂ)) := by
+  obtain ⟨k,hk⟩ := test_window ht
+  exact int_row true ht hk q
+
 private theorem integrated_difference (j : Bool) {φ ψ : ℝ → ℝ} {k : ℕ} {M ε : ℝ} {q : RayL2}
     (hm : ‖q‖≤M) (hε : 0≤ε) (ht : Test φ) (hs : Test ψ)
     (hf : tsupport φ ⊆ QuadraticGalerkinTests.window k) (hg : tsupport ψ ⊆ QuadraticGalerkinTests.window k)

@@ -27,7 +27,8 @@ theorem massField_interpolation {ι : Type*} [Fintype ι] (E : Frame ι) (z : ι
   let s := Ioc (0:ℝ) r
   have memV : MemLp (s.indicator F) 2 volume := by
     apply mem.indicator
-    exact (measurableSet_Ioc : MeasurableSet s)
+    first | exact (measurableSet_Ioc : MeasurableSet s).nullMeasurableSet
+          | exact (measurableSet_Ioc : MeasurableSet s)
   let v : RayL2 := memV.toLp _
   have uae : (u : ℝ → ℂ) =ᵐ[volume] F := mem.coeFn_toLp
   have vae : (v : ℝ → ℂ) =ᵐ[volume] s.indicator F := memV.coeFn_toLp
