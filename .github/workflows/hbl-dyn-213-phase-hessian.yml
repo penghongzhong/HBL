@@ -47,7 +47,7 @@ jobs:
           PY
           bash -euo pipefail /tmp/hbl-dependencies.sh > evidence/dependencies.log 2>&1
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
-          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.Complex.ExponentialBounds > evidence/target-cache.log 2>&1
+          lake exe cache get Mathlib.Analysis.InnerProductSpace.l2Space Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Topology.Algebra.InfiniteSum.Constructions Mathlib.Analysis.Complex.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.Tactic Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.Complex.ExponentialBounds Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan > evidence/target-cache.log 2>&1
           lean --version | tee evidence/compiler-version.txt
           git rev-parse HEAD | tee evidence/commit.txt
       - uses: actions/cache/restore@v4
@@ -86,7 +86,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["bubble_test_response_pos","phase_detected_by_hessian","first_phase_at_one_neg","normalized_core_detected_at_inverse_time","first_phase_excludes_integrable_hessian"]
+          targets=["bubble_test_response_pos","phase_detected_by_hessian","manuscript_first_phase_value","first_phase_at_one_neg","normalized_core_detected_at_inverse_time","first_phase_excludes_integrable_hessian"]
           for n in targets:
               name='HBL.TypeIIDynamicSelection.PhaseHessianTest.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)

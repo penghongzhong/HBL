@@ -1,5 +1,6 @@
 import HBL.TypeIIDynamicSelection.ActualHartreeComplexTaylorBubbleBound
 import HBL.ThresholdTestExistence
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic
 
@@ -103,6 +104,15 @@ theorem phase_detected_by_hessian (U : ℝ → ℂ) :
 /-- This is the manuscript's normalized B₁(1); the two arctangent terms cancel. -/
 def firstPhaseAtOne : ℝ := bubble 1 * (Real.log 2 - 3/4)
 
+/-- Evaluation of the displayed positive-radius first phase corrector.
+At radius one the two arctangent terms cancel exactly. -/
+theorem manuscript_first_phase_value :
+    bubble 1 * ((1:ℝ)^2/4 - 1 * Real.arctan 1 + Real.log (1 + (1:ℝ)^2) +
+      Real.arctan 1 / 1 - 1) = firstPhaseAtOne := by
+  rw [show (1:ℝ) + 1^2 = 2 by norm_num]
+  unfold firstPhaseAtOne
+  ring
+
 theorem first_phase_at_one_neg : firstPhaseAtOne < 0 := by
   have hb : 0 < bubble 1 := by unfold bubble; positivity
   exact mul_neg_of_pos_of_neg hb (by linarith [Real.log_two_lt_d9])
@@ -171,6 +181,7 @@ theorem first_phase_excludes_integrable_hessian
 
 #print axioms bubble_test_response_pos
 #print axioms phase_detected_by_hessian
+#print axioms manuscript_first_phase_value
 #print axioms first_phase_at_one_neg
 #print axioms normalized_core_detected_at_inverse_time
 #print axioms first_phase_excludes_integrable_hessian
