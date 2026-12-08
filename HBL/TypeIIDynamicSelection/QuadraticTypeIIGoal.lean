@@ -6,7 +6,7 @@ import Mathlib.Tactic
 The threshold probe is computed on the canonical representative F=r u. -/
 noncomputable section
 open Set Filter MeasureTheory
-open scoped Topology InnerProductSpace
+open scoped Topology InnerProductSpace ENNReal
 namespace HBL.TypeIIDynamicSelection.QuadraticTypeII
 open HBL.Modulation HBL.Modulation.Monopole
 open HBL.TypeIIDynamicSelection.TerminalMassRigidity
@@ -20,7 +20,7 @@ def satisfiesHartree (Q : ℝ → RayL2) (t₀ T : ℝ) : Prop :=
   ∀ t ∈ Ioo t₀ T, ∀ φ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) φ →
     HasCompactSupport φ → tsupport φ ⊆ Ioi 0 →
     HasDerivAt (fun v => ∫ r, energyPrimitive (Q v) r * (φ r : ℂ))
-      (Complex.I * ∫ r, energyPrimitive (Q t) r * (deriv (deriv φ) r : ℂ) +
+      (Complex.I * ∫ r, energyPrimitive (Q t) r * ((deriv (deriv φ) r : ℝ) : ℂ) +
         (r : ℂ) * complexRadialHartreeNonlinearity (rayField (Q t)) r * (φ r : ℂ)) t
 
 /-- Positive-ray critical Strichartz regularity of the physical radial derivative. -/
@@ -74,7 +74,6 @@ private theorem signal_identity {l r : ℝ} (hl : 0 < l) (hr : 0 < r) :
   · positivity
   · rw [div_pow, mul_pow, mul_pow, inv_pow,hs,ht,hB]
     field_simp
-    <;> ring
 
 private theorem probe_error (p : ℂ) (hp : ‖p‖ = 1) (q : RayL2)
     {l r : ℝ} (hl : 0 < l) (hr : 0 < r) :
