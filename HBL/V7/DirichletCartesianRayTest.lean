@@ -186,7 +186,6 @@ theorem physical_ball_dirichlet_flux (a : ℝ → ℝ) (R : ℝ) (hR : 0 < R)
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioo] with r hr
     change r * deriv (deriv a) r = r^2 * (deriv (deriv a) r / r)
     field_simp [ne_of_gt hr.1]
-    <;> ring
   have hL : IntegrableOn (fun x : X => v ‖x‖ * T x) (ball 0 R) mu := by
     exact hv.mul_bdd hT.aestronglyMeasurable hBnd
   have hG : IntegrableOn (fun x : X => g ‖x‖ * Φ x) (ball 0 R) mu := by
@@ -211,7 +210,6 @@ theorem physical_ball_dirichlet_flux (a : ℝ → ℝ) (R : ℝ) (hR : 0 < R)
     rw [uIoc_of_le hR.le] at hr
     simp only [hw r hr.1, g]
     field_simp [ne_of_gt hr.1]
-    <;> ring
   rw [hleft,hright]
   exact cartesian_ray_flux_test a R ha hac h0 Φ hΦ hEnd w
 
