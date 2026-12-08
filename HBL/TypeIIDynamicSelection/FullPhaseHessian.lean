@@ -5,7 +5,8 @@ import Mathlib.Tactic
 /-! Full first phase variation of the physical Hartree linearization, including
 the local multiplier and the real and imaginary directions of a complex test. -/
 noncomputable section
-open MeasureTheory Set
+open MeasureTheory Set Filter
+open scoped Topology
 namespace HBL.TypeIIDynamicSelection.FullPhaseHessian
 open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
 
@@ -119,16 +120,14 @@ private theorem local_factors (w v b : ℝ) (u : ℂ) :
       actualHartreeComplexCubic, q0, q1, q2, c0, c1, c2, c3, Complex.sq_norm,
       Complex.normSq_apply, Complex.mul_re, Complex.mul_im, ← Complex.ofReal_pow] <;> ring
 
-/-- For every positive radius, the full complex Hessian along the cut-off phase
-core equals its bubble value, the explicit first-order operator, and b² times
-a complex polynomial function of b. This includes observations inside the test support. -/
-theorem full_expansion (B : ℝ → ℝ) (h : ℝ → ℂ)
+/-- Seven real observations determine the complete operator family on each test. -/
+theorem degree_six_model (B : ℝ → ℝ) (h : ℝ → ℂ)
     (hB : Continuous B) (sB : HasCompactSupport B)
     (hh : Continuous h) (sh : HasCompactSupport h) (r : ℝ) (hr : 0 < r) :
-    ∃ R : ℂ → ℂ, Differentiable ℂ R ∧ ∀ b : ℝ,
+    ∃ a₂ a₃ a₄ a₅ a₆ : ℂ, ∀ b : ℝ,
       actualHartreeComplexLinearization (background B b) h r =
         actualHartreeComplexLinearization (fun x => (bubble x : ℂ)) h r +
-        (b : ℂ) * firstVariation B h r + (b : ℂ) ^ 2 * R b := by
+        (b : ℂ) * (firstVariation B h r + b * (a₂ + b * (a₃ + b * (a₄ + b * (a₅ + b * a₆))))) := by
   let A : ℂ := radialHartreePotential (fun x => bubble x ^ 4) r
   let E : ℂ := radialHartreePotential (bg2 B) r
   let F : ℂ := radialHartreePotential (bg4 B) r
@@ -141,8 +140,6 @@ theorem full_expansion (B : ℝ → ℝ) (h : ℝ → ℂ)
   let u := h r
   let Q (z : ℂ) := q0 w u + z * (q1 w v u + z * q2 v u)
   let C (z : ℂ) := c0 w + z * (c1 w v + z * (c2 w v + z * c3 v))
-  let R (z : ℂ) := (E + z ^ 2 * F) * Q z + A * q2 v u +
-    (J + z * K) * C z + H * c1 w v + (D + z * H) * (c2 w v + z * c3 v)
   have hp (b : ℝ) : actualHartreeComplexLinearization (background B b) h r =
       (A + (b:ℂ)^2 * (E + (b:ℂ)^2 * F)) * Q b +
       (D + b * (H + b * (J + b * K))) * C b := by
@@ -160,10 +157,31 @@ theorem full_expansion (B : ℝ → ℝ) (h : ℝ → ℂ)
       A * q0 w u + D * c0 w := by
     simpa only [hz, Complex.ofReal_zero, zero_pow (by decide : 2 ≠ 0), zero_mul,
       add_zero, Q, C] using hp 0
-  refine ⟨R, by dsimp [R, Q, C]; fun_prop, fun b => ?_⟩
+  refine ⟨A * q2 v u + E * q0 w u + D * c2 w v + H * c1 w v + J * c0 w,
+    E * q1 w v u + D * c3 v + H * c2 w v + J * c1 w v + K * c0 w,
+    E * q2 v u + F * q0 w u + H * c3 v + J * c2 w v + K * c1 w v,
+    F * q1 w v u + J * c3 v + K * c2 w v,
+    F * q2 v u + K * c3 v, fun b => ?_⟩
   rw [hp, hbase]
-  change _ = _ + (b : ℂ) * (A * q1 w v u + H * c0 w + D * c1 w v) + (b:ℂ)^2 * R b
-  dsimp only [Q, C, R]
+  change _ = _ + (b:ℂ) * ((A * q1 w v u + H * c0 w + D * c1 w v) + _)
+  dsimp only [C, Q]
+  ring
+
+/-- For every positive radius, the full complex Hessian along the cut-off phase
+core equals its bubble value, the explicit first-order operator, and b² times
+a complex polynomial function of b. This includes observations inside the test support. -/
+theorem full_expansion (B : ℝ → ℝ) (h : ℝ → ℂ)
+    (hB : Continuous B) (sB : HasCompactSupport B)
+    (hh : Continuous h) (sh : HasCompactSupport h) (r : ℝ) (hr : 0 < r) :
+    ∃ R : ℂ → ℂ, Differentiable ℂ R ∧ ∀ b : ℝ,
+      actualHartreeComplexLinearization (background B b) h r =
+        actualHartreeComplexLinearization (fun x => (bubble x : ℂ)) h r +
+        (b : ℂ) * firstVariation B h r + (b : ℂ) ^ 2 * R b := by
+  obtain ⟨a₂, a₃, a₄, a₅, a₆, hpoly⟩ := degree_six_model B h hB sB hh sh r hr
+  let R (z : ℂ) := a₂ + z * (a₃ + z * (a₄ + z * (a₅ + z * a₆)))
+  refine ⟨R, by dsimp [R]; fun_prop, fun b => ?_⟩
+  rw [hpoly b]
+  dsimp only [R]
   ring
 
 /-- Real-parameter derivative in the phase direction for arbitrary complex input. -/
@@ -173,16 +191,22 @@ theorem full_derivative (B : ℝ → ℝ) (h : ℝ → ℂ)
     HasDerivAt (fun b => actualHartreeComplexLinearization (background B b) h r)
       (firstVariation B h r) 0 := by
   obtain ⟨R, hR, hpoly⟩ := full_expansion B h hB sB hh sh r hr
-  let A := actualHartreeComplexLinearization (fun x => (bubble x : ℂ)) h r
   let V := firstVariation B h r
-  let P (z : ℂ) := A + z * V + z ^ 2 * R z
-  have hI := hasDerivAt_id' (0 : ℂ)
-  have hP : HasDerivAt P V (0 : ℂ) := by
-    simpa [P] using ((hasDerivAt_const (0:ℂ) A).add (hI.mul_const V)).add
-      ((hI.pow 2).mul (hR 0).hasDerivAt)
-  have hp : HasDerivAt (fun b : ℝ => P b) V (0 : ℝ) := hP.comp_ofReal
-  exact hp.congr_of_eventuallyEq (Filter.Eventually.of_forall hpoly)
+  have hc : Continuous (fun t : ℝ => V + (t:ℂ) * R t) :=
+    continuous_const.add (Complex.continuous_ofReal.mul (hR.continuous.comp Complex.continuous_ofReal))
+  apply hasDerivAt_iff_tendsto_slope.mpr
+  have hl : Tendsto (fun t : ℝ => V + (t:ℂ) * R t) (𝓝 0) (𝓝 V) := by
+    simpa only [Complex.ofReal_zero, zero_mul, add_zero] using (hc.continuousAt (x := (0:ℝ))).tendsto
+  apply (hl.mono_left nhdsWithin_le_nhds).congr'
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have ht' : (t:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht
+  rw [slope_def_module, sub_zero, Complex.real_smul, Complex.ofReal_inv, hpoly t, hpoly 0]
+  simp only [Complex.ofReal_zero, zero_pow (by decide : 2 ≠ 0), zero_mul, add_zero]
+  dsimp only [V]
+  field_simp
+  all_goals ring
 
+#print axioms degree_six_model
 #print axioms full_expansion
 #print axioms full_derivative
 end HBL.TypeIIDynamicSelection.FullPhaseHessian
