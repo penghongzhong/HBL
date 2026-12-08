@@ -9,24 +9,28 @@ noncomputable section
 namespace HBL.TypeIIDynamicSelection.MovingPhaseVariation
 open HBL.Modulation MovingPhaseCorePotential FullPhaseHessian MovingPhaseTimeSource
 
-/-- All ordered partitions starting at t(0) obey the same vanishing tail.
-The radius may vary arbitrarily under the displayed instantaneous estimates;
-in particular R=s^rho costs delta = 1-2*rho, for 0 ≤ rho < 1/2. -/
-theorem moving_full_phase_hessian_partition_tail :
+private theorem bounds :
     ∃ K : ℝ, 0 < K ∧ ∀ (R b : ℝ → ℝ) (S B δ : ℝ), 0 < S → 0 ≤ B → 0 < δ →
       (∀ s, S ≤ s → 1 ≤ R s ∧ R s^2 ≤ s^(1-δ)) →
       (∀ s, S ≤ s → DifferentiableAt ℝ R s ∧ DifferentiableAt ℝ b s ∧
         |deriv b s| + |b s| * |deriv R s| / R s ≤ B / s^2) →
-      ∀ (h : ℝ → ℂ), Continuous h → HasCompactSupport h → ∀ E : ℝ, 0 ≤ E →
+      (∀ (h : ℝ → ℂ), Continuous h → HasCompactSupport h → ∀ E : ℝ, 0 ≤ E →
       (∀ x, 0 < x → ‖h x‖ ≤ E * bubble x) → ∀ r : ℝ, 0 < r →
       ∀ (t : ℕ → ℝ), Monotone t → S ≤ t 0 → ∀ n : ℕ,
       ∑ j ∈ Finset.range n,
         ‖firstVariation (fun x => b (t (j+1)) * core (R (t (j+1))) x) h r -
           firstVariation (fun x => b (t j) * core (R (t j)) x) h r‖ ≤
-        (30 * K * B / δ) * (t 0)^(-δ) * E * bubble r^5 := by
+        (30 * K * B / δ) * (t 0)^(-δ) * E * bubble r^5) ∧
+      (∀ (h : ℕ → ℝ → ℂ), (∀ j, Continuous (h j)) → (∀ j, HasCompactSupport (h j)) →
+      (∀ j x, 0 < x → ‖h j x‖ ≤ bubble x) → ∀ r : ℕ → ℝ, (∀ j, 0 < r j) →
+      ∀ (t : ℕ → ℝ), Monotone t → S ≤ t 0 → ∀ n : ℕ,
+      ∑ j ∈ Finset.range n,
+        ‖firstVariation (fun x => b (t (j+1)) * core (R (t (j+1))) x) (h j) (r j) -
+          firstVariation (fun x => b (t j) * core (R (t j)) x) (h j) (r j)‖ / bubble (r j)^5 ≤
+        (30 * K * B / δ) * (t 0)^(-δ)) := by
   obtain ⟨K,hK,hm⟩ := moving_phase_core_material_bound
   refine ⟨K,hK,?_⟩
-  intro R b S B δ hS hB hδ hrad hvel h hh sh E hE hbd r hr t mt ht n
+  intro R b S B δ hS hB hδ hrad hvel
   let P := fun s x => b s * core (R s) x
   let V := fun s x => deriv (fun u => P u x) s
   let A := fun s : ℝ => -(K*B/δ) * s^(-δ)
@@ -60,17 +64,60 @@ theorem moving_full_phase_hessian_partition_tail :
       _ = a s := by rw [h2]
   have hsp (s : ℝ) (_hs : S ≤ s) : Continuous (P s) :=
     continuous_const.mul (core_continuous (R s))
-  have exactBound := FullPhaseHessianVariation.partition_variation P V A a S hsp hp ha hv
-    h hh sh E hE hbd r hr t mt ht n
-  apply exactBound.trans
-  have hs0 := hS.trans_le (ht.trans (mt (Nat.zero_le n)))
-  have hlow : 0 ≤ K*B/δ * (t n)^(-δ) := by positivity
-  have hdif : A (t n) - A (t 0) ≤ (K*B/δ)*(t 0)^(-δ) := by
-    dsimp [A]
-    linarith only [hlow]
-  have hw : 0 ≤ bubble r ^ 5 := by unfold bubble; positivity
-  exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left hdif (by norm_num : (0 : ℝ) ≤ 30)) hE) hw).trans_eq (by ring)
+  have hend (t : ℕ → ℝ) (mt : Monotone t) (ht : S ≤ t 0) (n : ℕ) :
+      30*(A (t n)-A (t 0)) ≤ (30*K*B/δ)*(t 0)^(-δ) := by
+    have hs0 := hS.trans_le (ht.trans (mt (Nat.zero_le n)))
+    have hlow : 0 ≤ K*B/δ * (t n)^(-δ) := by positivity
+    have hdif : A (t n) - A (t 0) ≤ (K*B/δ)*(t 0)^(-δ) := by
+      dsimp [A]
+      linarith only [hlow]
+    exact (mul_le_mul_of_nonneg_left hdif (by norm_num : (0:ℝ) ≤ 30)).trans_eq (by ring)
+  constructor
+  · intro h hh sh E hE hbd r hr t mt ht n
+    have hw : 0 ≤ bubble r ^ 5 := by unfold bubble; positivity
+    exact (FullPhaseHessianVariation.partition_variation P V A a S hsp hp ha hv
+      h hh sh E hE hbd r hr t mt ht n).trans
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (hend t mt ht n) hE) hw)
+  · intro h hh sh hbd r hr t mt ht n
+    exact (FullPhaseHessianVariation.partition_variation_unit_probes P V A a S hsp hp ha hv
+      h hh sh hbd r hr t mt ht n).trans (hend t mt ht n)
+
+/-- All ordered partitions starting at t(0) obey the same vanishing tail.
+The radius may vary arbitrarily under the displayed instantaneous estimates;
+in particular R=s^rho costs delta = 1-2*rho, for 0 ≤ rho < 1/2. -/
+theorem moving_full_phase_hessian_partition_tail :
+    ∃ K : ℝ, 0 < K ∧ ∀ (R b : ℝ → ℝ) (S B δ : ℝ), 0 < S → 0 ≤ B → 0 < δ →
+      (∀ s, S ≤ s → 1 ≤ R s ∧ R s^2 ≤ s^(1-δ)) →
+      (∀ s, S ≤ s → DifferentiableAt ℝ R s ∧ DifferentiableAt ℝ b s ∧
+        |deriv b s| + |b s| * |deriv R s| / R s ≤ B / s^2) →
+      ∀ (h : ℝ → ℂ), Continuous h → HasCompactSupport h → ∀ E : ℝ, 0 ≤ E →
+      (∀ x, 0 < x → ‖h x‖ ≤ E * bubble x) → ∀ r : ℝ, 0 < r →
+      ∀ (t : ℕ → ℝ), Monotone t → S ≤ t 0 → ∀ n : ℕ,
+      ∑ j ∈ Finset.range n,
+        ‖firstVariation (fun x => b (t (j+1)) * core (R (t (j+1))) x) h r -
+          firstVariation (fun x => b (t j) * core (R (t j)) x) h r‖ ≤
+        (30 * K * B / δ) * (t 0)^(-δ) * E * bubble r^5 := by
+  obtain ⟨K,hK,h⟩ := bounds
+  exact ⟨K,hK,fun R b S B δ hS hB hδ hrad hvel => (h R b S B δ hS hB hδ hrad hvel).1⟩
+
+/-- Each time increment may use a different weighted unit input and a different
+positive observation radius. This bounds the weighted operator variation
+uniformly on all partitions with the same starting time. -/
+theorem moving_phase_hessian_unit_probe_variation_tail :
+    ∃ K : ℝ, 0 < K ∧ ∀ (R b : ℝ → ℝ) (S B δ : ℝ), 0 < S → 0 ≤ B → 0 < δ →
+      (∀ s, S ≤ s → 1 ≤ R s ∧ R s^2 ≤ s^(1-δ)) →
+      (∀ s, S ≤ s → DifferentiableAt ℝ R s ∧ DifferentiableAt ℝ b s ∧
+        |deriv b s| + |b s| * |deriv R s| / R s ≤ B / s^2) →
+      ∀ (h : ℕ → ℝ → ℂ), (∀ j, Continuous (h j)) → (∀ j, HasCompactSupport (h j)) →
+      (∀ j x, 0 < x → ‖h j x‖ ≤ bubble x) → ∀ r : ℕ → ℝ, (∀ j, 0 < r j) →
+      ∀ (t : ℕ → ℝ), Monotone t → S ≤ t 0 → ∀ n : ℕ,
+      ∑ j ∈ Finset.range n,
+        ‖firstVariation (fun x => b (t (j+1)) * core (R (t (j+1))) x) (h j) (r j) -
+          firstVariation (fun x => b (t j) * core (R (t j)) x) (h j) (r j)‖ / bubble (r j)^5 ≤
+        (30 * K * B / δ) * (t 0)^(-δ) := by
+  obtain ⟨K,hK,h⟩ := bounds
+  exact ⟨K,hK,fun R b S B δ hS hB hδ hrad hvel => (h R b S B δ hS hB hδ hrad hvel).2⟩
 
 #print axioms moving_full_phase_hessian_partition_tail
+#print axioms moving_phase_hessian_unit_probe_variation_tail
 end HBL.TypeIIDynamicSelection.MovingPhaseVariation

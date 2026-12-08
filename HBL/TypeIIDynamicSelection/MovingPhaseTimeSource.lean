@@ -28,7 +28,7 @@ theorem moving_phase_core_hasDerivAt (R b : ℝ → ℝ) (s x R' b' : ℝ)
         firstPhaseCorrector x) =
       b' * core (R s) x + b s * ((R' / R s) *
         ((x / R s) * deriv cutoff (x / R s) * firstPhaseCorrector x))
-  simp only [core, abs_of_pos hx, div_eq_mul_inv, inv_pow]
+  simp only [core, abs_of_pos hx, div_eq_mul_inv]
   ring
 
 /-- Uniform, positive-radius relative estimate of the actual material source.
