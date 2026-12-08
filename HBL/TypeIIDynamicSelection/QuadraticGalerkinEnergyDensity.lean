@@ -19,32 +19,32 @@ theorem smoothRay_ae (φ : ℝ → ℝ) (h : Test φ) :
   (dmem φ h).coeFn_toLp
 
 private def box (k : ℕ) : RayL2 :=
-  indicatorConstLp 2 (s:=window k) measurableSet_Icc (by
+  indicatorConstLp 2 (s:=QuadraticGalerkinTests.window k) measurableSet_Icc (by
     change volume (Icc _ _) ≠ ⊤
     rw [Real.volume_Icc]
     exact ENNReal.ofReal_ne_top) (1:ℂ)
 
-private theorem box_ae (k : ℕ) : (box k : ℝ → ℂ) =ᵐ[volume] (window k).indicator (fun _ => (1:ℂ)) :=
+private theorem box_ae (k : ℕ) : (box k : ℝ → ℂ) =ᵐ[volume] (QuadraticGalerkinTests.window k).indicator (fun _ => (1:ℂ)) :=
   indicatorConstLp_coeFn
 
 private theorem derivative_bound {φ ψ : ℝ → ℝ} {k : ℕ} {δ : ℝ}
-    (hφ : Test φ) (hψ : Test ψ) (sφ : tsupport φ ⊆ window k) (sψ : tsupport ψ ⊆ window k)
-    (hδ : 0≤δ) (h2 : ∀ x ∈ window k, |deriv (deriv φ) x - deriv (deriv ψ) x|≤δ) :
-    ∀ x ∈ window k, |deriv φ x - deriv ψ x|≤δ*upper k := by
+    (hφ : Test φ) (hψ : Test ψ) (sφ : tsupport φ ⊆ QuadraticGalerkinTests.window k) (sψ : tsupport ψ ⊆ QuadraticGalerkinTests.window k)
+    (hδ : 0≤δ) (h2 : ∀ x ∈ QuadraticGalerkinTests.window k, |deriv (deriv φ) x - deriv (deriv ψ) x|≤δ) :
+    ∀ x ∈ QuadraticGalerkinTests.window k, |deriv φ x - deriv ψ x|≤δ*upper k := by
   let F := fun x => deriv φ x - deriv ψ x
   have dφ := (contDiff_infty_iff_deriv.mp hφ.1).2.differentiable (by simp)
   have dψ := (contDiff_infty_iff_deriv.mp hψ.1).2.differentiable (by simp)
-  have vanish {g : ℝ → ℝ} (sg : tsupport g ⊆ window k) {x : ℝ} (hx : x∉window k) :
+  have vanish {g : ℝ → ℝ} (sg : tsupport g ⊆ QuadraticGalerkinTests.window k) {x : ℝ} (hx : x∉QuadraticGalerkinTests.window k) :
       deriv (deriv g) x=0 := by
     by_contra hh
     exact hx (sg (tsupport_deriv_subset (support_deriv_subset hh)))
   have F0 : F 0=0 := by
-    have hh : (0:ℝ)∉window k := fun h => (lower_pos k).not_ge h.1
+    have hh : (0:ℝ)∉QuadraticGalerkinTests.window k := fun h => (lower_pos k).not_ge h.1
     simp only [F,deriv_of_notMem_tsupport (fun h => hh (sφ h)),
       deriv_of_notMem_tsupport (fun h => hh (sψ h)),sub_zero]
   have slopes (x : ℝ) (_hx : x ∈ Icc (0:ℝ) (upper k)) : ‖deriv F x‖≤δ := by
     rw [show deriv F x = _ from ((dφ x).hasDerivAt.sub (dψ x).hasDerivAt).deriv,Real.norm_eq_abs]
-    by_cases hx : x∈window k
+    by_cases hx : x∈QuadraticGalerkinTests.window k
     · exact h2 x hx
     · simp only [vanish sφ hx,vanish sψ hx,sub_self,abs_zero,hδ]
   intro x hx
@@ -57,15 +57,15 @@ private theorem derivative_bound {φ ψ : ℝ → ℝ} {k : ℕ} {δ : ℝ}
     h.trans (by simpa only [sub_zero,Real.norm_eq_abs,abs_of_nonneg hx0] using mul_le_mul_of_nonneg_left hx.2 hδ)
 
 private theorem energy_bound {φ ψ : ℝ → ℝ} {k : ℕ} {δ : ℝ}
-    (hφ : Test φ) (hψ : Test ψ) (sφ : tsupport φ ⊆ window k) (sψ : tsupport ψ ⊆ window k)
-    (hδ : 0≤δ) (h2 : ∀ x ∈ window k, |deriv (deriv φ) x - deriv (deriv ψ) x|≤δ) :
+    (hφ : Test φ) (hψ : Test ψ) (sφ : tsupport φ ⊆ QuadraticGalerkinTests.window k) (sψ : tsupport ψ ⊆ QuadraticGalerkinTests.window k)
+    (hδ : 0≤δ) (h2 : ∀ x ∈ QuadraticGalerkinTests.window k, |deriv (deriv φ) x - deriv (deriv ψ) x|≤δ) :
     ‖smoothRay φ hφ-smoothRay ψ hψ‖ ≤ δ*(upper k*‖box k‖) := by
   rw [← mul_assoc]
   apply Lp.norm_le_mul_norm_of_ae_le_mul
   filter_upwards [Lp.coeFn_sub (smoothRay φ hφ) (smoothRay ψ hψ),
     smoothRay_ae φ hφ,smoothRay_ae ψ hψ,box_ae k] with r hd hv hw hb
   rw [hd,Pi.sub_apply,hv,hw,hb,←Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
-  by_cases hr : r∈window k
+  by_cases hr : r∈QuadraticGalerkinTests.window k
   · simpa only [indicator_of_mem hr,norm_one,mul_one] using derivative_bound hφ hψ sφ sψ hδ h2 r hr
   · simp only [deriv_of_notMem_tsupport (fun h => hr (sφ h)),deriv_of_notMem_tsupport (fun h => hr (sψ h)),
       sub_self,abs_zero,indicator_of_notMem hr,norm_zero,mul_zero,le_refl]

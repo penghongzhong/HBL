@@ -205,15 +205,24 @@ theorem cutoff_converges {l : ℝ} (hl : 0<l) : Tendsto
 
 /-- Every sufficiently deep space in the one fixed Galerkin hierarchy
 approximates the arbitrary scaled ground state in the full energy norm. -/
-theorem eventually_approximate_ground {l ε : ℝ} (hl : 0<l) (hε : 0<ε) :
-    ∀ᶠ n in atTop, ∃ z : Fin (count n) → ℂ, ‖model (frame n) z-ground hl‖<ε := by
+theorem eventually_approximate_ground_real {l ε : ℝ} (hl : 0<l) (hε : 0<ε) :
+    ∀ᶠ n in atTop, ∃ z : Fin (count n) → ℝ, ‖model (frame n) (fun i => (z i:ℂ))-ground hl‖<ε := by
   have e := (cutoff_converges hl).eventually_lt_const (show (0:ℝ)<ε/2 by linarith)
   obtain ⟨j,hj⟩ := e.exists
-  filter_upwards [eventually_approximate_test (profile_test l j) (show 0<ε/2 by linarith)] with n hn
+  filter_upwards [eventually_approximate_test_real (profile_test l j) (show 0<ε/2 by linarith)] with n hn
   obtain ⟨z,hz⟩ := hn
   refine ⟨z,?_⟩
   exact (norm_sub_le_norm_sub_add_norm_sub _ (smoothRay (profile l j) (profile_test l j)) _).trans_lt (by linarith)
 
+/-- Every sufficiently deep space in the one fixed Galerkin hierarchy
+approximates the arbitrary scaled ground state in the full energy norm. -/
+theorem eventually_approximate_ground {l ε : ℝ} (hl : 0<l) (hε : 0<ε) :
+    ∀ᶠ n in atTop, ∃ z : Fin (count n) → ℂ, ‖model (frame n) z-ground hl‖<ε := by
+  filter_upwards [eventually_approximate_ground_real hl hε] with n hn
+  obtain ⟨z,hz⟩ := hn
+  exact ⟨fun i => (z i:ℂ),hz⟩
+
+#print axioms eventually_approximate_ground_real
 #print axioms cutoff_converges
 #print axioms eventually_approximate_ground
 end HBL.TypeIIDynamicSelection.QuadraticGalerkinGroundCutoff

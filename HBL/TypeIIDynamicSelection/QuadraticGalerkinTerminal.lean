@@ -62,7 +62,7 @@ theorem terminal_detection {l : ℝ} (hl : 0<l) (N : ℕ) :
   have jn : j<n := lt_of_lt_of_le (Nat.lt_succ_self j) (le_max_right _ _)
   obtain ⟨z,rep⟩ := model_rep (φ:=family j) jn rfl
   have err (r : ℝ) (hr : 0<r) : |shell l r-family j r|/Real.sqrt r ≤ 1/8 := by
-    by_cases h : r∈window k
+    by_cases h : r∈QuadraticGalerkinTests.window k
     · apply (div_le_iff₀ (Real.sqrt_pos.mpr hr)).2
       have hm := Real.sqrt_le_sqrt h.1
       have hb := (app r h).1
