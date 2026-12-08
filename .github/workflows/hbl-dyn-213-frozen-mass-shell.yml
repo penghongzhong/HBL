@@ -6,6 +6,7 @@ on:
       - 'HBL/TypeIIDynamicSelection/MassShellObstruction.lean'
       - 'HBL/TypeIIDynamicSelection/WeakTestHessianDrift.lean'
       - 'HBL/MonopoleComplexResidual.lean'
+      - 'HBL/TypeIIDynamicSelection/IntegrableDriftObstruction.lean'
       - '.github/workflows/hbl-dyn-213-frozen-mass-shell.yml'
   workflow_dispatch:
 permissions:
@@ -71,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.WeakTestHessianDrift HBL.MonopoleComplexResidual > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.WeakTestHessianDrift HBL.MonopoleComplexResidual HBL.TypeIIDynamicSelection.IntegrableDriftObstruction > evidence/build.log 2>&1 || { tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -90,7 +91,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["frozen_mass_obstruction","frozen_mass_obstruction_late"]
+          targets=["frozen_mass_obstruction","frozen_mass_obstruction_late","frozen_mass_obstruction_L1"]
           for n in targets:
               name='HBL.TypeIIDynamicSelection.MassShellObstruction.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)

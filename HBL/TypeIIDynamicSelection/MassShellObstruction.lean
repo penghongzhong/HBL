@@ -1,5 +1,6 @@
 import HBL.TypeIIDynamicSelection.WeakTestHessianDrift
 import HBL.MonopoleComplexResidual
+import HBL.TypeIIDynamicSelection.IntegrableDriftObstruction
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Tactic
@@ -131,7 +132,7 @@ private theorem Wle (r : ℝ) : bubble r ≤ 1 := by
   apply inv_le_one_of_one_le₀
   exact Real.one_le_sqrt.mpr (by nlinarith [sq_nonneg r])
 
-private theorem dnonzero : (∫ r in lo..hi, -(r*wd r)*Wsq r) ≠ 0 := by
+private theorem dnegative : (∫ r in lo..hi, -(r*wd r)*Wsq r) < 0 := by
   let L (x : ℝ) := w x * (x^2-1) / (1+x^2)^2
   have hl : Continuous L := by dsimp [L,w,χ]; fun_prop (discharger := intros; positivity)
   have pos : 0 < ∫ x in lo..hi, L x := by
@@ -251,23 +252,20 @@ private theorem mass_deriv (U : ℝ → ℝ → ℂ) (S : ℝ)
     ((cc s hs0).intervalIntegrable_of_Icc order) (meas (cd s hs0)) maj
     (continuous_const.intervalIntegrable ..) der).2
 
-private theorem remflux_limit (U : ℝ → ℝ → ℂ) (e a : ℝ → ℝ) (C : ℝ)
+private theorem remflux_bound (U : ℝ → ℝ → ℂ) (e a v : ℝ → ℝ) (C : ℝ)
     (hc : ∀ᶠ s : ℝ in atTop, ContinuousOn (U s) (Icc lo hi) ∧ ContinuousOn (deriv (U s)) (Icc lo hi))
-    (ha : Tendsto a atTop (𝓝 0))
-    (hiu : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, s*|(U s x).im| ≤ a s)
+    (hv : ∀ᶠ s : ℝ in atTop, 0 ≤ v s)
+    (hiu : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, v s*|(U s x).im| ≤ a s)
     (he : Tendsto e atTop (𝓝 0))
     (hu : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, ‖U s x - (bubble x : ℂ)‖ ≤ e s)
     (hb : ∀ᶠ s : ℝ in atTop, (∫ x in lo..hi, ‖deriv (U s) x‖^2) ≤ C) :
-    Tendsto (fun s => s*(∫ x in lo..hi, remflux (U s) x)) atTop (𝓝 0) := by
+    ∃ K : ℝ, ∀ᶠ s : ℝ in atTop, |v s*(∫ x in lo..hi, remflux (U s) x)| ≤ K*a s := by
   obtain ⟨K,hK,kb⟩ := bounded_weight cweights.2.2.1
   obtain ⟨L,hL,lb⟩ := bounded_weight cweights.2.2.2
   let k := 2*L+2*K
   have hk : 0 ≤ k := by dsimp [k]; positivity
-  have upper : Tendsto (fun s => (2*a s)*(k+k*C)) atTop (𝓝 0) := by simpa using (ha.const_mul 2).mul_const (k+k*C)
-  apply (tendsto_zero_iff_abs_tendsto_zero _).mpr
-  change Tendsto (fun s => |s * _|) atTop (𝓝 0)
-  apply squeeze_zero' (Eventually.of_forall fun _ => abs_nonneg _) _ upper
-  filter_upwards [hu,hiu,hb,hc,he.eventually_le_const (by norm_num : (0:ℝ)<1),eventually_ge_atTop (0:ℝ)]
+  refine ⟨2*(k+k*C),?_⟩
+  filter_upwards [hu,hiu,hb,hc,he.eventually_le_const (by norm_num : (0:ℝ)<1),hv]
     with s uBound iBound gradBound space e1 s0
   have a0 := (mul_nonneg s0 (abs_nonneg _)).trans (iBound 1 ⟨le_rfl,by norm_num⟩)
   have reg : ContinuousOn (remflux (U s)) (Icc lo hi) := by
@@ -275,7 +273,7 @@ private theorem remflux_limit (U : ℝ → ℝ → ℂ) (e a : ℝ → ℝ) (C :
     obtain ⟨h1,h2⟩ := space; unfold remflux; fun_prop
   let G (x : ℝ) := k + k * ‖deriv (U s) x‖^2
   have gCont : ContinuousOn G (Icc lo hi) := by dsimp [G]; exact continuousOn_const.add (continuousOn_const.mul (space.2.norm.pow 2))
-  have mag (x : ℝ) (hx : x ∈ Icc lo hi) : |s*remflux (U s) x| ≤ (2*a s)*G x := by
+  have mag (x : ℝ) (hx : x ∈ Icc lo hi) : |v s*remflux (U s) x| ≤ (2*a s)*G x := by
     have zu := (Complex.abs_re_le_norm (U s x)).trans (density_approx (uBound x (shell hx)) e1).1
     have av : |(deriv (U s) x).re| ≤ ‖deriv (U s) x‖ := Complex.abs_re_le_norm _
     have E : |fd x * (U s x).re + 2*f x*(deriv (U s) x).re| ≤ G x := by
@@ -292,7 +290,7 @@ private theorem remflux_limit (U : ℝ → ℝ → ℂ) (e a : ℝ → ℝ) (C :
             mul_nonneg hL (sq_nonneg ‖deriv (U s) x‖),hK]
     rw [remflux, abs_mul, abs_mul, abs_mul, abs_of_nonneg s0, abs_of_pos (by norm_num : (0:ℝ)<2)]
     calc
-      _ = (2*(s*|(U s x).im|))*|fd x*(U s x).re+2*f x*(deriv (U s) x).re| := by ring
+      _ = (2*(v s*|(U s x).im|))*|fd x*(U s x).re+2*f x*(deriv (U s) x).re| := by ring
       _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left (iBound x (shell hx)) (by norm_num)) E (abs_nonneg _) (by positivity)
   have Gint : (∫ x in lo..hi, G x) ≤ k + k*C := by
     unfold G
@@ -305,10 +303,24 @@ private theorem remflux_limit (U : ℝ → ℝ → ℂ) (e a : ℝ → ℝ) (C :
     linarith
   rw [← intervalIntegral.integral_const_mul]
   calc
-    _ ≤ ∫ x in lo..hi, |s*remflux (U s) x| := intervalIntegral.abs_integral_le_integral_abs order
+    _ ≤ ∫ x in lo..hi, |v s*remflux (U s) x| := intervalIntegral.abs_integral_le_integral_abs order
     _ ≤ ∫ x in lo..hi, (2*a s)*G x := intervalIntegral.integral_mono_on order
       ((continuousOn_const.mul reg).abs.intervalIntegrable_of_Icc order) ((continuousOn_const.mul gCont).intervalIntegrable_of_Icc order) mag
-    _ ≤ _ := by rw [intervalIntegral.integral_const_mul]; exact mul_le_mul_of_nonneg_left Gint (by positivity)
+    _ ≤ (2*a s)*(k+k*C) := by rw [intervalIntegral.integral_const_mul]; exact mul_le_mul_of_nonneg_left Gint (by positivity)
+    _ = _ := by ring
+
+private theorem remflux_limit (U : ℝ → ℝ → ℂ) (e a : ℝ → ℝ) (C : ℝ)
+    (hc : ∀ᶠ s : ℝ in atTop, ContinuousOn (U s) (Icc lo hi) ∧ ContinuousOn (deriv (U s)) (Icc lo hi))
+    (ha : Tendsto a atTop (𝓝 0))
+    (hiu : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, s*|(U s x).im| ≤ a s)
+    (he : Tendsto e atTop (𝓝 0))
+    (hu : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, ‖U s x - (bubble x : ℂ)‖ ≤ e s)
+    (hb : ∀ᶠ s : ℝ in atTop, (∫ x in lo..hi, ‖deriv (U s) x‖^2) ≤ C) :
+    Tendsto (fun s => s*(∫ x in lo..hi, remflux (U s) x)) atTop (𝓝 0) := by
+  obtain ⟨K,hK⟩ := remflux_bound U e a id C hc (eventually_ge_atTop 0) hiu he hu hb
+  apply (tendsto_zero_iff_abs_tendsto_zero _).mpr
+  apply squeeze_zero' (Eventually.of_forall fun _ => abs_nonneg _) hK
+  simpa using ha.const_mul K
 
 private theorem residual_limit (U : ℝ → ℝ → ℂ) (e z b : ℝ → ℝ)
     (he : Tendsto e atTop (𝓝 0))
@@ -363,6 +375,42 @@ private theorem projection_integrable (U : ℝ → ℝ → ℂ) (b s : ℝ)
   unfold timeRow j n dn
   fun_prop (discharger := intro x hx; linarith [(shell hx).1])
 
+private theorem balance_late (U : ℝ → ℝ → ℂ) (S : ℝ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t, S<t → ∀ x, x ∈ Icc (1:ℝ) 2 → DifferentiableAt ℝ (fun u => U u x) t)
+    (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧ DifferentiableAt ℝ (deriv (U s)) x) ∧
+      ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2))
+    : ∀ᶠ s : ℝ in atTop, DifferentiableAt ℝ (mass U) s ∧
+        deriv (mass U) s + ((2/3:ℝ)/s)*(∫ r in lo..hi, transport (U s) r) +
+        ((∫ r in lo..hi, remflux (U s) r) - ∫ r in lo..hi, residualRow U ((2/3:ℝ)/s) s r) = 0 := by
+  have hs : ∀ᶠ s : ℝ in atTop, ContinuousOn (U s) (Icc lo hi) ∧ ContinuousOn (deriv (U s)) (Icc lo hi) :=
+    hr.mono fun _ hh => ⟨fun x hx => (hh.1 x (shell hx)).1.continuousAt.continuousWithinAt,
+      fun x hx => (hh.1 x (shell hx)).2.continuousAt.continuousWithinAt⟩
+  have ht' (s : ℝ) (hs0 : S<s) : ContinuousOn (fun r => deriv (fun t => U t r) s) (Icc lo hi) :=
+    ht.comp (continuous_const.prodMk continuous_id).continuousOn (fun _ hx => ⟨hs0,shell hx⟩)
+  have wc := cweights.1; have wdc := cweights.2.1
+  filter_upwards [hr,hs,eventually_gt_atTop (S+1)] with s h space hsl
+  have hs0 : S<s := by linarith
+  refine ⟨(mass_deriv U S hc ht hd s hsl).differentiableAt,?_⟩
+  rw [(mass_deriv U S hc ht hd s hsl).deriv]
+  apply balance U ((2/3:ℝ)/s) s (fun x hx => h.1 x (shell hx))
+  · exact projection_integrable U _ s space.1 space.2 (h.2.mono fun _ hx => shell hx) (ht' s hs0)
+  · have hs₁ := space.1; have hs₂ := ht' s hs0
+    apply ContinuousOn.intervalIntegrable_of_Icc order
+    unfold timeRow dn
+    fun_prop
+  · have hs₁ := space.1
+    apply ContinuousOn.intervalIntegrable_of_Icc order
+    unfold transport n
+    fun_prop
+  · have hs₁ := space.1; have hs₂ := space.2
+    have f₁ := cweights.2.2.1; have f₂ := cweights.2.2.2
+    apply ContinuousOn.intervalIntegrable_of_Icc order
+    unfold remflux
+    fun_prop
+
+
 /-- A regular candidate on the frozen clock cannot have all three properties:
 uniform approach to W on the observation shell, o(1/s) imaginary amplitude,
 and an o(1/s) physical residual there, with bounded local radial energy.
@@ -390,8 +438,6 @@ theorem frozen_mass_obstruction_late (U : ℝ → ℝ → ℂ) (S : ℝ)
   have hs : ∀ᶠ s : ℝ in atTop, ContinuousOn (U s) (Icc lo hi) ∧ ContinuousOn (deriv (U s)) (Icc lo hi) :=
     hr.mono fun _ hh => ⟨fun x hx => (hh.1 x (shell hx)).1.continuousAt.continuousWithinAt,
       fun x hx => (hh.1 x (shell hx)).2.continuousAt.continuousWithinAt⟩
-  have ht' (s : ℝ) (hs0 : S<s) : ContinuousOn (fun r => deriv (fun t => U t r) s) (Icc lo hi) :=
-    ht.comp (continuous_const.prodMk continuous_id).continuousOn (fun _ hx => ⟨hs0,shell hx⟩)
   have wc := cweights.1; have wdc := cweights.2.1
   have hMass := moment_limit U e w wc (hs.mono fun _ h => h.1) he hu
   have hD := moment_limit U e (fun x => -(x*wd x)) ((continuous_id.mul wdc).neg)
@@ -401,26 +447,9 @@ theorem frozen_mass_obstruction_late (U : ℝ → ℝ → ℂ) (S : ℝ)
   have hE : Tendsto (fun s => s*(J s - F s)) atTop (𝓝 0) := by
     simpa only [mul_sub,sub_zero] using hJ.sub hF
   apply weak_test_exact_inverse_clock_precludes_limit (mass U) D (fun s => J s - F s)
-    (by norm_num : 0 < (2/3:ℝ)) dnonzero _ _ hD hE _ hMass
-  · exact (eventually_gt_atTop (S+1)).mono fun s hsl => (mass_deriv U S hc ht hd s hsl).differentiableAt
-  · filter_upwards [hr,hs,eventually_gt_atTop (S+1)] with s h space hsl
-    have hs0 : S<s := by linarith
-    rw [(mass_deriv U S hc ht hd s hsl).deriv]
-    apply balance U (b s) s (fun x hx => h.1 x (shell hx))
-    · exact projection_integrable U _ s space.1 space.2 (h.2.mono fun _ hx => shell hx) (ht' s hs0)
-    · have hs₁ := space.1; have hs₂ := ht' s hs0
-      apply ContinuousOn.intervalIntegrable_of_Icc order
-      unfold timeRow dn
-      fun_prop
-    · have hs₁ := space.1
-      apply ContinuousOn.intervalIntegrable_of_Icc order
-      unfold transport n
-      fun_prop
-    · have hs₁ := space.1; have hs₂ := space.2
-      have f₁ := cweights.2.2.1; have f₂ := cweights.2.2.2
-      apply ContinuousOn.intervalIntegrable_of_Icc order
-      unfold remflux
-      fun_prop
+    (by norm_num : 0 < (2/3:ℝ)) dnegative.ne _ _ hD hE _ hMass
+  · exact (balance_late U S hc ht hd hr).mono fun _ h => h.1
+  · exact (balance_late U S hc ht hd hr).mono fun _ h => h.2
 
 /-- In particular the obstruction applies to globally defined time regularity. -/
 theorem frozen_mass_obstruction (U : ℝ → ℝ → ℂ)
@@ -441,6 +470,52 @@ theorem frozen_mass_obstruction (U : ℝ → ℝ → ℂ)
   exact frozen_mass_obstruction_late U 0 (hc.mono subset) (ht.mono subset) (fun t _ => hd t)
     hr C hg e he hu z hz hf
 
+/-- The imaginary amplitude has no integrable time majorant on any final
+half-line. Pointwise decay of the Hessian error is not needed in this version. -/
+theorem frozen_mass_obstruction_L1 (U : ℝ → ℝ → ℂ) (S : ℝ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t, S<t → ∀ x, x ∈ Icc (1:ℝ) 2 → DifferentiableAt ℝ (fun u => U u x) t)
+    (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧ DifferentiableAt ℝ (deriv (U s)) x) ∧
+      ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2))
+    (C : ℝ) (hg : ∀ᶠ s : ℝ in atTop, (∫ x in (5/4:ℝ)..(7/4:ℝ), ‖deriv (U s) x‖^2) ≤ C)
+    (e : ℝ → ℝ) (he : Tendsto e atTop (𝓝 0))
+    (hu : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, ‖U s x - (bubble x : ℂ)‖ ≤ e s)
+    (z : ℝ → ℝ) (hz : Tendsto z atTop (𝓝 0))
+    (hf : ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2,
+      s*‖complexRadialRenormalizedResidual U ((2/3:ℝ)/s) 0 s x‖ ≤ z s) :
+    ¬ ∃ (a : ℝ → ℝ) (T : ℝ), IntegrableOn a (Ici T) ∧
+      ∀ᶠ s : ℝ in atTop, ∀ x ∈ Icc (1:ℝ) 2, |(U s x).im| ≤ a s := by
+  rintro ⟨a,T,ha,hiu⟩
+  let D := fun s : ℝ => ∫ x in lo..hi, transport (U s) x
+  let J := fun s : ℝ => ∫ x in lo..hi, remflux (U s) x
+  let F := fun s : ℝ => ∫ x in lo..hi, residualRow U ((2/3:ℝ)/s) s x
+  let d := ∫ x in lo..hi, -(x*wd x)*Wsq x
+  have neg : d < 0 := dnegative
+  have hs : ∀ᶠ s : ℝ in atTop, ContinuousOn (U s) (Icc lo hi) ∧ ContinuousOn (deriv (U s)) (Icc lo hi) :=
+    hr.mono fun _ hh => ⟨fun x hx => (hh.1 x (shell hx)).1.continuousAt.continuousWithinAt,
+      fun x hx => (hh.1 x (shell hx)).2.continuousAt.continuousWithinAt⟩
+  have hMass := moment_limit U e w cweights.1 (hs.mono fun _ h => h.1) he hu
+  have hD : Tendsto D atTop (𝓝 d) := moment_limit U e (fun x => -(x*wd x)) ((continuous_id.mul cweights.2.1).neg)
+    (hs.mono fun _ h => h.1) he hu
+  have hF : Tendsto (fun s => s*F s) atTop (𝓝 0) := residual_limit U e z _ he hu hz hf
+  obtain ⟨K, boundJ⟩ := remflux_bound U e a (fun _ => 1) C hs (Eventually.of_forall fun _ => zero_le_one)
+    (by simpa only [one_mul] using hiu) he hu hg
+  have hJ : ∀ᶠ s in atTop, |J s| ≤ K*a s := by simpa only [one_mul,J] using boundJ
+  have eq := balance_late U S hc ht hd hr
+  apply IntegrableDriftObstruction.integrable_tail_precludes_log_drift (mass U) (fun s => K*a s)
+    _ (-d/6) (by linarith) hMass (eq.mono fun _ h => h.1) ⟨T,ha.const_mul K⟩
+  filter_upwards [eq,hJ,hD.eventually_lt_const (show d < d/2 by linarith),
+    hF.eventually_const_lt (show d/6 < 0 by linarith),eventually_gt_atTop (0:ℝ)] with s hbal bound ds fs pos
+  have bal : deriv (mass U) s + ((2/3:ℝ)/s)*D s + (J s-F s) = 0 := hbal.2
+  have drift : (-d/6)/s ≤ -(((2/3:ℝ)/s)*D s) + F s := by
+    apply (div_le_iff₀ pos).mpr
+    have cancel : ((2/3:ℝ)/s*D s)*s = (2/3:ℝ)*D s := by field_simp; all_goals ring
+    rw [add_mul,neg_mul,cancel,mul_comm (F s) s]
+    linarith
+  linarith [le_trans (le_abs_self (J s)) bound]
+
+#print axioms frozen_mass_obstruction_L1
 #print axioms frozen_mass_obstruction_late
 #print axioms frozen_mass_obstruction
 

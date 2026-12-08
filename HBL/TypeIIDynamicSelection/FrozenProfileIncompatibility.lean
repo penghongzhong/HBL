@@ -120,6 +120,47 @@ theorem complex_gradient_subannulus (U : ℝ → ℂ)
       (.of_forall fun r => by dsimp [a,b]; positivity) (ae_of_all _ sub)
     _ = _ := integral_add hAi hBi
 
+private theorem terminal_observations
+    (U : ℝ → ℝ → ℂ) (V : ℝ → ComplexRadialDotH1) (eta : ComplexRadialDotH1)
+    (ell : ℝ → ℝ) (he : ∀ s, 0 < ell s) (hlim : Tendsto ell atTop (𝓝 0))
+    (henergy : Tendsto (fun s => V s - (fullBubbleRadialEnergyL2,0) -
+        (spread (ell s) (he s) eta.1,spread (ell s) (he s) eta.2)) atTop (𝓝 0))
+    (hu : ∀ s r, r ∈ Icc (1:ℝ) 2 → (U s r).re = trace (V s).1 r)
+    (hv : ∀ s r, r ∈ Icc (1:ℝ) 2 → (U s r).im = trace (V s).2 r)
+    (hdu : ∀ s, ∀ᵐ r ∂volume.restrict (Ioc (1:ℝ) 2),
+      (V s).1 r = (U s r).re + r*deriv (fun x => (U s x).re) r)
+    (hdv : ∀ s, ∀ᵐ r ∂volume.restrict (Ioc (1:ℝ) 2),
+      (V s).2 r = (U s r).im + r*deriv (fun x => (U s x).im) r)
+    (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧
+      DifferentiableAt ℝ (deriv (U s)) x) ∧ ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2)) :
+    (∃ K : ℝ, ∀ᶠ s in atTop, (∫ x in (5/4:ℝ)..(7/4:ℝ), ‖deriv (U s) x‖^2) ≤ K) ∧
+    (∃ e : ℝ → ℝ, Tendsto e atTop (𝓝 0) ∧ ∀ᶠ s in atTop,
+      ∀ r ∈ Icc (1:ℝ) 2, ‖U s r - (bubble r : ℂ)‖ ≤ e s) ∧
+    (∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, ‖U s r‖ ≤ (2:ℝ)) := by
+  have hterm := terminal_bubble_annulus V eta ell he hlim henergy
+    (fun s x => (U s x).re) (fun s x => (U s x).im) hu hv hdu hdv
+  obtain ⟨e,het,heu⟩ := uniform_envelope (fun s r => ‖U s r - (bubble r : ℂ)‖)
+    (fun _ _ => norm_nonneg _) (by
+      intro δ hδ
+      filter_upwards [hterm.1 (δ/2) (by positivity)] with s hs
+      intro r hrr
+      have ⟨ha,hb⟩ := hs r hrr
+      have hsum := Complex.norm_le_abs_re_add_abs_im (U s r - (bubble r : ℂ))
+      simp only [Complex.sub_re,Complex.sub_im,Complex.ofReal_re,Complex.ofReal_im,sub_zero] at hsum
+      linarith)
+  obtain ⟨K,hK⟩ := hterm.2
+  have hgrad : ∀ᶠ s : ℝ in atTop, (∫ x in (5/4:ℝ)..(7/4:ℝ), ‖deriv (U s) x‖^2) ≤ K := by
+    filter_upwards [hr,hK] with s hs hks
+    exact (complex_gradient_subannulus (U s) (fun r hr' => (hs.1 r hr').1)
+      (fun r hr' => (hs.1 r hr').2.continuousAt.continuousWithinAt)).trans hks
+  have hbnd : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, ‖U s r‖ ≤ (2:ℝ) := by
+    filter_upwards [heu,het.eventually (gt_mem_nhds (show (0:ℝ)<1 by norm_num))] with s hs he1
+    intro r hrr
+    have hnorm := norm_sub_norm_le (U s r) (bubble r : ℂ)
+    rw [Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (bubble_nonneg r)] at hnorm
+    linarith [hs r hrr,bubble_le_one r]
+  exact ⟨⟨K,hgrad⟩,⟨e,het,heu⟩,hbnd⟩
+
 /-- On the frozen zero-radiation clock, terminal energy matching to W with
 any fixed tail and a high-order residual exclude the raw high-order
 Hessian bound. The energy identities below identify the canonical field,
@@ -148,33 +189,176 @@ theorem frozen_profile_incompatible
     (hact : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, Represents (H s energyProbe) (fieldGap (U s)) r) :
     ¬ ∃ D q : ℝ, 1 < q ∧ ∀ᶠ s in atTop, ‖H s‖ ≤ D*s^(-q) := by
   rintro ⟨D,q,hq,hH⟩
-  have hterm := terminal_bubble_annulus V eta ell he hlim henergy
-    (fun s x => (U s x).re) (fun s x => (U s x).im) hu hv hdu hdv
-  obtain ⟨e,het,heu⟩ := uniform_envelope (fun s r => ‖U s r - (bubble r : ℂ)‖)
-    (fun _ _ => norm_nonneg _) (by
-      intro δ hδ
-      filter_upwards [hterm.1 (δ/2) (by positivity)] with s hs
-      intro r hrr
-      have ⟨ha,hb⟩ := hs r hrr
-      have hsum := Complex.norm_le_abs_re_add_abs_im (U s r - (bubble r : ℂ))
-      simp only [Complex.sub_re,Complex.sub_im,Complex.ofReal_re,Complex.ofReal_im,sub_zero] at hsum
-      linarith)
-  obtain ⟨K,hK⟩ := hterm.2
-  have hgrad : ∀ᶠ s : ℝ in atTop, (∫ x in (5/4:ℝ)..(7/4:ℝ), ‖deriv (U s) x‖^2) ≤ K := by
-    filter_upwards [hr,hK] with s hs hks
-    exact (complex_gradient_subannulus (U s) (fun r hr' => (hs.1 r hr').1)
-      (fun r hr' => (hs.1 r hr').2.continuousAt.continuousWithinAt)).trans hks
-  have hbnd : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, ‖U s r‖ ≤ (2:ℝ) := by
-    filter_upwards [heu,het.eventually (gt_mem_nhds (show (0:ℝ)<1 by norm_num))] with s hs he1
-    intro r hrr
-    have hnorm := norm_sub_norm_le (U s r) (bubble r : ℂ)
-    rw [Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (bubble_nonneg r)] at hnorm
-    linarith [hs r hrr,bubble_le_one r]
+  obtain ⟨⟨K,hgrad⟩,⟨e,het,heu⟩,hbnd⟩ :=
+    terminal_observations U V eta ell he hlim henergy hu hv hdu hdv hr
   obtain ⟨z,hzt,hzu⟩ := uniform_residual _ E hrep (below_inverse_time _ C p hp (fun _ => norm_nonneg _) hE)
   exact MassShellObstruction.frozen_mass_obstruction U hc ht hd hr K hgrad e het heu z hzt hzu
     (phase_uniform_fast U H energyProbe 2 (by norm_num) hbnd hact
       (below_inverse_time _ D q hq (fun _ => norm_nonneg _) hH))
 
+
+private theorem phase_envelope (U : ℝ → ℝ → ℂ)
+    (G : ℝ → ComplexRadialDotH1)
+    (hbounded : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, ‖U s r‖ ≤ (2:ℝ))
+    (hact : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, Represents (G s) (fieldGap (U s)) r) :
+    ∃ A : ℝ, ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, |(U s r).im| ≤ A*‖G s‖ := by
+  obtain ⟨c,hc,hdet⟩ := phase_uniform_bound
+  refine ⟨8/c,?_⟩
+  filter_upwards [hbounded,hact] with s hB hA
+  intro r hr
+  have ho := representation_bound _ _ hr (hA r hr)
+  have hu := (hdet _ _ hr).trans (mul_le_mul (hB r hr) ho (norm_nonneg _) (by norm_num))
+  calc
+    _ ≤ (2*(4*‖G s‖))/c := by
+      apply (le_div_iff₀ hc).mpr
+      linarith only [hu]
+    _ = _ := by ring
+
+/-- Even time-integrability of the Hessian difference on one fixed real test is incompatible
+with the frozen physical residual and a terminal energy decomposition. All
+time differentiability premises are restricted to the late time half-line. -/
+theorem frozen_profile_excludes_integrable_probe
+    (U : ℝ → ℝ → ℂ) (V : ℝ → ComplexRadialDotH1) (eta : ComplexRadialDotH1)
+    (ell : ℝ → ℝ) (he : ∀ s, 0 < ell s) (hlim : Tendsto ell atTop (𝓝 0))
+    (henergy : Tendsto (fun s => V s - (fullBubbleRadialEnergyL2,0) -
+        (spread (ell s) (he s) eta.1,spread (ell s) (he s) eta.2)) atTop (𝓝 0))
+    (hu : ∀ s r, r ∈ Icc (1:ℝ) 2 → (U s r).re = trace (V s).1 r)
+    (hv : ∀ s r, r ∈ Icc (1:ℝ) 2 → (U s r).im = trace (V s).2 r)
+    (hdu : ∀ s, ∀ᵐ r ∂volume.restrict (Ioc (1:ℝ) 2),
+      (V s).1 r = (U s r).re + r*deriv (fun x => (U s x).re) r)
+    (hdv : ∀ s, ∀ᵐ r ∂volume.restrict (Ioc (1:ℝ) 2),
+      (V s).2 r = (U s r).im + r*deriv (fun x => (U s x).im) r)
+    (S : ℝ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t ∈ Ioi S, ∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (fun u => U u x) t)
+    (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧
+      DifferentiableAt ℝ (deriv (U s)) x) ∧ ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2))
+    (E : ℝ → ComplexRadialDotH1)
+    (hrep : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2,
+      Represents (E s) (complexRadialRenormalizedResidual U ((2/3:ℝ)/s) 0 s) r)
+    (C p : ℝ) (hp : 1 < p) (hE : ∀ᶠ s in atTop, ‖E s‖ ≤ C*s^(-p))
+    (G : ℝ → ComplexRadialDotH1)
+    (hact : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, Represents (G s) (fieldGap (U s)) r) :
+    ¬ ∃ T : ℝ, IntegrableOn (fun s => ‖G s‖) (Ici T) := by
+  rintro ⟨T,hT⟩
+  obtain ⟨⟨K,hgrad⟩,⟨e,het,heu⟩,hbnd⟩ :=
+    terminal_observations U V eta ell he hlim henergy hu hv hdu hdv hr
+  obtain ⟨z,hzt,hzu⟩ := uniform_residual _ E hrep
+    (below_inverse_time _ C p hp (fun _ => norm_nonneg _) hE)
+  obtain ⟨A,hA⟩ := phase_envelope U G hbnd hact
+  exact MassShellObstruction.frozen_mass_obstruction_L1 U S hc ht hd hr K hgrad
+    e het heu z hzt hzu ⟨_,T,hT.const_mul A,hA⟩
+
+/-- Even time-integrability of the *raw* Hessian difference is incompatible
+with the frozen physical residual and a terminal energy decomposition. All
+time differentiability premises are restricted to the late time half-line. -/
+theorem frozen_profile_excludes_integrable_raw_hessian
+    (U : ℝ → ℝ → ℂ) (V : ℝ → ComplexRadialDotH1) (eta : ComplexRadialDotH1)
+    (ell : ℝ → ℝ) (he : ∀ s, 0 < ell s) (hlim : Tendsto ell atTop (𝓝 0))
+    (henergy : Tendsto (fun s => V s - (fullBubbleRadialEnergyL2,0) -
+        (spread (ell s) (he s) eta.1,spread (ell s) (he s) eta.2)) atTop (𝓝 0))
+    (hu : ∀ s r, r ∈ Icc (1:ℝ) 2 → (U s r).re = trace (V s).1 r)
+    (hv : ∀ s r, r ∈ Icc (1:ℝ) 2 → (U s r).im = trace (V s).2 r)
+    (hdu : ∀ s, ∀ᵐ r ∂volume.restrict (Ioc (1:ℝ) 2),
+      (V s).1 r = (U s r).re + r*deriv (fun x => (U s x).re) r)
+    (hdv : ∀ s, ∀ᵐ r ∂volume.restrict (Ioc (1:ℝ) 2),
+      (V s).2 r = (U s r).im + r*deriv (fun x => (U s x).im) r)
+    (S : ℝ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t ∈ Ioi S, ∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (fun u => U u x) t)
+    (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧
+      DifferentiableAt ℝ (deriv (U s)) x) ∧ ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2))
+    (E : ℝ → ComplexRadialDotH1)
+    (hrep : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2,
+      Represents (E s) (complexRadialRenormalizedResidual U ((2/3:ℝ)/s) 0 s) r)
+    (C p : ℝ) (hp : 1 < p) (hE : ∀ᶠ s in atTop, ‖E s‖ ≤ C*s^(-p))
+    (H : ℝ → (ComplexRadialDotH1 →L[ℝ] ComplexRadialDotH1))
+    (hact : ∀ᶠ s in atTop, ∀ r ∈ Icc (1:ℝ) 2, Represents (H s energyProbe) (fieldGap (U s)) r) :
+    ¬ ∃ T : ℝ, IntegrableOn (fun s => ‖H s‖) (Ici T) := by
+  rintro ⟨T,hT⟩
+  let G := fun s => H s energyProbe
+  -- The L1 premise is on the scalar operator norm. Its integrability
+  -- bounds the imaginary amplitude even without any time measurability of G.
+  obtain ⟨⟨K,hgrad⟩,⟨e,het,heu⟩,hbnd⟩ :=
+    terminal_observations U V eta ell he hlim henergy hu hv hdu hdv hr
+  obtain ⟨z,hzt,hzu⟩ := uniform_residual _ E hrep
+    (below_inverse_time _ C p hp (fun _ => norm_nonneg _) hE)
+  obtain ⟨A,hA⟩ := phase_envelope U G hbnd hact
+  apply MassShellObstruction.frozen_mass_obstruction_L1 U S hc ht hd hr K hgrad
+    e het heu z hzt hzu
+  refine ⟨fun s => (|A| * ‖energyProbe‖)*‖H s‖,T,hT.const_mul _,?_⟩
+  filter_upwards [hA] with s hs
+  intro r hx
+  calc
+    |(U s r).im| ≤ A*‖G s‖ := hs r hx
+    _ ≤ |A| * (‖H s‖*‖energyProbe‖) :=
+      mul_le_mul (le_abs_self A) ((H s).le_opNorm _) (norm_nonneg _) (abs_nonneg _)
+    _ = _ := by ring
+
+/-- Spatial regularity and finite conjugated radial energy of the given
+physical complex function. No independent coordinate is included. -/
+structure SmoothRadialEnergyField (F : ℝ → ℂ) : Prop where
+  reSmooth : ContDiff ℝ 1 (fun r => (F r).re)
+  imSmooth : ContDiff ℝ 1 (fun r => (F r).im)
+  reEnergy : MemLp (deriv (radialU (fun r => (F r).re))) 2 halfLineMeasure
+  imEnergy : MemLp (deriv (radialU (fun r => (F r).im))) 2 halfLineMeasure
+
+/-- The energy pair obtained by differentiating r times the real and
+imaginary components of the same physical field. -/
+def canonicalFieldEnergy (F : ℝ → ℂ) (hF : SmoothRadialEnergyField F) : ComplexRadialDotH1 :=
+  (smoothToRadialDotH1 (fun r => (F r).re) hF.reEnergy,
+   smoothToRadialDotH1 (fun r => (F r).im) hF.imEnergy)
+
+private theorem canonical_field_represents (F : ℝ → ℂ) (hF : SmoothRadialEnergyField F)
+    {r : ℝ} (hr : 0 ≤ r) : Represents (canonicalFieldEnergy F hF) F r := by
+  exact ⟨smoothToRadialDotH1_integral_Ioo _ hF.reSmooth hF.reEnergy r hr,
+    smoothToRadialDotH1_integral_Ioo _ hF.imSmooth hF.imEnergy r hr⟩
+
+/-- Terminal energy matching for an actual smooth finite-energy profile and
+a high-order bound for its actual frozen-clock residual force the Hessian
+response to the fixed physical probe to have nonintegrable radial energy
+norm. The profile, residual, and response coordinates are all canonical. -/
+theorem canonical_frozen_probe_response_not_integrable
+    (U : ℝ → ℝ → ℂ) (eta : ComplexRadialDotH1)
+    (hU : ∀ s, SmoothRadialEnergyField (U s))
+    (hRes : ∀ s, SmoothRadialEnergyField
+      (complexRadialRenormalizedResidual U ((2/3:ℝ)/s) 0 s))
+    (hGap : ∀ s, SmoothRadialEnergyField (fieldGap (U s)))
+    (ell : ℝ → ℝ) (he : ∀ s, 0 < ell s) (hlim : Tendsto ell atTop (𝓝 0))
+    (henergy : Tendsto (fun s => canonicalFieldEnergy (U s) (hU s) - (fullBubbleRadialEnergyL2,0) -
+      (spread (ell s) (he s) eta.1, spread (ell s) (he s) eta.2)) atTop (𝓝 0))
+    (S : ℝ)
+    (hc : ContinuousOn (fun p : ℝ × ℝ => U p.1 p.2) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (ht : ContinuousOn (fun p : ℝ × ℝ => deriv (fun t => U t p.2) p.1) (Ioi S ×ˢ Icc (1:ℝ) 2))
+    (hd : ∀ t ∈ Ioi S, ∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (fun u => U u x) t)
+    (hr : ∀ᶠ s : ℝ in atTop, (∀ x ∈ Icc (1:ℝ) 2, DifferentiableAt ℝ (U s) x ∧
+      DifferentiableAt ℝ (deriv (U s)) x) ∧ ContinuousOn (deriv (deriv (U s))) (Icc (1:ℝ) 2))
+    (C p : ℝ) (hp : 1 < p) (hE : ∀ᶠ s in atTop,
+      ‖canonicalFieldEnergy (complexRadialRenormalizedResidual U ((2/3:ℝ)/s) 0 s) (hRes s)‖ ≤ C*s^(-p)) :
+    ¬ ∃ T : ℝ, IntegrableOn (fun s => ‖canonicalFieldEnergy (fieldGap (U s)) (hGap s)‖) (Ici T) := by
+  apply frozen_profile_excludes_integrable_probe U (fun s => canonicalFieldEnergy (U s) (hU s))
+    eta ell he hlim henergy _ _ _ _ S hc ht hd hr
+    (fun s => canonicalFieldEnergy _ (hRes s)) _ C p hp hE
+    (fun s => canonicalFieldEnergy _ (hGap s)) _
+  · intro s r hrad
+    exact (trace_smooth _ (hU s).reSmooth (hU s).reEnergy (zero_lt_one.trans_le hrad.1)).symm
+  · intro s r hrad
+    exact (trace_smooth _ (hU s).imSmooth (hU s).imEnergy (zero_lt_one.trans_le hrad.1)).symm
+  · intro s
+    exact (smooth_annulus_jets _ (hU s).reSmooth (hU s).reEnergy).mono fun _ hx => hx.2
+  · intro s
+    exact (smooth_annulus_jets _ (hU s).imSmooth (hU s).imEnergy).mono fun _ hx => hx.2
+  · exact .of_forall fun s r hrad =>
+      canonical_field_represents _ (hRes s) (zero_le_one.trans hrad.1)
+  · exact .of_forall fun s r hrad =>
+      canonical_field_represents _ (hGap s) (zero_le_one.trans hrad.1)
+
+#print axioms canonical_frozen_probe_response_not_integrable
+
+#print axioms frozen_profile_excludes_integrable_probe
 #print axioms complex_gradient_subannulus
 #print axioms frozen_profile_incompatible
+#print axioms frozen_profile_excludes_integrable_raw_hessian
 end HBL.TypeIIDynamicSelection.FrozenProfileIncompatibility

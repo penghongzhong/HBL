@@ -91,7 +91,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          targets=["complex_gradient_subannulus","frozen_profile_incompatible"]
+          targets=["complex_gradient_subannulus","frozen_profile_incompatible","frozen_profile_excludes_integrable_probe","frozen_profile_excludes_integrable_raw_hessian","canonical_frozen_probe_response_not_integrable"]
           for n in targets:
               name='HBL.TypeIIDynamicSelection.FrozenProfileIncompatibility.'+n
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
