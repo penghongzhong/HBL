@@ -6,6 +6,7 @@ on:
       - 'HBL/TypeIIDynamicSelection/MovingCoreHessianLocalization.lean'
       - 'HBL/TypeIIDynamicSelection/MovingPhaseCorePotential.lean'
       - 'HBL/MonopoleFredholmDecay.lean'
+      - 'HBL/TypeIIDynamicSelection/PhaseFirstCorrectorODE.lean'
       - '.github/workflows/hbl-dyn-213-moving-hessian-local.yml'
   workflow_dispatch:
 permissions:

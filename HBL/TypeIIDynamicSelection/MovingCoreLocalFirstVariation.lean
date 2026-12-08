@@ -77,7 +77,7 @@ theorem local_full_hessian_integrable_order {L : ℝ} (hL : 1 ≤ L) :
       unfold bubble
       rw [← div_eq_mul_inv, le_div_iff₀ (Real.sqrt_pos.2 (by positivity))]
       exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt
-        (add_le_add_left (pow_le_pow_left₀ hx.le hl 2) 1)) hH
+        (add_le_add (le_refl (1:ℝ)) (pow_le_pow_left₀ hx.le hl 2))) hH
     · rw [hoff x (lt_of_not_ge hl), norm_zero]
       exact mul_nonneg (mul_nonneg hH hA) (bubble_nonneg _)
   have hfixed := fixed (core L) h (core_continuous L) (core_compact hL0) hh sh
