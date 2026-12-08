@@ -4,6 +4,9 @@ on:
     branches: [hbl-dynamic-handoff-20261207]
     paths:
       - 'HBL/TypeIIDynamicSelection/MovingPhaseCorePotential.lean'
+      - 'HBL/TypeIIDynamicSelection/ActualHartreeComplexTaylorBubbleBound.lean'
+      - 'HBL/TypeIIDynamicSelection/ActualHartreeRadialPDECriticalScaling.lean'
+      - 'HBL/TypeIIDynamicSelection/PhaseFirstCorrectorODE.lean'
       - '.github/workflows/hbl-dyn-213-moving-phase-potential.yml'
   workflow_dispatch:
 permissions:

@@ -29,8 +29,9 @@ private theorem num_hasDeriv (r : ℝ) : HasDerivAt num (numD r) r := by
   have hd := (((h.pow 3).div_const 4).add
     (((hasDerivAt_const r (1:ℝ)).sub (h.pow 2)).mul hA)).add (h.mul (hq.log hpos))
   apply (hd.sub h).congr_deriv
+  change (3*r^(3-1)*1/4 + ((0-2*r^(2-1)*1)*Real.arctan r +
+      (1-r^2)*(1/(1+r^2))) + (1*Real.log (1+r^2) + r*(2*r/(1+r^2))))-1 = numD r
   unfold numD
-  simp only [id_eq, Nat.cast_ofNat, Nat.reduceSub, pow_one, mul_one, pow_zero]
   field_simp [hpos]
   ring
 
@@ -41,7 +42,8 @@ private theorem numD_hasDeriv (r : ℝ) :
   have hd := ((((h.pow 2).const_mul 3).div_const 4).sub
     ((h.const_mul 2).mul (Real.hasDerivAt_arctan r))).add ((one_sq r).log hpos)
   apply hd.congr_deriv
-  simp only [id_eq, Nat.cast_ofNat, Nat.reduceSub, pow_one, mul_one, pow_zero]
+  change 3*(2*r^(2-1)*1)/4 - ((2*1)*Real.arctan r +
+    (2*r)*(1/(1+r^2))) + 2*r/(1+r^2) = _
   field_simp [hpos]
   ring
 
@@ -52,18 +54,20 @@ private theorem bubble_hasDeriv (r : ℝ) : HasDerivAt bubble (wind r) r := by
   have hn := (Real.sqrt_pos.2 hp).ne'
   have hd := ((one_sq r).sqrt hp.ne').inv hn
   apply hd.congr_deriv
-  unfold wind bubble
-  rw [← Real.sq_sqrt hp.le]
-  field_simp [hn]
-  ring
+  calc
+    _ = -r * (Real.sqrt (1+r^2))⁻¹ / Real.sqrt (1+r^2)^2 := by
+      field_simp [hn]
+      ring
+    _ = wind r := by rw [Real.sq_sqrt hp.le]; rfl
 
 private theorem wind_hasDeriv (r : ℝ) :
     HasDerivAt wind ((2*r^2-1)*bubble r/(1+r^2)^2) r := by
   have hp : (0:ℝ) < 1+r^2 := by positivity
   have hd := (((hasDerivAt_id r).neg).mul (bubble_hasDeriv r)).div (one_sq r) hp.ne'
   apply hd.congr_deriv
+  change ((-1*bubble r + -r*wind r)*(1+r^2) - (-r*bubble r)*(2*r)) /
+    (1+r^2)^2 = _
   unfold wind
-  simp only [id_eq]
   field_simp [hp.ne']
   ring
 
@@ -81,7 +85,7 @@ private theorem conjugated_eq :
   by_cases hr : r = 0
   · subst r
     simp [num]
-  · simp only [firstPhaseCorrector, ite_eq_right hr, num]
+  · simp [firstPhaseCorrector, hr, num]
     field_simp [hr]
     ring
 
@@ -101,7 +105,8 @@ private theorem firstD :
 /-- The normalization is the actual continuous limit of the positive-radius formula. -/
 theorem firstPhaseCorrector_continuous_origin : ContinuousAt firstPhaseCorrector 0 := by
   have hd : HasDerivAt (fun x => bubble x * num x) 0 0 := by
-    simpa [numD, num, wind] using ((bubble_hasDeriv 0).mul (num_hasDeriv 0))
+    apply ((bubble_hasDeriv 0).mul (num_hasDeriv 0)).congr_deriv
+    simp [numD, num, wind]
   have hc := hd.continuousAt_div
   have he : Function.update
       (fun x => (bubble x * num x - bubble 0 * num 0) / (x - 0)) 0 0 =
@@ -132,6 +137,7 @@ theorem phaseCorrector_conjugated_equation (r : ℝ) :
   rw [conjugated_eq]
   have hsecond := (((wind_hasDeriv r).mul (num_hasDeriv r)).add
     ((bubble_hasDeriv r).mul (numD_hasDeriv r))).deriv
+  change deriv (fun x => wind x * num x + bubble x * numD x) r = _ at hsecond
   unfold hMinusApply potential dilationGenerator
   rw [firstD, hsecond, (bubble_hasDeriv r).deriv]
   unfold wind num numD

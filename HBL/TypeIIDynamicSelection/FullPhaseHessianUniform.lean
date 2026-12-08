@@ -28,7 +28,6 @@ private theorem weight_identity (P : ℝ → ℂ) (a d e f g k m : ℂ)
     P b - a - b * d = (b:ℂ)^2 * ∑ j : Fin 7, (weight b j : ℂ) * P (node j) := by
   simp only [hp, Fin.sum_univ_succ]
   norm_num [weight, node]
-  push_cast
   ring
 
 private theorem interpolation_bound :
@@ -38,7 +37,7 @@ private theorem interpolation_bound :
       ‖P b - a - b * d‖ ≤ b ^ 2 * (K * M) := by
   let S (b : ℝ) := ∑ j : Fin 7, |weight b j|
   have hc : Continuous S := by
-    apply continuous_finset_sum
+    apply continuous_finsetSum
     intro j _
     fin_cases j <;> simp [weight] <;> fun_prop
   obtain ⟨N, hN⟩ := (isCompact_Icc (a := (-1:ℝ)) (b := 1)).exists_bound_of_continuousOn hc.continuousOn
@@ -127,7 +126,7 @@ theorem uniform_quadratic_envelope :
         calc
           _ ≤ (|node j| / M) * (M * bubble x) :=
             mul_le_mul_of_nonneg_left (Bbd x hx) (by positivity)
-          _ = |node j| * bubble x := by field_simp; ring
+          _ = |node j| * bubble x := by field_simp
           _ ≤ _ := mul_le_mul_of_nonneg_right hn hW
       have hu : background B (node j / M) x = (bubble x : ℂ) +
           (((node j / M) * B x : ℝ) : ℂ) * Complex.I := by apply Complex.ext <;> simp [background]

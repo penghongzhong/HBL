@@ -4,6 +4,8 @@ on:
     branches: [hbl-dynamic-handoff-20261207]
     paths:
       - 'HBL/TypeIIDynamicSelection/MovingCoreHessianLocalization.lean'
+      - 'HBL/TypeIIDynamicSelection/MovingPhaseCorePotential.lean'
+      - 'HBL/MonopoleFredholmDecay.lean'
       - '.github/workflows/hbl-dyn-213-moving-hessian-local.yml'
   workflow_dispatch:
 permissions:

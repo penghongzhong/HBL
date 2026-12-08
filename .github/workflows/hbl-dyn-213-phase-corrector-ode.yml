@@ -4,6 +4,7 @@ on:
     branches: [hbl-dynamic-handoff-20261207]
     paths:
       - 'HBL/TypeIIDynamicSelection/PhaseFirstCorrectorODE.lean'
+      - 'HBL/MonopoleRadialLinearization.lean'
       - '.github/workflows/hbl-dyn-213-phase-corrector-ode.yml'
   workflow_dispatch:
 permissions:

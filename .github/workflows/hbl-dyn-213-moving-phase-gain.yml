@@ -4,6 +4,8 @@ on:
     branches: [hbl-dynamic-handoff-20261207]
     paths:
       - 'HBL/TypeIIDynamicSelection/MovingPhaseHessianGain.lean'
+      - 'HBL/TypeIIDynamicSelection/FullPhaseHessianUniform.lean'
+      - 'HBL/TypeIIDynamicSelection/MovingPhaseCorePotential.lean'
       - '.github/workflows/hbl-dyn-213-moving-phase-gain.yml'
   workflow_dispatch:
 permissions:
