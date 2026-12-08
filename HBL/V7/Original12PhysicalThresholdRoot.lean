@@ -33,13 +33,17 @@ private theorem qcoord (u : E) : realPhysicalForm u =
 private theorem paircoord (u v : E) : physicalRealPair u v =
     (4 * Real.pi) * inner ℝ (weightedVolterraAPlus (physicalEnergyEmbedding u))
       (physicalEnergyEmbedding v) := by
-  unfold physicalRealPair
-  rw [qcoord, qcoord, qcoord, map_add, map_add, inner_add_left, inner_add_right,
-    inner_add_right]
-  have h := (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
-    weightedVolterraAPlus_selfAdjoint) (physicalEnergyEmbedding u) (physicalEnergyEmbedding v)
-  rw [real_inner_comm] at h
-  rw [← h]
+  simp only [physicalRealPair, qcoord, map_add, inner_add_left, inner_add_right]
+  have h : inner ℝ (weightedVolterraAPlus (physicalEnergyEmbedding v))
+      (physicalEnergyEmbedding u) =
+      inner ℝ (weightedVolterraAPlus (physicalEnergyEmbedding u))
+        (physicalEnergyEmbedding v) := by
+    rw [real_inner_comm (weightedVolterraAPlus (physicalEnergyEmbedding v))
+      (physicalEnergyEmbedding u)]
+    exact ((ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
+      weightedVolterraAPlus_selfAdjoint) (physicalEnergyEmbedding u)
+        (physicalEnergyEmbedding v)).symm
+  rw [h]
   ring
 
 private theorem physical_kernel (u : E) :
@@ -62,7 +66,8 @@ private theorem physical_kernel (u : E) :
     rw [map_smul, scaleEnergy, coord_back, hc]
   · intro hu v
     obtain ⟨c,hc⟩ := Submodule.mem_span_singleton.mp hu
-    rw [← hc, paircoord, map_smul, scaleEnergy, coord_back, map_smul,
+    rw [← hc, paircoord]
+    simp only [map_smul, scaleEnergy, coord_back,
       physicalScaleNormalization_certified.2.2.2.1, smul_zero, inner_zero_left, mul_zero]
 
 private theorem negative_exists :
@@ -75,8 +80,7 @@ private theorem negative_exists :
     exact mul_neg_of_pos_of_neg (by positivity) weightedVolterraAPlus_negative_quadratic
   have hwne : w ≠ 0 := by
     intro h
-    rw [h, qcoord, map_zero, map_zero, inner_zero_left, mul_zero] at hw
-    exact (lt_irrefl _ hw)
+    simpa only [h, qcoord, map_zero, inner_zero_left, mul_zero, lt_self_iff_false] using hw
   have hn : ∀ u : S, u ≠ 0 → realPhysicalForm (u : E) < 0 := by
     intro u hu
     obtain ⟨c,hc⟩ := Submodule.mem_span_singleton.mp u.property
@@ -84,7 +88,8 @@ private theorem negative_exists :
       intro hz
       rw [hz, zero_smul] at hc
       exact hu (Subtype.ext hc.symm)
-    rw [← hc, qcoord, map_smul, map_smul, real_inner_smul_left, real_inner_smul_right]
+    rw [← hc, qcoord]
+    simp only [map_smul, real_inner_smul_left, real_inner_smul_right]
     rw [qcoord] at hw
     nlinarith only [mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hcne) hw]
   exact ⟨S, (item10_physical_energy_root.2 S hn).1, finrank_span_singleton hwne, hn⟩
