@@ -17,12 +17,12 @@ the actual integral row is integrable even though the model need not
 belong to the weighted Hilbert input space. -/
 private theorem quadratic_row (χ : ℝ → ℝ) (hc : ContDiff ℝ 2 χ)
     (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
-    (ω r : ℝ) (hr : 0 < r) :
-    IntegrableOn (fun t => hartreeKernel r t * quadraticLogProfile χ ω t) (Ioi 0) := by
-  let b := quadraticLogProfile χ ω
-  obtain ⟨M,hM,hb⟩ := quadraticLogProfile_p2_envelope χ hc hz hf ω
+    (om r : ℝ) (hr : 0 < r) :
+    IntegrableOn (fun t => hartreeKernel r t * quadraticLogProfile χ om t) (Ioi 0) := by
+  let b := quadraticLogProfile χ om
+  obtain ⟨M,hM,hb⟩ := quadraticLogProfile_p2_envelope χ hc hz hf om
   have hi := (original16_signed_row_bound b
-    (quadraticLogProfile_contDiff χ hc hz ω).continuous.measurable.aemeasurable
+    (quadraticLogProfile_contDiff χ hc hz om).continuous.measurable.aemeasurable
     M r hM hr hb).1
   convert hi.const_mul (8*Real.pi*hartreeKappa*bubble r^3) using 1
   funext t
@@ -40,9 +40,9 @@ theorem original19_real_correction_radial
     (hz : ∀ r ≤ 1, χ r = 0) (hf : ∀ r ≥ 2, χ r = 1)
     (hζc : Continuous ζ) (hζs : HasCompactSupport ζ)
     (hζ : (∫ r, ζ r*resonancePlus r ∂halfLineMeasure) ≠ 0)
-    (σ ω : ℝ) (hσlo : 3/2 < σ) (hσhi : σ < 2) :
-    let b := quadraticLogProfile χ ω
-    let F₀ := quadraticLogResidual χ ω
+    (σ om : ℝ) (hσlo : 3/2 < σ) (hσhi : σ < 2) :
+    let b := quadraticLogProfile χ om
+    let F₀ := quadraticLogResidual χ om
     let ell := -channelPairing HartreeChannel.plus F₀ /
       channelLimit HartreeChannel.plus
     IntegrableOn (fun r => resonancePlus r*F₀ r) (Ioi 0) ∧
@@ -51,20 +51,20 @@ theorem original19_real_correction_radial
       (∫ r, ζ r*h r ∂halfLineMeasure) = 0 ∧
       let a := fun r => b r + ell*(χ r*r) + h r
       a 0 = 0 ∧
-      (∀ᵐ r ∂halfLineMeasure, hPlusApply a r = ω*resonanceMinus r) ∧
-      (∀ᵐ r ∂halfLineMeasure, radialRealOperator (fun t => a t/t) r = ω*bubble r) ∧
+      (∀ᵐ r ∂halfLineMeasure, hPlusApply a r = om*resonanceMinus r) ∧
+      (∀ᵐ r ∂halfLineMeasure, radialRealOperator (fun t => a t/t) r = om*bubble r) ∧
       Differentiable ℝ a ∧ Continuous (deriv a) ∧
-      ∃ d : ℝ, Tendsto (fun r => a r-(-ω/2*r^2+ell*r-5*ω*Real.log r))
+      ∃ d : ℝ, Tendsto (fun r => a r-(-om/2*r^2+ell*r-5*om*Real.log r))
         atTop (𝓝 d) ∧
-        Tendsto (fun r => r*(a r-(-ω/2*r^2+ell*r-5*ω*Real.log r+d)))
-          atTop (𝓝 (hartreeKappa*ω*Real.pi^3-9*ell/2)) := by
+        Tendsto (fun r => r*(a r-(-om/2*r^2+ell*r-5*om*Real.log r+d)))
+          atTop (𝓝 (hartreeKappa*om*Real.pi^3-9*ell/2)) := by
   dsimp only
-  let b := quadraticLogProfile χ ω
-  let F₀ := quadraticLogResidual χ ω
+  let b := quadraticLogProfile χ om
+  let F₀ := quadraticLogResidual χ om
   let ell := -channelPairing HartreeChannel.plus F₀ / channelLimit HartreeChannel.plus
   let q : ℝ → ℝ := fun r => χ r*r
   have hχ2 : ContDiff ℝ 2 χ := hχ.of_le (by simp)
-  have hbc : ContDiff ℝ 2 b := quadraticLogProfile_contDiff χ hχ2 hz ω
+  have hbc : ContDiff ℝ 2 b := quadraticLogProfile_contDiff χ hχ2 hz om
   have hq : ContDiff ℝ ∞ q := hχ.mul contDiff_id
   have hq0 : q 0 = 0 := by simp [q]
   have hqD0 : deriv q 0 = 0 := by
@@ -73,7 +73,7 @@ theorem original19_real_correction_radial
       simp [q,hz r hr.le]
     rw [he.deriv_eq,deriv_const]
   have hqfar (r : ℝ) (hr : (2:ℝ)<r) : q r = r := by simp [q,hf r hr.le]
-  have hF₀ := quadraticLog_source_original_inWeightedL2 χ hχ2 hz hf ω σ hσhi.le
+  have hF₀ := quadraticLog_source_original_inWeightedL2 χ hχ2 hz hf om σ hσhi.le
   have hI : IntegrableOn (fun r => resonancePlus r*F₀ r) (Ioi 0) :=
     channel_data_pairing_integrableOn HartreeChannel.plus σ (by linarith) F₀ hF₀
   have hEll : ell = 2*(∫ r in Ioi (0:ℝ), resonancePlus r*F₀ r) := by
@@ -85,7 +85,7 @@ theorem original19_real_correction_radial
     (by linarith) hσhi.le le_rfl q F₀ hq hq0 hqD0 hqfar hF₀ ell
   have hFw : InWeightedL2 σ F := hAff.1
   have hcharge : channelPairing HartreeChannel.plus F = 0 := hAff.2.mpr rfl
-  obtain ⟨h,hbd,hh,_,hn,ht,_⟩ := plus_original_normalized_with_exact_tails
+  obtain ⟨h,_,_,_,hn,ht,_⟩ := plus_original_normalized_with_exact_tails
     σ hσlo hσhi.le F ζ hFw hcharge hζc hζs hζ
   let g : ℝ → ℝ := fun r => (9/(1+r^2)^2)*h r+nonlocalApply h r+F r
   obtain ⟨hi,hm⟩ := physical_source_integrable_and_first_moment σ hσlo g ht.1
@@ -124,7 +124,7 @@ theorem original19_real_correction_radial
   have hqLp := general_affine_conjugate_memLp q hq.continuous 2 le_rfl hqfar
   have hpRow (r : ℝ) (hr : 0 < r) :
       IntegrableOn (fun t => hartreeKernel r t*p t) (Ioi 0) := by
-    have hbRow := quadratic_row χ hχ2 hz hf ω r hr
+    have hbRow := quadratic_row χ hχ2 hz hf om r hr
     have hqRow := nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le
     convert hbRow.add (hqRow.const_mul ell) using 1
     funext t
@@ -133,7 +133,7 @@ theorem original19_real_correction_radial
     ring
   have hpEq (r : ℝ) (hr : 0 < r) :
       hPlusApply p r = hPlusApply b r + ell*hPlusApply q r := by
-    have hbRow := quadratic_row χ hχ2 hz hf ω r hr
+    have hbRow := quadratic_row χ hχ2 hz hf om r hr
     have hqRow : IntegrableOn (fun t => hartreeKernel r t*(ell*q t)) (Ioi 0) := by
       convert (nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le).const_mul ell using 1
       funext t
@@ -145,9 +145,9 @@ theorem original19_real_correction_radial
   have hkLp : MemLp (fun r => weightedGreenDecay r*k r) 2 halfLineMeasure :=
     dress_memLp σ hσhi.le k hkw
   let a := fun r => p r+k r
-  have haD (r : ℝ) (hr : 0 < r) : DifferentiableAt ℝ a r :=
+  have haD (r : ℝ) (_hr : 0 < r) : DifferentiableAt ℝ a r :=
     (hpD r).add (physicalGreen_hasDerivAt g hi r).differentiableAt
-  have haEq : ∀ᵐ r ∂halfLineMeasure, hPlusApply a r = ω*resonanceMinus r := by
+  have haEq : ∀ᵐ r ∂halfLineMeasure, hPlusApply a r = om*resonanceMinus r := by
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi,
       physicalGreen_second_deriv g hi,hkEq] with r hr hd he
     change hPlusApply (fun r => p r+k r) r = _
@@ -158,7 +158,7 @@ theorem original19_real_correction_radial
     unfold F F₀ quadraticLogResidual
     ring
   have haRad : ∀ᵐ r ∂halfLineMeasure,
-      radialRealOperator (fun t => a t/t) r = ω*bubble r := by
+      radialRealOperator (fun t => a t/t) r = om*bubble r := by
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi,
       physicalGreen_second_deriv g hi,haEq] with r hr hd he
     have hde : deriv a =ᶠ[𝓝 r] fun t => deriv p t+deriv k t := by
@@ -182,14 +182,14 @@ theorem original19_real_correction_radial
     rw [hDer]
     exact hpC1.continuous.add hG.2
   have hExt : ∀ᶠ r in atTop,
-      a r = -ω/2*r^2+ell*r-5*ω*Real.log r+halfLineMinGreen g r := by
+      a r = -om/2*r^2+ell*r-5*om*Real.log r+halfLineMinGreen g r := by
     filter_upwards [eventually_ge_atTop (2:ℝ)] with r hr
-    change a r = -ω/2*r^2+ell*r-5*ω*Real.log r+k r
+    change a r = -om/2*r^2+ell*r-5*om*Real.log r+k r
     simp only [a,p,b,quadraticLogProfile,quadraticLogBare,q,hf r hr,one_mul]
     ring
   have hNp (r : ℝ) (hr : 0 < r) :
       nonlocalApply p r = nonlocalApply b r + ell*nonlocalApply q r := by
-    have hbRow := quadratic_row χ hχ2 hz hf ω r hr
+    have hbRow := quadratic_row χ hχ2 hz hf om r hr
     have hqRow := nonlocalApply_integrable_of_weighted_memLp q hqLp hr.le
     unfold nonlocalApply
     have he : (fun t => hartreeKernel r t*p t) =
@@ -206,24 +206,24 @@ theorem original19_real_correction_radial
     exact integral_add (hpRow r hr)
       (nonlocalApply_integrable_of_weighted_memLp k hkLp hr.le)
   have hSource : ∀ᶠ r in atTop,
-      g r = ω*resonanceMinus r + 3*potential r*a r +
-        nonlocalApply a r - ω + 5*ω/r^2 := by
+      g r = om*resonanceMinus r + 3*potential r*a r +
+        nonlocalApply a r - om + 5*om/r^2 := by
     filter_upwards [eventually_gt_atTop (2:ℝ)] with r hr
     have hr0 : 0 < r := by linarith
     rw [hNa r hr0,hNp r hr0]
     unfold g F F₀ quadraticLogResidual
     rw [hek r hr0.le,hT r]
     unfold hPlusApply
-    rw [quadraticLogProfile_second_deriv_far χ hf ω r hr,
+    rw [quadraticLogProfile_second_deriv_far χ hf om r hr,
       (general_minus_tail_derivatives q 2 hqfar r hr).2]
     unfold a p potential
     ring
   refine ⟨hI,hEll,k,hkd,hkw,hkn,haZero,haEq,haRad,haDiff,haC,
     ∫ t, t*g t ∂halfLineMeasure, ?_, ?_⟩
   · exact HBL.V7.DirichletGreenActualSlope.reconstructed_real_constant_tail
-      a g ω ell hi hm hExt
+      a g om ell hi hm hExt
   · exact HBL.V7.DirichletGreenReconstructedEnvelope.reconstructed_refined_tail_of_C1
-      a g ω ell hi hm haZero haDiff haC hExt hSource
+      a g om ell hi hm haZero haDiff haC hExt hSource
 
 #check @original19_real_correction_radial
 #print axioms original19_real_correction_radial
