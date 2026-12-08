@@ -95,7 +95,9 @@ theorem sobolev_spectrum_transfer (q : ℝ) (u : PhysicalL2) (f : ℝ → ℂ)
     rw [Real.coe_toNNReal _ (sq_nonneg _), mul_pow]
   rw [← hrepr]
   change _ = ∫ r, ‖f r‖^2 ∂Measure.map (fun ξ : X => ‖ξ‖) (sobolevMeasure q)
-  rw [integral_map continuous_norm.aemeasurable (hf.aestronglyMeasurable.norm.pow _)]
+  have hmap : AEStronglyMeasurable (fun r => ‖f r‖^2) (radialSobolevMeasure q) :=
+    hf.aestronglyMeasurable.norm.pow 2
+  rw [integral_map continuous_norm.aemeasurable hmap]
   apply integral_congr_ae
   filter_upwards [hs] with ξ hξ
   rw [hξ]
@@ -201,7 +203,7 @@ theorem physical_selected_two_sobolev_lipschitz (c₀ c₁ : ℂ) (ell₀ ell₁
     _ ≤ 2*(C^2*(δ^2*M^2)+3*(C^2*δ^2*M^2+(C*δ)^2*M^2+
         C^2*(2*ε^2*δ)^2*M^2)) := by
       gcongr
-      all_goals first | exact hm.input_sq | exact hm.base_sq | exact hm.env_sq | exact hm.moment_sq | exact h0 | exact h1 | exact h2 | exact h3 | exact h4 | exact hc₀ | exact hc₁ | exact hcd | exact hd | exact hp | positivity
+      all_goals first | exact hm.input_sq | exact hm.base_sq | exact hm.env_sq | exact hm.moment_sq
     _ = _ := by ring
 
 #print axioms radial_memLp_of_first_sobolev
