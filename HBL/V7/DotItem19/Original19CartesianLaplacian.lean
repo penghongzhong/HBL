@@ -69,14 +69,15 @@ theorem cartesian_laplacian_radial (f : ℝ → ℝ)
       norm_num
     have hTii : (innerSL ℝ (b i)) (b i) = 1 := hbi
     simp [T, ContinuousLinearMap.smulRight_apply, smul_eq_mul, hTii, r]
-    <;> ring
+    ring
   have hs : (∑ i, (inner ℝ x (b i))^2) = r^2 := by
     simpa only [Real.norm_eq_abs, sq_abs, r] using b.sum_sq_norm_inner_left x
   rw [InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b]
   simp only [hdiag, Finset.sum_add_distrib, ← Finset.mul_sum, hs]
   rw [Fin.sum_univ_three]
   dsimp only [p, m, r]
-  field_simp [norm_ne_zero_iff.mpr hx] <;> ring
+  field_simp [norm_ne_zero_iff.mpr hx]
+  ring
 
 #print axioms cartesian_laplacian_radial
 end HBL.V7.Item19
