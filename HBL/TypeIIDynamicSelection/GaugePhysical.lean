@@ -68,7 +68,11 @@ theorem spatial_phase_laplacian (p : ℝ → ℝ) (Z : ℝ → ℂ) {r : ℝ} (h
     filter_upwards [Ioi_mem_nhds hr] with x hx using (phase_field_deriv (hp x hx) (hZ x hx)).deriv
   have hd := (phase_deriv (hp r hr).hasDerivAt).mul (hZZ.hasDerivAt.add
     ((hpp.hasDerivAt.ofReal_comp.const_mul Complex.I).mul (hZ r hr).hasDerivAt))
-  rw [complexRadialLaplacian, (hd.congr_of_eventuallyEq eq).deriv, eq.eq_of_nhds]
+  have hex : HasDerivAt (fun x => unitPhase (p x) * (deriv Z x + Complex.I*((deriv p x : ℝ):ℂ)*Z x))
+      (unitPhase (p r)*Complex.I*((deriv p r : ℝ):ℂ)*(deriv Z r + Complex.I*((deriv p r : ℝ):ℂ)*Z r) +
+       unitPhase (p r)*(deriv (deriv Z) r + (Complex.I*((deriv (deriv p) r : ℝ):ℂ)*Z r +
+           Complex.I*((deriv p r : ℝ):ℂ)*deriv Z r))) r := hd
+  rw [complexRadialLaplacian, (hex.congr_of_eventuallyEq eq).deriv, eq.eq_of_nhds]
   unfold complexRadialLaplacian
   linear_combination (unitPhase (p r) * ((deriv p r : ℝ) : ℂ)^2 * Z r) * Complex.I_sq
 
