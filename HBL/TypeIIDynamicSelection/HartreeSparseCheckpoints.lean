@@ -1,6 +1,7 @@
 import HBL.TypeIIDynamicSelection.ParabolicCheckpointTimes
 import HBL.TypeIIDynamicSelection.ParabolicProbePersistence
 import HBL.TypeIIDynamicSelection.HartreeMeasuredBlowup
+import HBL.TypeIIDynamicSelection.SingleMeshExtraction
 
 /-! Discrete scalar observations on true projected orbits yield two-sided
 rates for the continuous Hartree solution between every pair of checkpoints. -/
@@ -28,7 +29,7 @@ private theorem no_trace {a T : ℝ} {Q : ℝ→RayL2} (ha : a<T)
       Ioi a∈𝓝[<] T)] with t h₁ h₂ using ⟨h₂,h₁⟩
   have good := times.mono (fun t ht =>
     (show R t∈Icc ((1/4)*(T-t)^2) ((T-t)^2) ∧ (1/4:ℝ)≤probe (energyPrimitive (Q t)) (R t)
-      by simpa only [R,dif_pos ht] using (points t ht).choose_spec))
+      by simpa only [R,dite_eq_left ht] using (points t ht).choose_spec))
   have hp : ∀ᶠ t in 𝓝[<] T, 0<R t := by
     filter_upwards [times, good] with t ht hg
     exact (mul_pos (by norm_num) (sq_pos_of_pos (sub_pos.mpr ht.2))).trans_le hg.1.1
@@ -48,7 +49,7 @@ theorem strong_blowup_of_finite_observations {M : ℝ} (hM : 0≤M) :
       ∀ {m : ℕ→ℕ} {τ : ℕ→ℝ} (z : (n : ℕ) → Fin (count (m n)) → ℂ),
       Tendsto m atTop atTop → Tendsto τ atTop (𝓝 T) →
       (∀ n t, t∈Ioo (T-d) (τ n) → ‖fields m τ z n t‖≤M) →
-      sampledBound (fields m τ z) (T-d) T →
+      SingleMeshExtraction.compactMaster (fields m τ z) (T-d) T →
       (∀ n i : ℕ, i≤n → observed (fields m τ z n) T η d i) →
       measuredBlowupAt (1/4) (T-d) T := by
   obtain ⟨δ,hδ,persist⟩ := parabolic_persistence M (1/4) (by norm_num)
@@ -58,7 +59,8 @@ theorem strong_blowup_of_finite_observations {M : ℝ} (hM : 0≤M) :
   have hs : 16*η<δ := by linarith only [min_le_right (1/2:ℝ) (δ/32),hδ]
   refine ⟨η,he,he',?_⟩
   intro d T hd hd' m τ z hm hτ ball mesh observations
-  obtain ⟨k,hk,Q,hQ,cont,law,space,weak⟩ := strong_limit_of_sampled_orbits z hm hτ hM ball mesh
+  obtain ⟨k,hk,Q,hQ,cont,law,space,weak⟩ := strong_limit_of_sampled_orbits z hm hτ hM ball
+    (SingleMeshExtraction.sampledBound_of_compact_master mesh)
   have energy : ∀ t∈Ioo (T-d) T, ‖Q t‖≤M := fun t _ => (hQ t).1
   have pt (t : ℝ) (ht : t∈Ioo (T-d) T) :
       ∃ r ∈ Icc ((1/4)*(T-t)^2) ((T-t)^2),
@@ -77,13 +79,13 @@ theorem strong_blowup_of_finite_observations {M : ℝ} (hM : 0≤M) :
     have lower : (1/4:ℝ)≤probe (energyPrimitive (Q t)) (w^2) := by linarith only [tick,(abs_lt.mp move).1]
     have upper : probe (energyPrimitive (Q t)) (w^2) ≤ M := by
       apply (div_le_iff₀ (Real.sqrt_pos.mpr hR)).2
-      exact (primitive_estimate _ _).trans (by rw [mul_comm M]; exact mul_le_mul_of_nonneg_left
-        (energy t ht) (Real.sqrt_nonneg _))
+      rw [mul_comm M]
+      exact (primitive_estimate _ _).trans (mul_le_mul_of_nonneg_left (energy t ht) (Real.sqrt_nonneg _))
     have ident := amplitude_probe_identity (Q t) hR
     rw [Real.sqrt_sq pos.le] at ident
     have timePos := sub_pos.mpr ht.2
     have hrlo : (1/4)*(T-t)^2≤w^2 := by
-      nlinarith only [sq_le_sq₀ timePos.le (by positivity : 0≤2*w) |>.2 hi]
+      nlinarith only [(sq_le_sq₀ timePos.le (by positivity : 0≤2*w)).2 hi]
     refine ⟨w^2,⟨hrlo,(sq_le_sq₀ pos.le timePos.le).2 lo⟩,lower,?_,?_⟩
     · nlinarith only [lower,ident,mul_le_mul_of_nonneg_left lo (norm_nonneg (rayField (Q t) (w^2)))]
     · nlinarith only [upper,ident,mul_le_mul_of_nonneg_left hi (norm_nonneg (rayField (Q t) (w^2)))]
