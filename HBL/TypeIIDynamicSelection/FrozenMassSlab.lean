@@ -48,6 +48,7 @@ theorem frozen_slab_mass {X : ℝ→State ι} (a : State ι) {s t M U η : ℝ} 
     norm_image_sub_le_of_norm_deriv_le_segment' (fun r hr => (hs r hr).hasDerivWithinAt) bb
       t (right_mem_Icc.mpr hst)
 
+set_option maxHeartbeats 2500000 in
 theorem mass_on_ball_le (x a : State ι) {R : ℝ} (hr : 0≤R) :
     (∫ r in (0:ℝ)..R, ‖massField E x r-massField E a r‖^2) ≤ mass (x-a) := by
   let f := massField E (x-a)

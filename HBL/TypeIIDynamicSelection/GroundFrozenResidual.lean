@@ -8,7 +8,7 @@ noncomputable section
 open Set Filter MeasureTheory
 open scoped Topology InnerProductSpace
 namespace HBL.TypeIIDynamicSelection.GroundFrozenResidual
-open HBL.Modulation.Monopole TerminalMassRigidity QuadraticTypeII QuadraticCriticalDilation
+open HBL.Modulation.Monopole TerminalMassRigidity QuadraticTypeII QuadraticCriticalDilation QuadraticBubbleCoordinate
 open GalerkinMassErrorWork MovingHartreeWork CriticalHartreeEnvelope CriticalHartreeTaylor
 open RadialHartreePotentialEnergy FrozenMassSlab GroundRelativeEnergy GroundEnergyEuler
 
@@ -31,18 +31,23 @@ theorem work_difference (a b v : RayL2) :
   simp only [fields,inner_sub_left,mul_sub]
   exact integral_sub (integrable_physical_pair a v) (integrable_physical_pair b v)
 
-theorem near_ground_residual {a : RayL2} (ha : ‖a-W‖≤1) (v : RayL2) :
-    |residualPair a v| ≤ (1+forceConstant ‖W‖)*‖a-W‖*‖v‖ := by
-  have stat : work (complexRadialHartreeNonlinearity (rayField W)) (rayField v)=⟪W,v⟫_ℝ :=
-    stationary_pair zero_lt_one v
-  have eq : residualPair a v=work (nonlinDiff (rayField W) (rayField (a-W))) (rayField v)-⟪a-W,v⟫_ℝ := by
+theorem near_ground_residual_at_scale {l : ℝ} (hl : 0<l) {a : RayL2} (ha : ‖a-(ground hl)‖≤1) (v : RayL2) :
+    |residualPair a v| ≤ (1+forceConstant ‖(ground hl)‖)*‖a-(ground hl)‖*‖v‖ := by
+  have stat : work (complexRadialHartreeNonlinearity (rayField (ground hl))) (rayField v)=⟪(ground hl),v⟫_ℝ :=
+    stationary_pair hl v
+  have eq : residualPair a v=work (nonlinDiff (rayField (ground hl)) (rayField (a-(ground hl)))) (rayField v)-⟪a-(ground hl),v⟫_ℝ := by
     rw [work_difference,stat,inner_sub_left,residualPair]
     ring
-  have lip := force_difference v (le_rfl : ‖W‖≤‖W‖) ha
+  have lip := force_difference v (le_rfl : ‖(ground hl)‖≤‖(ground hl)‖) ha
   rw [eq]
   apply (abs_sub _ _).trans
-  have C := add_le_add lip (abs_real_inner_le_norm (a-W) v)
+  have C := add_le_add lip (abs_real_inner_le_norm (a-(ground hl)) v)
   simpa only [forceConstant,add_mul,one_mul,add_comm] using C
 
+theorem near_ground_residual {a : RayL2} (ha : ‖a-W‖≤1) (v : RayL2) :
+    |residualPair a v| ≤ (1+forceConstant ‖W‖)*‖a-W‖*‖v‖ :=
+  near_ground_residual_at_scale zero_lt_one ha v
+
+#print axioms near_ground_residual_at_scale
 #print axioms near_ground_residual
 end HBL.TypeIIDynamicSelection.GroundFrozenResidual
