@@ -1,7 +1,7 @@
 import HBL.TypeIIDynamicSelection.GalerkinRadialDifferences
 
 /-! At each fixed spatial resolution a kinetic energy ball has a finite,
-orbit-independent sample bound. Finitely many resolutions therefore admit a
+orbit-independent sample bound. Finitely many resolutions share a
 genuinely nonempty common time interval of integrated sample bound one. -/
 noncomputable section
 open Set Filter MeasureTheory
