@@ -71,16 +71,17 @@ private theorem wall_eventually (L r : ℝ) :
     (fun n : ℕ => wall L n r) =ᶠ[atTop] fun _ => if r≤L then (1:ℝ) else 0 := by
   by_cases h : r≤L
   · filter_upwards with n
-    rw [if_pos h]
+    rw [ite_eq_left h]
     exact Real.smoothTransition.one_of_one_le (by nlinarith [mul_nonneg (Nat.cast_nonneg (α:=ℝ) n) (sub_nonneg.mpr h)])
   · obtain ⟨N,hN⟩ := exists_nat_gt (1/(r-L))
     filter_upwards [eventually_ge_atTop N] with n hn
-    rw [if_neg h]
+    rw [ite_eq_right h]
     apply Real.smoothTransition.zero_of_nonpos
     have bd : 1< (n:ℝ)*(r-L) := (div_lt_iff₀ (sub_pos.mpr (lt_of_not_ge h))).mp
       (hN.trans_le (Nat.cast_le.mpr hn))
     linarith
 
+set_option maxHeartbeats 1000000 in
 private theorem cutMass {f : ℝ → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hc : HasCompactSupport f) (L : ℝ) :
     let U := fun r : ℝ => if r≤L then (f r:ℂ) else 0
     let g := fun (n : ℕ) (r : ℝ) => ((wall L n r * f r:ℝ):ℂ)
@@ -103,16 +104,19 @@ private theorem cutMass {f : ℝ → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (
     have w₀ : 0≤wall L n r := Real.smoothTransition.nonneg _
     have w₁ : wall L n r≤1 := Real.smoothTransition.le_one _
     by_cases h : r≤L
-    · simp only [g,U,if_pos h,←Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
+    · simp only [g,U,ite_eq_left h,←Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs]
       rw [←sub_one_mul,abs_mul]
       exact mul_le_of_le_one_left (abs_nonneg _) (abs_le.mpr ⟨by linarith,by linarith⟩)
-    · simp only [g,U,if_neg h,sub_zero,Complex.norm_real,Real.norm_eq_abs,abs_mul,abs_of_nonneg w₀]
+    · simp only [g,U,ite_eq_right h,sub_zero,Complex.norm_real,Real.norm_eq_abs,abs_mul,abs_of_nonneg w₀]
       exact mul_le_of_le_one_left (abs_nonneg _) w₁
   have it : Tendsto (fun n => ∫ r : ℝ, ‖g n r-U r‖^2) atTop (𝓝 0) := by
     rw [←show (∫ _ : ℝ, (0:ℝ))=0 by simp]
-    apply tendsto_integral_of_dominated_convergence (fun r => (f r)^2)
-      (fun n => (((c n).aestronglyMeasurable.sub um.1).norm.pow 2))
-      ((hf.continuous.pow 2).integrable_of_hasCompactSupport (hc.comp_left (g:=fun x : ℝ => x^2) (by norm_num)))
+    have meas (n : ℕ) : AEStronglyMeasurable (fun r => ‖g n r-U r‖^2) volume :=
+      ((c n).aestronglyMeasurable.sub um.aestronglyMeasurable).norm.pow 2
+    have dom : Integrable (fun r => (f r)^2) volume :=
+      (hf.continuous.pow 2).integrable_of_hasCompactSupport
+        (hc.comp_left (g:=fun x : ℝ => x^2) (by norm_num))
+    apply tendsto_integral_of_dominated_convergence (fun r => (f r)^2) meas dom
     · intro n
       filter_upwards with r
       change ‖‖g n r-U r‖^2‖ ≤ (f r)^2
@@ -320,7 +324,7 @@ private theorem integral_cut_work (u e : RayL2) (P D : ℝ → ℂ) {L : ℝ} (h
   filter_upwards [hu,he] with r hr₁ hr₂
   rw [hr₁,hr₂]
   by_cases h : r∈Ioc 0 L
-  · simp [indicator_of_mem h,if_pos h.2,RCLike.inner_apply,mul_comm]
+  · simp [indicator_of_mem h,ite_eq_left h.2,RCLike.inner_apply,mul_comm]
   · rw [indicator_of_notMem h]
     by_cases hr : r≤L
     · have r₀ : r≤0 := le_of_not_gt (fun hr' => h ⟨hr',hr⟩)
