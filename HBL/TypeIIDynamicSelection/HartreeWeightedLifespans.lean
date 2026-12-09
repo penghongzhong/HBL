@@ -51,7 +51,7 @@ theorem finite_stages_or_strong_blowup {K : ℝ} (hK : 0<K) :
       refine ⟨1,?_⟩
       intro x hx
       rcases hx with e|⟨s,_⟩
-      · exact e ▸ zero_le_one
+      · rw [e]; exact zero_le_one
       · exact s.2
     exact hh.1.trans_le (le_csSup bnd
       (show h∈NestedFiniteLifespans.stageTimes P k from Or.inr ⟨hh,w⟩))
