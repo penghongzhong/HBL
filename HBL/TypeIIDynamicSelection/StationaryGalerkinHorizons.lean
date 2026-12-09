@@ -34,13 +34,16 @@ theorem restart (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ) (s : ℝ) :
     (fun r => ⟨coordinate_equation k T z r,xin r⟩) (coordinate_start k s (X s))
   exact congrArg (fun u : ℝ→Fin (count k)→ℂ => fun t => model (frame k) (u t)) eq
 
-theorem stable_on_compact_time (L δ : ℝ) (hδ : 0<δ) :
-    ∃ ξ : ℝ, 0<ξ ∧ ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-W‖<ξ →
-      ∀ t∈Icc (T-L) T, ‖orbit k T z t-W‖<δ := by
-  obtain ⟨H,hH,B⟩ := uniform_stationary_slab
+theorem on_compact_of_slab (w : RayL2)
+    (slab : ∃ H : ℝ, 0<H ∧ ∀ δ : ℝ, 0<δ → ∃ ξ : ℝ, 0<ξ ∧
+      ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-w‖<ξ →
+        ∀ t∈Icc (T-H) T, ‖orbit k T z t-w‖<δ) (L δ : ℝ) (hδ : 0<δ) :
+    ∃ ξ : ℝ, 0<ξ ∧ ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-w‖<ξ →
+      ∀ t∈Icc (T-L) T, ‖orbit k T z t-w‖<δ := by
+  obtain ⟨H,hH,B⟩ := slab
   have iter (n : ℕ) : ∀ d : ℝ, 0<d → ∃ ξ : ℝ, 0<ξ ∧
-      ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-W‖<ξ →
-        ∀ t∈Icc (T-(n:ℝ)*H) T, ‖orbit k T z t-W‖<d := by
+      ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-w‖<ξ →
+        ∀ t∈Icc (T-(n:ℝ)*H) T, ‖orbit k T z t-w‖<d := by
     induction n with
     | zero =>
       intro d hd
@@ -70,6 +73,11 @@ theorem stable_on_compact_time (L δ : ℝ) (hδ : 0<δ) :
   obtain ⟨ξ,hξ,ok⟩ := iter n δ hδ
   exact ⟨ξ,hξ,fun k T z hz t ht => ok k T z hz t ⟨by linarith only [big,ht.1],ht.2⟩⟩
 
+theorem stable_on_compact_time (L δ : ℝ) (hδ : 0<δ) :
+    ∃ ξ : ℝ, 0<ξ ∧ ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-W‖<ξ →
+      ∀ t∈Icc (T-L) T, ‖orbit k T z t-W‖<δ := by
+  exact on_compact_of_slab W uniform_stationary_slab L δ hδ
+
 /-- Lengths and target errors may vary independently. A single actual
 orbit at each stage shadows the stationary continuum bubble over that whole length. -/
 theorem exists_growing_horizons (L ε T : ℕ→ℝ) (he : ∀ n, 0<ε n) :
@@ -85,6 +93,7 @@ theorem exists_growing_horizons (L ε T : ℕ→ℝ) (he : ∀ n, 0<ε n) :
   exact ⟨N,z,hN,hz⟩
 
 #print axioms restart
+#print axioms on_compact_of_slab
 #print axioms stable_on_compact_time
 #print axioms exists_growing_horizons
 end HBL.TypeIIDynamicSelection.StationaryGalerkinHorizons

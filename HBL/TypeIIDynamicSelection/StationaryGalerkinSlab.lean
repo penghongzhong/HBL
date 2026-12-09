@@ -62,22 +62,28 @@ theorem split_ball (x a w : RayL2) {R : ℝ} (hr : 0≤R) :
 
 /-- The same time H works for all accuracies and all dimensions. Every initial
 coefficient vector sufficiently close to W stays close on the entire interval. -/
-theorem uniform_stationary_slab :
+theorem uniform_slab_of_bounds (w : RayL2) (L : ℝ) (hL : 0<L)
+    (coercive : ∃ R ρ C : ℝ, 0<R ∧ 0<ρ ∧ 0<C ∧ ∀ g : RayL2, ‖g‖≤ρ →
+      ‖g‖^2/4≤relativeAt w g+(L/2)*localMass g R ∧ |relativeAt w g|≤C*‖g‖^2)
+    (conserve : ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ) (t : ℝ),
+      relativeAt w (orbit k T z t-w)=relativeAt w (model (frame k) z-w))
+    (force : ∀ {a : RayL2}, ‖a-w‖≤1 → ∀ v : RayL2,
+      |residualPair a v|≤(1+forceConstant ‖w‖)*‖a-w‖*‖v‖) :
     ∃ H : ℝ, 0<H ∧ ∀ δ : ℝ, 0<δ → ∃ ξ : ℝ, 0<ξ ∧
-    ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-W‖<ξ →
-      ∀ t∈Icc (T-H) T, ‖orbit k T z t-W‖<δ := by
-  obtain ⟨R,ρ,C,hR,hρ,hC,coer⟩ := nonlinear_garding
-  let D := 1+forceConstant ‖W‖
-  let M := ‖W‖+1
+    ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-w‖<ξ →
+      ∀ t∈Icc (T-H) T, ‖orbit k T z t-w‖<δ := by
+  obtain ⟨R,ρ,C,hR,hρ,hC,coer⟩ := coercive
+  let D := 1+forceConstant ‖w‖
+  let M := ‖w‖+1
   let P := forceConstant M
   have ppos (m : ℝ) : 0≤forceConstant m := mul_nonneg (by norm_num) (cost_nonneg _)
-  have hD : 0<D := by dsimp [D]; linarith only [ppos ‖W‖]
+  have hD : 0<D := by dsimp [D]; linarith only [ppos ‖w‖]
   have hP : 0≤P := ppos M
   let J := 2*(2*D+4*P)
   have hJ : 0<J := by dsimp [J]; positivity
-  let H := 1/(16*(21*J+1))
+  let H := 1/(16*(L*J+1))
   have hH : 0<H := by dsimp [H]; positivity
-  have htime : 21*J*H≤1/16 := by
+  have htime : L*J*H≤1/16 := by
     dsimp only [H]
     rw [mul_one_div]
     apply (div_le_iff₀ (by positivity)).mpr
@@ -88,14 +94,14 @@ theorem uniform_stationary_slab :
   have bρ : b≤ρ := (min_le_left ..).trans (min_le_left ..)
   have b1 : b≤1/2 := (min_le_left ..).trans (min_le_right ..)
   have bδ : b≤δ := min_le_right .. 
-  let K := C+21*R^2+1
+  let K := C+L*R^2+1
   have hK : 0<K := by dsimp [K]; positivity
   let ξ := min (b/2) (b^2/(16*K))
   have hξ : 0<ξ := lt_min (half_pos bp) (by positivity)
   refine ⟨ξ,hξ,fun k T z hinit t ht => ?_⟩
   let A := model (frame k) z
-  let e := ‖A-W‖
-  let f := fun t => ‖orbit k T z t-W‖
+  let e := ‖A-w‖
+  let f := fun t => ‖orbit k T z t-w‖
   have fcont : Continuous f := ((orbit_continuous k T z).sub continuous_const).norm
   have start : f T=e := by simp only [f,e,A,orbit_start]
   have eb : e<b := (hinit.trans_le (min_le_left ..)).trans (half_lt_self bp)
@@ -106,26 +112,26 @@ theorem uniform_stationary_slab :
     have hmul := (le_div_iff₀ (by positivity : 0<16*K)).mp he
     have ele : e^2≤e := by nlinarith only [mul_nonneg eno (sub_nonneg.mpr e1)]
     nlinarith only [hmul,mul_le_mul_of_nonneg_left ele hK.le]
-  have small : (C+21*R^2)*e^2≤b^2/16 := by
+  have small : (C+L*R^2)*e^2≤b^2/16 := by
     dsimp only [K] at Ksmall
     linarith only [Ksmall,sq_nonneg e]
   apply lt_of_lt_of_le _ bδ
   by_contra! hexit
   obtain ⟨s,hs,eq,tube⟩ := last_level fcont ht.2 (start.trans_lt eb) hexit
   have nearA (v : ℝ) (hv : v∈Icc s T) : ‖orbit k T z v-A‖≤2*b := by
-    have q := norm_sub_le_norm_sub_add_norm_sub (orbit k T z v) W A
-    rw [norm_sub_rev W A] at q
+    have q := norm_sub_le_norm_sub_add_norm_sub (orbit k T z v) w A
+    rw [norm_sub_rev w A] at q
     change ‖orbit k T z v-A‖≤f v+e at q
     linarith only [q,tube v hv,eb]
   have Mbd : ‖A‖≤M := by
-    have u := norm_add_le (A-W) W
+    have u := norm_add_le (A-w) w
     rw [sub_add_cancel] at u
-    change ‖A‖≤e+‖W‖ at u
+    change ‖A‖≤e+‖w‖ at u
     dsimp [M]
     linarith
   have res (y : Fin (count k)→ℂ) :
       |residualPair A (model (frame k) y)|≤(D*b)*‖model (frame k) y‖ := by
-    exact (near_ground_residual e1 _).trans
+    exact (force e1 _).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left eb.le hD.le) (norm_nonneg _))
   have mb := orbit_frozen_mass_on_ball k T z hs.2 hR.le (show 2*b≤1 by linarith)
     (mul_nonneg hD.le bp.le) Mbd res nearA
@@ -134,17 +140,26 @@ theorem uniform_stationary_slab :
   have rate : 2*(D*b*(2*b)+forceConstant M*(2*b)^2)=J*b^2 := by dsimp [J,P]; ring
   rw [rate] at mb
   have mb' := mb.trans (mul_le_mul_of_nonneg_left time (mul_nonneg hJ.le (sq_nonneg b)))
-  have ball := split_ball (orbit k T z s) A W hR.le
-  have cm := (coer (orbit k T z s-W) (show f s≤ρ from eq.le.trans bρ)).1
-  have en := (coer (A-W) (eb.le.trans bρ)).2
+  have ball := split_ball (orbit k T z s) A w hR.le
+  have cm := (coer (orbit k T z s-w) (show f s≤ρ from eq.le.trans bρ)).1
+  have en := (coer (A-w) (eb.le.trans bρ)).2
   have en' := (le_abs_self _).trans en
-  rw [relative_conserved] at cm
-  change f s^2/4≤relativeHamiltonian (A-W)+(21/2:ℝ)*localMass (orbit k T z s-W) R at cm
-  change relativeHamiltonian (A-W)≤C*e^2 at en'
-  change localMass (orbit k T z s-W) R≤2*_+2*R^2*e^2 at ball
+  rw [conserve] at cm
+  change f s^2/4≤relativeAt w (A-w)+(L/2)*localMass (orbit k T z s-w) R at cm
+  change relativeAt w (A-w)≤C*e^2 at en'
+  change localMass (orbit k T z s-w) R≤2*_+2*R^2*e^2 at ball
   rw [eq] at cm
   have dyn := mul_le_mul_of_nonneg_right htime (sq_nonneg b)
-  nlinarith only [cm,en',ball,mb',small,dyn,sq_pos_of_pos bp]
+  have mball := mul_le_mul_of_nonneg_left ball hL.le
+  have md := mul_le_mul_of_nonneg_left mb' hL.le
+  nlinarith only [cm,en',mball,md,small,dyn,sq_pos_of_pos bp]
+
+theorem uniform_stationary_slab :
+    ∃ H : ℝ, 0<H ∧ ∀ δ : ℝ, 0<δ → ∃ ξ : ℝ, 0<ξ ∧
+    ∀ (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ), ‖model (frame k) z-W‖<ξ →
+      ∀ t∈Icc (T-H) T, ‖orbit k T z t-W‖<δ := by
+  exact uniform_slab_of_bounds W 21 (by norm_num) nonlinear_garding relative_conserved
+    (fun ha v => near_ground_residual ha v)
 
 theorem exists_stationary_slab :
     ∃ H : ℝ, 0<H ∧ ∀ δ : ℝ, 0<δ → ∀ᶠ k in atTop,
@@ -157,6 +172,7 @@ theorem exists_stationary_slab :
   exact ⟨z,fun T => B k T z hz⟩
 
 #print axioms split_ball
+#print axioms uniform_slab_of_bounds
 #print axioms uniform_stationary_slab
 #print axioms exists_stationary_slab
 end HBL.TypeIIDynamicSelection.StationaryGalerkinSlab

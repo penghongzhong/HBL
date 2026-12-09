@@ -55,9 +55,9 @@ private theorem tail {s : ℝ} (sp : 0<s) :
       rw [Real.rpow_neg_one]
       have hw := Real.sq_sqrt sp.le
       field_simp
-      nlinarith only [congrArg (fun x : ℝ => 2*s^2*x) hw]
+      nlinarith only [hw]
 
-private theorem middle {s C : ℝ} (sp : 0<s) (c0 : 0≤C)
+private theorem middle {s C : ℝ} (sp : 0<s)
     (bound : ∀ r ∈ Ioc (Real.sqrt s) (2*Real.sqrt s), ‖deriv (residual s) r‖ ≤ C/s^2) :
     IntegrableOn (density s) (Ioc (Real.sqrt s) (2*Real.sqrt s)) ∧
     (∫ r in Ioc (Real.sqrt s) (2*Real.sqrt s), density s r)≤4*C^2*Real.sqrt s/s^3 := by
@@ -92,7 +92,7 @@ energy on the full positive ray at each s≥1. Its norm is O(s^(-5/4)). -/
 theorem global_bound :
     ∃ K : ℝ, 0<K ∧ ∀ s : ℝ, 1≤s →
       IntegrableOn (density s) (Ioi (0:ℝ)) ∧ energy s≤K*s^(-(5/4):ℝ) := by
-  obtain ⟨C,c0,cb⟩ := shell_gradient
+  obtain ⟨C,_,cb⟩ := shell_gradient
   obtain ⟨I,ip,ib⟩ := full_core_integrable.2
   refine ⟨Real.sqrt (I^2+4*C^2+2),by positivity,?_⟩
   intro s hs
@@ -114,7 +114,7 @@ theorem global_bound :
     unfold coreEnergy at hb
     have q := (Real.sqrt_le_iff.mp hb).2
     rwa [mul_pow,← root_power sp] at q
-  obtain ⟨im,hm⟩ := middle sp c0 (fun r hr => cb hs (by
+  obtain ⟨im,hm⟩ := middle sp (fun r hr => cb hs (by
     rw [a,inv_mul_eq_div,le_div_iff₀ wp]; simpa using hr.1.le) (by
     rw [a,inv_mul_eq_div,div_le_iff₀ wp]; exact hr.2))
   obtain ⟨it,ht⟩ := tail sp
@@ -134,12 +134,12 @@ theorem global_bound :
   · rw [← uj,setIntegral_union d1 measurableSet_Ioi ic join,← ui,
       setIntegral_union d2 measurableSet_Ioi im it,mul_pow,
       Real.sq_sqrt (by positivity : 0≤I^2+4*C^2+2),← root_power sp]
-    linarith only [co,hm,ht]
+    exact (add_le_add co (add_le_add hm ht)).trans_eq (by ring)
 
 /-- The entire positive-ray energy norm of the genuine Hartree residual
 has finite nonnegative time integral. -/
 theorem finite_global_forcing :
-    (∫⁻ s in Ioi (1:ℝ), ENNReal.ofReal (energy s))<∞ := by
+    (∫⁻ s in Ioi (1:ℝ), ENNReal.ofReal (energy s))<⊤ := by
   obtain ⟨K,kp,hK⟩ := global_bound
   have major := (integrableOn_Ioi_rpow_of_lt (by norm_num : -(5/4:ℝ)< -1) zero_lt_one).const_mul K
   apply lt_of_le_of_lt (lintegral_mono_ae (g:=fun s : ℝ => ENNReal.ofReal (K*s^(-(5/4):ℝ))) ?_)

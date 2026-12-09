@@ -43,6 +43,7 @@ private theorem U_smooth : ContDiff ℝ ∞ U := by
   have hβ : ContDiff ℝ ∞ (fun t : ℝ => (2/3)/X t) :=
     contDiff_const.div hx fun t => (X_pos t).ne'
   have hc : ContDiff ℝ ∞ cut := by unfold cut; fun_prop
+  have hoc : ContDiff ℝ ∞ Complex.ofReal := Complex.ofRealCLM.contDiff
   unfold U unitPhase
   fun_prop
 
@@ -76,6 +77,7 @@ private theorem H_smooth : ContDiff ℝ ∞ H := by
     fun_prop (disch := intro x; positivity)
   have htβ : ContDiff ℝ ∞ (fun s : ℝ => (2/3)/X s) :=
     contDiff_const.div smooth_X fun t => (X_pos t).ne'
+  have hoc : ContDiff ℝ ∞ Complex.ofReal := Complex.ofRealCLM.contDiff
   unfold H
   fun_prop
 
@@ -96,7 +98,6 @@ private theorem regularized {s r : ℝ} (hs : 1<s) (hr : 0<r) :
   have dn : 1+(r:ℂ)^2≠0 := by exact_mod_cast (show 1+r^2≠0 by positivity)
   push_cast
   field_simp
-  ring
 
 private def D (p : Plane) : ℝ := ‖jet er H p-H p/(p.2:ℂ)‖^2
 
@@ -105,6 +106,7 @@ private theorem density_eq {s r : ℝ} (hs : 1<s) (hr : 0<r) : density s r=D (s,
     filter_upwards [Ioi_mem_nhds hr] with x h using regularized hs h
   have rn : (r:ℂ)≠0 := by exact_mod_cast hr.ne'
   have hj := (jr H_smooth s r).div ((hasDerivAt_id' r).ofReal_comp) rn
+  change HasDerivAt (fun y : ℝ => H (s,y)/(y:ℂ)) _ r at hj
   have h : (r:ℂ)*deriv (residual s) r=jet er H (s,r)-H (s,r)/(r:ℂ) := by
     rw [eq.deriv_eq,hj.deriv]
     dsimp

@@ -27,13 +27,13 @@ private theorem outer_value {s r : ℝ} (hs : 0<s) (ho : 2<a s*r) :
   have zero (s r : ℝ) (h : 2≤a s*r) : field s r=bare r := by
     simp [field,phase,cut_outer h,unitPhase,bare]
   have ht : (fun t => field t r)=ᶠ[𝓝 s] (fun _ => bare r) := by
-    filter_upwards [((a_cont hs).mul continuousAt_const).eventually (gt_mem_nhds ho)]
+    filter_upwards [((a_cont hs).mul continuousAt_const).eventually (lt_mem_nhds ho)]
       with t ht using zero t r ht.le
   have hx : field s=ᶠ[𝓝 r] bare := by
-    filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually (gt_mem_nhds ho)]
+    filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually (lt_mem_nhds ho)]
       with x hx using zero s x hx.le
   have hn : complexRadialHartreeNonlinearity (field s) r=complexRadialHartreeNonlinearity bare r := by
-    have mag (x : ℝ) : ‖field s x‖=‖bare x‖ := by simp [field,bare,unitPhase,norm_mul,Complex.norm_exp]
+    have mag (x : ℝ) : ‖field s x‖=‖bare x‖ := by simp [field,bare,unitPhase,Complex.norm_exp]
     simp only [complexRadialHartreeNonlinearity,mag,zero s r ho.le]
   change complexRadialRenormalizedResidual field ((2/3)/s) 0 s r=_
   rw [complexRadialRenormalizedResidual,ht.deriv_eq,deriv_const,complexRadialLaplacian,
@@ -79,7 +79,7 @@ theorem outer_gradient {s r : ℝ} (hs : 0<s) (ho : 2<a s*r) :
   have rp : 0<r := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos ap.le h]
   have hn : residual s=ᶠ[𝓝 r] (fun x =>
       Complex.I*((2/3)/s:ℝ)*(dilationGenerator bubble x:ℝ)) := by
-    filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually (gt_mem_nhds ho)]
+    filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually (lt_mem_nhds ho)]
       with x hx using outer_value hs hx
   rw [hn.deriv_eq,((dilation_jet r).ofReal_comp.const_mul (Complex.I*((2/3)/s:ℝ))).deriv]
   have wb : 0<bubble r := by unfold bubble; positivity
@@ -114,10 +114,10 @@ theorem inner_derivative {s r : ℝ} (hs : 0<s) (hr : 0<r) (hi : a s*r<1) :
   have eq (x : ℝ) (xp : 0<x) (h : a s*x<1) :
       residual s x=phasedResidual (matchedPhase (2/3)) (2/3) s x := by
     have tp : (fun t => phase t x)=ᶠ[𝓝 s] (fun t => ((2/3)/t)*corePhase x) := by
-      filter_upwards [((a_cont hs).mul continuousAt_const).eventually (lt_mem_nhds h)] with t ht
+      filter_upwards [((a_cont hs).mul continuousAt_const).eventually (gt_mem_nhds h)] with t ht
       simp [phase,cut_inner ht.le]
     have sp : phase s=ᶠ[𝓝 x] (fun y => ((2/3)/s)*corePhase y) := by
-      filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually (lt_mem_nhds h)] with y hy
+      filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually (gt_mem_nhds h)] with y hy
       simp [phase,cut_inner hy.le]
     have hb : HasDerivAt (fun t : ℝ => (2/3)/t) (-(2/3)/s^2) s := by
       apply ((hasDerivAt_const s (2/3:ℝ)).div (hasDerivAt_id' s) hs.ne').congr_deriv
@@ -125,7 +125,7 @@ theorem inner_derivative {s r : ℝ} (hs : 0<s) (hr : 0<r) (hi : a s*r<1) :
     exact (cutoff_core_residual _ phase xp hb tp sp).trans (gauged_bubble_residual _ xp hb).symm
   apply Filter.EventuallyEq.deriv_eq
   filter_upwards [Ioi_mem_nhds hr,(continuous_const.mul continuous_id).continuousAt.eventually
-    (lt_mem_nhds hi)] with x xp hx using eq x xp hx
+    (gt_mem_nhds hi)] with x xp hx using eq x xp hx
 
 #print axioms outer_gradient
 #print axioms inner_derivative

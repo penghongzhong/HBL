@@ -32,7 +32,7 @@ theorem localMass_of_weak {q : ℕ → RayL2} {z : RayL2}
       (mul_le_mul_of_nonneg_left (hM n) (Real.sqrt_nonneg r))) 2
   · exact Eventually.of_forall fun r => (primitive_at_of_weak hw r).norm.pow 2
 
-private def density (q : RayL2) (r : ℝ) := ‖energyPrimitive q r‖^2/(1+r^2)^2
+def density (q : RayL2) (r : ℝ) := ‖energyPrimitive q r‖^2/(1+r^2)^2
 
 private theorem weight_tail {R : ℝ} (hR : 0 ≤ R) :
     IntegrableOn (fun r : ℝ => r/(1+r^2)^2) (Ioi R) ∧
@@ -55,7 +55,7 @@ private theorem weight_tail {R : ℝ} (hR : 0 ≤ R) :
   field_simp [show 1+R^2≠0 by positivity]
   ring
 
-private theorem density_bound (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
+theorem density_bound (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
     Integrable (density q) rayMeasure ∧
     (∫ r, density q r ∂rayMeasure) ≤ localMass q R+‖q‖^2/(2*(1+R^2)) := by
   have cp := (continuous_primitive q).norm.pow 2

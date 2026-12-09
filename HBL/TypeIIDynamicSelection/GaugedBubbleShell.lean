@@ -45,6 +45,7 @@ private theorem profile_smooth : ContDiff ℝ ∞ profile := by
   have hk : ContDiff ℝ ∞ scaledK := by
     unfold scaledK
     fun_prop (disch := first | exact hn | exact fun p => (hp p).ne')
+  have hoc : ContDiff ℝ ∞ Complex.ofReal := Complex.ofRealCLM.contDiff
   unfold profile unitPhase
   fun_prop (disch := first | exact fun p => (hp p).ne' |
     exact fun p => (Real.sqrt_pos.mpr (hp p)).ne')
@@ -55,8 +56,8 @@ private theorem shell_values {s r : ℝ} (hs : 0<s) (h : 1/2≤a s*r) :
   have ap : 0<a s := by unfold a; positivity
   have rp : 0<r := by by_contra! hr; nlinarith [mul_nonpos_of_nonneg_of_nonpos ap.le hr]
   have kform : corePhase r=r^2/4-r*Real.arctan r+Real.log (1+r^2)+Real.arctan r/r-1 := by
-    change (if r=0 then 0 else _) = _
-    rw [if_neg rp.ne']
+    change (if r=0 then 0 else r^2/4-r*Real.arctan r+Real.log (1+r^2)+Real.arctan r/r-1) = _
+    simp [rp.ne']
   have rad : radiusSq (coords s r)=(a s)^2*(1+r^2) := by
     simp only [radiusSq,coords,X_shell h]
     ring
@@ -102,7 +103,7 @@ theorem true_local_operator (s : ℝ) {r : ℝ} (hr : 0<r) : residual s r=op fie
     have hq : ((bubble r:ℂ)^2)=(1+(r:ℂ)^2)⁻¹ := by
       exact_mod_cast (show bubble r^2=(1+r^2)⁻¹ by rw [bubble,inv_pow,Real.sq_sqrt (by positivity)])
     rw [hq]
-    ring
+    field_simp [show 1+(r:ℂ)^2≠0 by exact_mod_cast (show 1+r^2≠0 by positivity)]
   change complexRadialRenormalizedResidual field ((2/3)/s) 0 s r=_
   rw [complexRadialRenormalizedResidual,nl,complexRadialLaplacian,complexRadialDilation,op]
   push_cast
@@ -125,10 +126,10 @@ theorem shell_agrees {s r : ℝ} (hs : 0<s) (hx : 1/2<a s*r) :
   rw [true_local_operator s rp]
   apply op_germ
   · filter_upwards [Ioi_mem_nhds hs,((a_cont hs).mul continuousAt_const).eventually
-      (gt_mem_nhds hx)] with t ht hx'
+      (lt_mem_nhds hx)] with t ht hx'
     exact field_eq_model ht hx'.le
   · filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually
-      (gt_mem_nhds hx)] with y hy using field_eq_model hs hy.le
+      (lt_mem_nhds hx)] with y hy using field_eq_model hs hy.le
 
 /-- The actual Hartree residual of one concrete moving-cutoff reference
 has the critical matching-shell gradient bound uniformly in time. -/
@@ -140,7 +141,7 @@ theorem shell_gradient :
   intro s r hs hr hhi
   have sp := zero_lt_one.trans_le hs
   have hn : ∀ᶠ y in 𝓝 r, 1/2<a s*y :=
-    (continuous_const.mul continuous_id).continuousAt.eventually (gt_mem_nhds (by linarith : (1/2:ℝ)<a s*r))
+    (continuous_const.mul continuous_id).continuousAt.eventually (lt_mem_nhds (by linarith : (1/2:ℝ)<a s*r))
   have eq : residual s=ᶠ[𝓝 r] op (lift profile) s := by
     filter_upwards [hn] with y hy using shell_agrees sp hy
   rw [eq.deriv_eq]
