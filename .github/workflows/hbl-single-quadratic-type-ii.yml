@@ -168,6 +168,7 @@ on:
       - 'HBL/TypeIIDynamicSelection/FirstMassRadius.lean'
       - 'HBL/TypeIIDynamicSelection/HartreeFirstMassBlowup.lean'
       - 'HBL/TypeIIDynamicSelection/GalerkinTerminalEffectiveFlux.lean'
+      - 'HBL/TypeIIDynamicSelection/GalerkinEffectiveCalibration.lean'
       - 'HBL/MonopoleComplexResidual.lean'
       - '.github/workflows/hbl-single-quadratic-type-ii.yml'
   workflow_dispatch:
@@ -234,7 +235,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.HartreeFirstMassBlowup HBL.TypeIIDynamicSelection.GalerkinTerminalCalibration HBL.TypeIIDynamicSelection.GalerkinTerminalEffectiveFlux > evidence/build.log 2>&1 || { rg -n "^(error:|✖)" evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.HartreeFirstMassBlowup HBL.TypeIIDynamicSelection.GalerkinTerminalCalibration HBL.TypeIIDynamicSelection.GalerkinTerminalEffectiveFlux HBL.TypeIIDynamicSelection.GalerkinEffectiveCalibration > evidence/build.log 2>&1 || { rg -n "^(error:|✖)" evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -245,7 +246,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          modules=(HartreeFirstMassBlowup GalerkinTerminalCalibration GalerkinTerminalEffectiveFlux)
+          modules=(HartreeFirstMassBlowup GalerkinTerminalCalibration GalerkinTerminalEffectiveFlux GalerkinEffectiveCalibration)
           for module in "${modules[@]}"; do
             target="HBL/TypeIIDynamicSelection/$module.lean"
             sha256sum "$target" >> evidence/source-hashes.txt
@@ -256,7 +257,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          required={'HartreeFirstMassBlowup': ['exists_mass_rate_of_first_crossings', 'exists_measured_blowup_of_first_crossings', 'exists_radius_and_amplitude_of_first_crossings', 'exists_weak_mass_rate_of_first_crossings', 'tracking_at_first_mass_level'], 'DynamicMassRadius': ['eventually_calibrated_orbits', 'eventually_radiative_calibrated_orbits'], 'GalerkinTerminalEffectiveFlux': ['eventually_effective_flux_at_fixed_pair', 'eventually_represented_with_effective_flux']}
+          required={'HartreeFirstMassBlowup': ['exists_mass_rate_of_first_crossings', 'exists_measured_blowup_of_first_crossings', 'exists_radius_and_amplitude_of_first_crossings', 'exists_weak_mass_rate_of_first_crossings', 'tracking_at_first_mass_level'], 'DynamicMassRadius': ['eventually_calibrated_orbits', 'eventually_radiative_calibrated_orbits'], 'GalerkinTerminalEffectiveFlux': ['eventually_effective_flux_at_fixed_pair', 'eventually_represented_with_effective_flux'], 'GalerkinEffectiveCalibration': ['eventually_calibrated_effective_flux', 'eventually_radiative_calibrated_effective_flux']}
           names=['HBL.TypeIIDynamicSelection.'+ns+'.'+n for ns,targets in required.items() for n in targets]
           for name in names:
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
