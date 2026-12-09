@@ -41,7 +41,7 @@ private theorem family_approx {g : ℝ → ℝ} (hg : Test g) {ε : ℝ} (he : 0
       have d2 : deriv (family j) l=0 := by by_contra h; exact e2 (support_deriv_subset h)
       simpa only [d1,d2,sub_self,abs_zero] using he.le
 
-private def modelPair (a b : ℝ → ℝ) (r : ℝ) : ℂ := (a r:ℂ)+(b r:ℂ)*Complex.I
+def modelPair (a b : ℝ → ℝ) (r : ℝ) : ℂ := (a r:ℂ)+(b r:ℂ)*Complex.I
 
 private theorem pair_deriv {a b : ℝ → ℝ} {r : ℝ} (ha : DifferentiableAt ℝ a r) (hb : DifferentiableAt ℝ b r) :
     deriv (modelPair a b) r = ((deriv a r : ℝ):ℂ)+((deriv b r : ℝ):ℂ)*Complex.I :=
@@ -93,7 +93,7 @@ private theorem component_sequence {g : ℝ → ℝ} (hg : ContDiff ℝ (⊤ : �
     simp only [sub_add_cancel] at v
     linarith [val n r]
 
-private theorem observations {F : ℝ → ℂ} (smooth : ContDiff ℝ (⊤ : ℕ∞) F)
+theorem observations {F : ℝ → ℂ} (smooth : ContDiff ℝ (⊤ : ℕ∞) F)
     (comp : HasCompactSupport F) {l : ℝ} (hl : 0<l) :
     ∃ i j : ℕ → ℕ, let P := fun n => modelPair (family (i n)) (family (j n))
       Tendsto (fun n => massInside (fun _ => P n) 0 l) atTop (𝓝 (massInside (fun _ => F) 0 l)) ∧
