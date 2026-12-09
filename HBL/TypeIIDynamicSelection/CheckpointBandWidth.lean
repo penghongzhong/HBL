@@ -22,14 +22,15 @@ private theorem square_signal {l r : ℝ} (hl : 0<l) (hr : 0<r) :
     (probe (energyPrimitive (ground hl)) r)^2=(l*r)/(1+(l*r)^2) := by
   exact (eq_div_iff (by positivity)).mpr (ground_signal_eq hl hr)
 
-theorem stationary_band {T d m : ℝ} (hd : 0<d) (hm : 1≤m) :
-    ∃ l : ℝ, ∃ hl : 0<l, ∀ t∈Icc (T-d) (T-d/m),
+theorem stationary_band_scale {T d m : ℝ} (hd : 0<d) (hm : 1≤m) :
+    let l := m/d^2
+    ∃ hl : 0<l, ∀ t∈Icc (T-d) (T-d/m),
       level m≤probe (energyPrimitive (ground hl)) ((T-t)^2) ∧
         probe (energyPrimitive (ground hl)) ((T-t)^2)≤Real.sqrt (1/2:ℝ) := by
   have hmp : 0<m := zero_lt_one.trans_le hm
   let l := m/d^2
   have hl : 0<l := div_pos hmp (sq_pos_of_pos hd)
-  refine ⟨l,hl,fun t ht => ?_⟩
+  refine ⟨hl,fun t ht => ?_⟩
   let y := T-t
   have low : d/m≤y := by dsimp [y]; linarith only [ht.2]
   have high : y≤d := by dsimp [y]; linarith only [ht.1]
@@ -53,6 +54,13 @@ theorem stationary_band {T d m : ℝ} (hd : 0<d) (hm : 1≤m) :
   change m/(1+m^2)≤(l*y^2)/(1+(l*y^2)^2) at h
   rw [←square_signal hl hr] at h
   exact ⟨(Real.sqrt_le_sqrt h).trans_eq (Real.sqrt_sq p),GroundMassThreshold.ground_probe_bound hl hr⟩
+
+theorem stationary_band {T d m : ℝ} (hd : 0<d) (hm : 1≤m) :
+    ∃ l : ℝ, ∃ hl : 0<l, ∀ t∈Icc (T-d) (T-d/m),
+      level m≤probe (energyPrimitive (ground hl)) ((T-t)^2) ∧
+        probe (energyPrimitive (ground hl)) ((T-t)^2)≤Real.sqrt (1/2:ℝ) := by
+  obtain ⟨hl,h⟩ := stationary_band_scale (T:=T) hd hm
+  exact ⟨m/d^2,hl,h⟩
 
 private theorem interior {m x : ℝ} (hm : 1≤m) (hx : 0<x)
     (h : m/(1+m^2)<x/(1+x^2)) : 1<m*x ∧ x<m := by
@@ -79,7 +87,7 @@ theorem sharp_endpoints {m d l : ℝ} (hm : 1≤m) (hd : 0<d) (hl : 0<l) :
   have h := lt_of_not_ge bad
   have lo := (hs (sq_pos_of_pos (div_pos hd mp)) (h.trans_le (min_le_left ..))).1
   have up := (hs (sq_pos_of_pos hd) (h.trans_le (min_le_right ..))).2
-  have eq : m*(l*(d/m)^2)=(l*d^2)/m := by field_simp; ring
+  have eq : m*(l*(d/m)^2)=(l*d^2)/m := by field_simp
   rw [eq,lt_div_iff₀ mp,one_mul] at lo
   exact lo.not_ge up.le
 
@@ -108,6 +116,7 @@ theorem endpoint_bound {m d l : ℝ} (hm : 1≤m) (hd : 0<d) (hl : 0<l)
     linarith only [b,h₁,bound,c]
 
 #print axioms probe_lipschitz
+#print axioms stationary_band_scale
 #print axioms stationary_band
 #print axioms sharp_endpoints
 #print axioms endpoint_bound

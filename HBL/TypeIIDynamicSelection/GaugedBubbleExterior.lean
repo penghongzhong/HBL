@@ -96,10 +96,12 @@ theorem outer_gradient {s r : ℝ} (hs : 0<s) (ho : 2<a s*r) :
       _ = (r*bubble r)^3*(|r^2-5|/(1+r^2))/2 := by
         rw [abs_mul,abs_div,abs_mul,abs_of_pos rp,abs_of_pos (mul_pos two_pos hden),
           abs_of_pos (pow_pos wb _)]
+        simp only [div_eq_mul_inv,mul_inv_rev]
         ring
       _ ≤ _ := by linarith only [prod]
   simp only [norm_mul,Complex.norm_I,one_mul,Complex.norm_real,Real.norm_eq_abs,
     abs_of_pos (show 0<(2/3:ℝ)/s by positivity)]
+  rw [← abs_mul]
   calc
     _ ≤ (2/3/s)*((5/2)/r^2) := mul_le_mul_of_nonneg_left zr (by positivity)
     _ ≤ _ := by
@@ -115,10 +117,14 @@ theorem inner_derivative {s r : ℝ} (hs : 0<s) (hr : 0<r) (hi : a s*r<1) :
       residual s x=phasedResidual (matchedPhase (2/3)) (2/3) s x := by
     have tp : (fun t => phase t x)=ᶠ[𝓝 s] (fun t => ((2/3)/t)*corePhase x) := by
       filter_upwards [((a_cont hs).mul continuousAt_const).eventually (gt_mem_nhds h)] with t ht
-      simp [phase,cut_inner ht.le]
+      change a t*x<1 at ht
+      unfold phase
+      rw [cut_inner ht.le,mul_one]
     have sp : phase s=ᶠ[𝓝 x] (fun y => ((2/3)/s)*corePhase y) := by
       filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually (gt_mem_nhds h)] with y hy
-      simp [phase,cut_inner hy.le]
+      change a s*y<1 at hy
+      unfold phase
+      rw [cut_inner hy.le,mul_one]
     have hb : HasDerivAt (fun t : ℝ => (2/3)/t) (-(2/3)/s^2) s := by
       apply ((hasDerivAt_const s (2/3:ℝ)).div (hasDerivAt_id' s) hs.ne').congr_deriv
       ring
