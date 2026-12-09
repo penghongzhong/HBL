@@ -28,7 +28,7 @@ theorem checks_on_short_window {A : ℝ→RayL2} {T h : ℝ} {k : ℕ} (h₁ : h
   have ht₁ : T-t≤1 := by linarith [ht.1]
   have hp : (T-t)^4≤1 := pow_le_one₀ ht₀ ht₁
   have hw : weight T t≤1 := by simpa only [weight,ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp
-  exact le_trans (mul_le_mul_of_nonneg_right hw (zero_le _)) (one_mul _).le
+  exact le_trans (mul_le_mul_of_nonneg_right hw (show 0≤(sampledSixth (A t) j)^(1/3:ℝ) from bot_le)) (one_mul _).le
 
 theorem compact_samples {A : ℕ→ℝ→RayL2} {T h : ℝ}
     (rows : ∀ k, checks (A k) T h k) : sampledBound A (T-h) T := by
@@ -49,8 +49,8 @@ theorem compact_samples {A : ℕ→ℝ→RayL2} {T h : ℝ}
     intro t ht
     have ww : w≤weight T t := ENNReal.ofReal_le_ofReal (pow_le_pow_left₀
       (sub_nonneg.mpr hb.le) (sub_le_sub_left ht.2 T) 4)
-    exact mul_le_mul_of_nonneg_right ww (zero_le (f t))
-  have z := mul_le_mul_of_nonneg_left bd (zero_le w⁻¹)
+    exact mul_le_mul_of_nonneg_right ww (show 0≤f t from bot_le)
+  have z := mul_le_mul_of_nonneg_left bd (show 0≤w⁻¹ from bot_le)
   simpa only [←mul_assoc,ENNReal.inv_mul_cancel wpos wfin,one_mul,mul_one] using z
 
 def WitnessAt (K T M : ℝ) (k : ℕ) (h : ℝ) : Prop :=
