@@ -44,8 +44,11 @@ private theorem U_smooth : ContDiff ℝ ∞ U := by
     contDiff_const.div hx fun t => (X_pos t).ne'
   have hc : ContDiff ℝ ∞ cut := by unfold cut; fun_prop
   have hoc : ContDiff ℝ ∞ Complex.ofReal := Complex.ofRealCLM.contDiff
-  unfold U unitPhase
-  fun_prop
+  have fp : ContDiff ℝ ∞ (fun p : Plane =>
+      ((2/3)/X p.1)*cut (a (X p.1)*p.2)*k p.2) :=
+    ((hβ.comp contDiff_fst).mul (hc.comp ((has.comp contDiff_fst).mul contDiff_snd))).mul
+      (hk.comp contDiff_snd)
+  exact (((hoc.comp fp).mul contDiff_const).cexp).mul (hoc.comp (hw.comp contDiff_snd))
 
 private theorem js (e : Plane) {v : Plane → ℂ} (hv : ContDiff ℝ ∞ v) :
     ContDiff ℝ ∞ (jet e v) :=
@@ -78,8 +81,14 @@ private theorem H_smooth : ContDiff ℝ ∞ H := by
   have htβ : ContDiff ℝ ∞ (fun s : ℝ => (2/3)/X s) :=
     contDiff_const.div smooth_X fun t => (X_pos t).ne'
   have hoc : ContDiff ℝ ∞ Complex.ofReal := Complex.ofRealCLM.contDiff
-  unfold H
-  fun_prop
+  have y : ContDiff ℝ ∞ (fun p : Plane => (p.2:ℂ)) := hoc.comp contDiff_snd
+  have cp : ContDiff ℝ ∞ (fun p : Plane => ((3*p.2/(1+p.2^2)^2:ℝ):ℂ)) :=
+    hoc.comp (ru.comp contDiff_snd)
+  have cb : ContDiff ℝ ∞ (fun p : Plane => (((2/3)/X p.1:ℝ):ℂ)) :=
+    hoc.comp (htβ.comp contDiff_fst)
+  exact (((((contDiff_const.mul y).mul ht).add (y.mul hrr)).add
+    (contDiff_const.mul hr)).add (cp.mul hu)).add
+      ((contDiff_const.mul cb).mul (((y.mul hu).div_const 2).add ((y.pow 2).mul hr)))
 
 private theorem agree {s r : ℝ} (hs : 1/2≤s) (hr : 0<r) : field s r=U (s,r) := by
   simp only [field,phase,U,X_shell hs,equal_phase hr]
@@ -111,7 +120,6 @@ private theorem density_eq {s r : ℝ} (hs : 1<s) (hr : 0<r) : density s r=D (s,
     rw [eq.deriv_eq,hj.deriv]
     dsimp
     field_simp
-    ring
   have hn := congrArg norm h
   rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr] at hn
   unfold density D

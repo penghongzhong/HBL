@@ -38,11 +38,8 @@ private theorem secant_bubble {l r h : ℝ} (hl : 0<l) (hr : 0<r) (hh : 0<h) :
   rw [eq,Complex.norm_real,Real.norm_eq_abs,abs_div,abs_of_pos hh,abs_mul,
     abs_of_nonneg (Real.sqrt_nonneg _),abs_of_nonpos (sub_nonpos.mpr (inv_anti₀ ha ab)),neg_sub,←aa]
   have diff : (A⁻¹-B⁻¹)*(A*B*(A+B))=l^2*h*(2*r+h) := by
-    have clean : (A⁻¹-B⁻¹)*(A*B)=B-A := by field_simp
-    calc
-      _ = ((A⁻¹-B⁻¹)*(A*B))*(A+B) := by ring
-      _ = B^2-A^2 := by rw [clean]; ring
-      _ = _ := by rw [bb,aa]; ring
+    field_simp
+    nlinarith only [aa,bb]
   have hdiff : (A⁻¹-B⁻¹)/h≤l/(A*B) := by
     apply (div_le_div_iff₀ hh (mul_pos ha hb)).2
     apply (mul_le_mul_iff_of_pos_right (add_pos ha hb)).mp
@@ -112,7 +109,7 @@ theorem neighborhood {l : ℝ} (hl : 0<l) (j : ℕ) :
   have F0 (r : ℝ) : 0≤F r := by dsimp [F]; positivity
   have I : (∫r, F r) = 4096*Real.pi*l^6 := by
     change (∫r, (4096*l^7)*(fun x : ℝ => (1+x^2)⁻¹) (l*r))=_
-    rw [integral_const_mul,Measure.integral_comp_mul_left,integral_univ_inv_one_add_sq,
+    rw [integral_const_mul,Measure.integral_comp_mul_left (fun x : ℝ => (1+x^2)⁻¹) l,integral_univ_inv_one_add_sq,
       abs_of_pos (inv_pos.mpr hl),smul_eq_mul]
     field_simp
     ring
