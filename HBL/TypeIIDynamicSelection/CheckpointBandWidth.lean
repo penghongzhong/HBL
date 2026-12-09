@@ -83,7 +83,32 @@ theorem sharp_endpoints {m d l : ℝ} (hm : 1≤m) (hd : 0<d) (hl : 0<l) :
   rw [eq,lt_div_iff₀ mp,one_mul] at lo
   exact lo.not_ge up.le
 
+/-- The endpoint obstruction is stable under independent perturbations at
+the two times; no equation for the perturbations is needed. -/
+theorem endpoint_bound {m d l : ℝ} (hm : 1≤m) (hd : 0<d) (hl : 0<l)
+    (q₀ q₁ : RayL2) {ε : ℝ} (h₀ : ‖q₀-ground hl‖≤ε) (h₁ : ‖q₁-ground hl‖≤ε) :
+    min (probe (energyPrimitive q₀) ((d/m)^2)) (probe (energyPrimitive q₁) (d^2))≤
+      (Real.sqrt m)⁻¹+ε := by
+  have mp := zero_lt_one.trans_le hm
+  have a := (abs_le.mp (probe_lipschitz q₀ (ground hl) (sq_pos_of_pos (div_pos hd mp)))).2
+  have b := (abs_le.mp (probe_lipschitz q₁ (ground hl) (sq_pos_of_pos hd))).2
+  have bound := sharp_endpoints hm hd hl
+  have c : level m≤(Real.sqrt m)⁻¹ := by
+    rw [level,←Real.sqrt_inv]
+    apply Real.sqrt_le_sqrt
+    rw [inv_eq_one_div,div_le_div_iff₀ (by positivity) mp]
+    nlinarith
+  rcases le_total (probe (energyPrimitive (ground hl)) ((d/m)^2))
+      (probe (energyPrimitive (ground hl)) (d^2)) with h | h
+  · rw [min_eq_left h] at bound
+    apply (min_le_left ..).trans
+    linarith only [a,h₀,bound,c]
+  · rw [min_eq_right h] at bound
+    apply (min_le_right ..).trans
+    linarith only [b,h₁,bound,c]
+
 #print axioms probe_lipschitz
 #print axioms stationary_band
 #print axioms sharp_endpoints
+#print axioms endpoint_bound
 end HBL.TypeIIDynamicSelection.CheckpointBandWidth

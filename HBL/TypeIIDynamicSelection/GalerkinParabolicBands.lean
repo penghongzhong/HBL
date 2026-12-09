@@ -63,11 +63,13 @@ theorem dyadic_orbit {d : ℝ} (hd : 0<d) (T : ℝ) :
       1/2<(T-t)*‖rayField q ((T-t)^2)‖ ∧ (T-t)*‖rayField q ((T-t)^2)‖<1 := by
   obtain ⟨_,_,ev⟩ := one_orbit_on_band (m:=2) (ε:=1/10) hd (by norm_num) (by norm_num) T
   have c : (1/2:ℝ)<level 2-1/10 := by
-    unfold level
-    norm_num
-    nlinarith only [Real.sq_sqrt (show 0≤(2/5:ℝ) by norm_num),Real.sqrt_nonneg (2/5:ℝ)]
+    have u : (3/5:ℝ)<Real.sqrt (2/5) := Real.lt_sqrt_of_sq_lt (by norm_num)
+    have eq : level 2=Real.sqrt (2/5:ℝ) := by unfold level; norm_num
+    rw [eq]
+    linarith only [u]
   have C : Real.sqrt (1/2:ℝ)+1/10<1 := by
-    nlinarith only [Real.sq_sqrt (show 0≤(1/2:ℝ) by norm_num)]
+    have u : Real.sqrt (1/2:ℝ)<9/10 := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+    linarith only [u]
   filter_upwards [ev] with k hk
   obtain ⟨z,hz⟩ := hk
   exact ⟨z,fun t ht => ⟨(hz t ht).2.1,c.trans (hz t ht).2.2.1,(hz t ht).2.2.2.trans C⟩⟩

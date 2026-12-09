@@ -54,18 +54,13 @@ theorem mass_on_ball_le (x a : State ι) {R : ℝ} (hr : 0≤R) :
   let f := massField E (x-a)
   have sub (r : ℝ) : f r=massField E x r-massField E a r := by
     simp only [f,massField,Pi.sub_apply,sub_mul,Finset.sum_sub_distrib]
-  have hc : Continuous f := continuous_finsetSum _ fun j _ =>
-    continuous_const.mul (Complex.continuous_ofReal.comp (E.smooth j).continuous)
-  have hs : HasCompactSupport f := by
-    have h (j : ι) : HasCompactSupport (fun r => (x-a) j*(E.test j r:ℂ)) :=
-      ((E.compact j).comp_left (g:=Complex.ofReal) rfl).mul_left
-    have eq : f=∑ j, (fun r => (x-a) j*(E.test j r:ℂ)) := by
-      funext r
-      simp only [f,massField,Finset.sum_apply]
-    rw [eq]
-    exact HasCompactSupport.finset_sum (s:=Finset.univ) (fun j _ => h j)
-  have ii : Integrable (fun r => ‖f r‖^2) := (hc.norm.pow 2).integrable_of_hasCompactSupport
-    (hs.norm.comp_left (g:=fun y : ℝ => y^2) (by norm_num))
+  have mp : MemLp f 2 volume := by
+    change MemLp (fun r => ∑ j, (x-a) j*(E.test j r:ℂ)) 2 volume
+    apply memLp_finsetSum
+    intro j _
+    exact (continuous_const.mul (Complex.continuous_ofReal.comp (E.smooth j).continuous)).memLp_of_hasCompactSupport
+      (((E.compact j).comp_left (g:=Complex.ofReal) rfl).mul_left)
+  have ii : Integrable (fun r => ‖f r‖^2) := mp.integrable_norm_pow (by norm_num : (2:ℕ)≠0)
   calc
     _ = ∫ r in (0:ℝ)..R, ‖f r‖^2 := intervalIntegral.integral_congr (fun r _ => by rw [sub r])
     _ ≤ ∫ r, ‖f r‖^2 := by
