@@ -30,13 +30,15 @@ theorem firstRoot_spec {H : ℝ → ℝ → ℝ} {d B t : ℝ} (hH : Continuous 
   obtain ⟨x,hx,he⟩ := intermediate_value_Icc hr.1.1 hH.continuousOn
     (show (0 : ℝ) ∈ Icc (H t d) (H t R) from ⟨hleft.le,hr.2⟩)
   have eqx : x = R := le_antisymm hx.2 (zmin.2 ⟨⟨hx.1,hx.2.trans hr.1.2⟩,he.ge⟩)
-  refine ⟨⟨less,hr.1.2⟩,eqx ▸ he,fun r hR hn => zmin.2 ⟨hR,hn⟩⟩
+  have rootzero : H t R = 0 := (congrArg (H t) eqx.symm).trans he
+  exact ⟨⟨less,hr.1.2⟩,rootzero,fun r hR hn => zmin.2 ⟨hR,hn⟩⟩
 
 private theorem positive_before {f : ℝ → ℝ} {r a : ℝ} (hz : f r = 0)
     (hd : 0 < deriv f r) (ha : r < a) : ∃ x ∈ Ioo r a, 0 < f x := by
   have dd := (differentiableAt_of_deriv_ne_zero hd.ne').hasDerivAt
   have sp := (hasDerivAt_iff_tendsto_slope_left_right.mp dd).2
-  have good := (sp.eventually_gt_const hd).and (Ioo_mem_nhdsGT ha)
+  have hsl : ∀ᶠ x in 𝓝[>] r, 0 < slope f r x := sp.eventually (Ioi_mem_nhds hd)
+  have good := hsl.and (Ioo_mem_nhdsGT ha)
   obtain ⟨x,hx,hxa⟩ := good.exists
   exact ⟨x,hxa,pos_of_slope_pos hxa.1 hx hz⟩
 
@@ -56,7 +58,9 @@ theorem continuousOn_firstRoot {H : ℝ → ℝ → ℝ} {d B : ℝ} {S : Set �
   · intro x hx
     have stop : ({t} : Set ℝ) ×ˢ Icc d x ⊆
         (fun p : ℝ × ℝ => H p.1 p.2) ⁻¹' Iio 0 := by
-      rintro ⟨s,r⟩ ⟨(rfl : s=t),hr⟩
+      rintro ⟨s,r⟩ ⟨hs,hr⟩
+      have eqst : s = t := hs
+      subst s
       change H t r < 0
       by_contra! hn
       have he := (spec t ht).2.2 r ⟨hr.1,hr.2.trans (hx.le.trans (spec t ht).1.2)⟩ hn
@@ -76,10 +80,12 @@ theorem continuousOn_firstRoot {H : ℝ → ℝ → ℝ} {d B : ℝ} {S : Set �
     have ha := lt_min (lt_of_not_ge hb) hx
     obtain ⟨y,hy,hy'⟩ := positive_before (spec t ht).2.1 (hslope t ht) ha
     have cy : Continuous (fun s => H s y) := hH.comp (continuous_id.prodMk continuous_const)
-    filter_upwards [mem_nhdsWithin_of_mem_nhds ((cy.tendsto t).eventually_gt_const hy'),
+    have hpy : ∀ᶠ s in 𝓝 t, 0 < H s y := (cy.tendsto t).eventually (Ioi_mem_nhds hy')
+    filter_upwards [mem_nhdsWithin_of_mem_nhds hpy,
       self_mem_nhdsWithin] with s hs hsS
+    have hsy : 0 < H s y := hs
     have wall := (spec s hsS).2.2 y
-      ⟨((spec t ht).1.1.trans hy.1).le,(hy.2.trans_le (min_le_left _ _)).le⟩ hs.le
+      ⟨((spec t ht).1.1.trans hy.1).le,(hy.2.trans_le (min_le_left _ _)).le⟩ hsy.le
     exact wall.trans_lt (hy.2.trans_le (min_le_right _ _))
 
 /-- At the first root, a nonzero radial derivative necessarily points from
@@ -96,8 +102,9 @@ theorem deriv_pos_at_firstRoot {H : ℝ → ℝ → ℝ} {d B t : ℝ}
     filter_upwards [Ioo_mem_nhdsLT spec.1.1] with y hy
     have neg : H t y < 0 := by
       by_contra! hn
-      exact hy.2.not_ge (spec.2.2 y ⟨hy.1.le,hy.2.le.trans spec.1.2⟩ hn)
-    exact ((slope_pos_iff_gt hy.2).2 (spec.2.1 ▸ neg)).le
+      exact (not_le_of_gt hy.2) (spec.2.2 y ⟨hy.1.le,hy.2.le.trans spec.1.2⟩ hn)
+    have he : H t y < H t R := neg.trans_eq spec.2.1.symm
+    exact ((slope_pos_iff_gt hy.2).2 he).le
   exact lt_of_le_of_ne (le_of_tendsto_of_tendsto tendsto_const_nhds dl sp) hne.symm
 
 #print axioms firstRoot_spec

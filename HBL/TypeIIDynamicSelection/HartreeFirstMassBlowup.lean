@@ -51,10 +51,10 @@ theorem tracking_at_first_mass_level {m : ℕ → ℕ} {τ d B seed : ℕ → �
   have spec (n : ℕ) (t : ℝ) (ht : t∈Icc a (τ n)) : ρ n t∈Ioc (d n) (B n) ∧
       excess (τ:=τ) z K n t (ρ n t)=0 ∧
       ∀ r∈Icc (d n) (B n), 0≤excess (τ:=τ) z K n t r → ρ n t≤r := by
-    apply firstRoot_spec ((joint n).comp (continuous_const.prodMk continuous_id))
+    exact firstRoot_spec (H:=excess (τ:=τ) z K n) (t:=t) ((joint n).comp (continuous_const.prodMk continuous_id))
       (data.left n t ht) (data.positive n t ht)
   have continuous (n : ℕ) : ContinuousOn (ρ n) (Icc a (τ n)) := by
-    apply continuousOn_firstRoot (joint n) (data.left n) (data.positive n)
+    apply continuousOn_firstRoot (H:=excess (τ:=τ) z K n) (joint n) (data.left n) (data.positive n)
     intro t ht
     let r := ρ n t
     have F := (orbit_regularity_balance (m n) (τ n) (z n) t r).1
@@ -64,8 +64,9 @@ theorem tracking_at_first_mass_level {m : ℕ → ℕ} {τ d B seed : ℕ → �
       unfold transverse
       dsimp
       ring
-    apply deriv_pos_at_firstRoot ((joint n).comp (continuous_const.prodMk continuous_id))
+    apply deriv_pos_at_firstRoot (H:=excess (τ:=τ) z K n) (t:=t) ((joint n).comp (continuous_const.prodMk continuous_id))
       (data.left n t ht) (data.positive n t ht)
+    change deriv (excess (τ:=τ) z K n t) r ≠ 0
     rw [hD.deriv]
     exact neg_ne_zero.mpr (data.crosses n t ht)
   have terminal : Tendsto (fun n => Real.sqrt (ρ n (τ n))) atTop (𝓝 0) := by

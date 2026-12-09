@@ -129,6 +129,7 @@ private theorem observations {F : ℝ → ℂ} (smooth : ContDiff ℝ (⊤ : ℕ
       (cd.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
     · intro n
       filter_upwards with r
+      change ‖‖P n r‖^2‖ ≤ D r
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       apply pow_le_pow_left₀ (norm_nonneg _)
       have h := norm_add_le ((family (i n) r:ℝ):ℂ) (((family (j n) r:ℝ):ℂ)*Complex.I)

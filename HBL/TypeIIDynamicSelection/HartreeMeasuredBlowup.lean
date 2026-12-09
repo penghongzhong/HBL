@@ -84,8 +84,8 @@ private theorem small_away {q : RayL2} {a b r M : ℝ}
     have he := norm_sub_le (energyPrimitive q r-energyPrimitive g r) (-energyPrimitive g r)
     simp only [sub_neg_eq_add,sub_add_cancel,norm_neg] at he
     rw [←primitive_sub] at he
-    exact he.trans (add_le_add_right ((primitive_estimate (q-g) r).trans
-      (mul_le_mul_of_nonneg_left hg (Real.sqrt_nonneg _))) _)
+    exact he.trans (add_le_add ((primitive_estimate (q-g) r).trans
+      (mul_le_mul_of_nonneg_left hg (Real.sqrt_nonneg _))) le_rfl)
   apply (div_le_iff₀ (Real.sqrt_pos.mpr hr)).2
   rcases out with hs|hs
   · have hz : energyPrimitive g r=0 := by
@@ -97,7 +97,7 @@ private theorem small_away {q : RayL2} {a b r M : ℝ}
     linarith [Real.sqrt_nonneg r]
   · have hbr : b≤r := ((one_mul b).symm.le.trans (mul_le_mul_of_nonneg_right h1 hb.le)).trans hs.le
     have epoch : energyPrimitive g r=energyPrimitive g b := by
-      apply setIntegral_eq_of_subset_of_ae_diff_eq_zero measurableSet_Ioc.nullMeasurableSet
+      apply setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioc.nullMeasurableSet
         (Ioc_subset_Ioc_right hbr)
       filter_upwards [supp] with x hx hmem
       exact hx (fun hm => hmem.2 ⟨hmem.1.1,hm.2⟩)
