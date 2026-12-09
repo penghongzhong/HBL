@@ -18,12 +18,11 @@ private theorem cube_bound {q : RayL2} {j : ℕ} {l : ℝ} (hl : 0<l)
     (h : sampledSixth q j ≤ ENNReal.ofReal (4096*Real.pi*l^6)) :
     (sampledSixth q j)^(1/3:ℝ)≤ENNReal.ofReal (32*l^2) := by
   have b : 4096*Real.pi*l^6≤(32*l^2)^3 := by
-    nlinarith only [mul_le_mul_of_nonneg_right Real.pi_lt_four.le (show 0≤4096*l^6 by positivity),
+    nlinarith only [mul_le_mul_of_nonneg_right Real.pi_le_four (show 0≤4096*l^6 by positivity),
       pow_nonneg hl.le 6]
   have s := ENNReal.rpow_le_rpow (h.trans (ENNReal.ofReal_le_ofReal b)) (by norm_num : (0:ℝ)≤1/3)
   rw [ENNReal.ofReal_pow (by positivity : 0≤32*l^2),←ENNReal.rpow_natCast,←ENNReal.rpow_mul] at s
-  norm_num at s
-  exact s
+  simpa only [show ((3:ℕ):ℝ)*(1/3)=1 by norm_num,ENNReal.rpow_one] using s
 
 /-- The terminal time, the band width, and the measured spatial resolution
 can be chosen independently. The energy bound and the mesh budget hold on
@@ -72,7 +71,7 @@ theorem orbit_with_budget {d m ε : ℝ} (hd : 0<d) (hm : 1≤m) (he : 0<ε)
         setLIntegral_mono' measurableSet_Icc bound
       _ = ENNReal.ofReal (d^4*(32*l^2)*d) := by
         rw [lintegral_const,Measure.restrict_apply_univ,Real.volume_Icc,sub_sub_cancel,ENNReal.ofReal_mul (by positivity : 0≤d^4*(32*l^2))]
-      _ = _ := by congr 1; dsimp [l]; field_simp; ring
+      _ = _ := by congr 1; dsimp [l]; field_simp
 
 /-- A complete finite strong mesh check on the full nonempty interval,
 together with all dyadic-band amplitude signals on this very orbit. -/
@@ -82,11 +81,13 @@ theorem dyadic_master_check {d : ℝ} (hd : 0<d) (hsmall : d≤1/128) (T : ℝ) 
       ∀ t∈Icc (T-d) (T-d/2), 1/2<(T-t)*‖rayField (orbit k T z t) ((T-t)^2)‖ ∧
         (T-t)*‖rayField (orbit k T z t) ((T-t)^2)‖<1 := by
   have lo : (1/2:ℝ)<level 2-1/10 := by
-    unfold level
-    norm_num
-    nlinarith only [Real.sq_sqrt (show 0≤(2/5:ℝ) by norm_num),Real.sqrt_nonneg (2/5:ℝ)]
+    have u : (3/5:ℝ)<Real.sqrt (2/5) := Real.lt_sqrt_of_sq_lt (by norm_num)
+    have eq : level 2=Real.sqrt (2/5:ℝ) := by unfold level; norm_num
+    rw [eq]
+    linarith only [u]
   have hi : Real.sqrt (1/2:ℝ)+1/10<1 := by
-    nlinarith only [Real.sq_sqrt (show 0≤(1/2:ℝ) by norm_num),Real.sqrt_nonneg (1/2:ℝ)]
+    have u : Real.sqrt (1/2:ℝ)<9/10 := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
+    linarith only [u]
   filter_upwards [orbit_with_budget (m:=2) (ε:=1/10) hd (by norm_num) (by norm_num) T (master s)] with k hk
   obtain ⟨z,en,sig,cost⟩ := hk
   have small : ENNReal.ofReal (32*(2:ℝ)^2*d)≤1 := by

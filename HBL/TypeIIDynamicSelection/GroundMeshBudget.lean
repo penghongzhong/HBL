@@ -20,8 +20,8 @@ private theorem secant_bubble {l r h : ℝ} (hl : 0<l) (hr : 0<r) (hh : 0<h) :
   have hb : 0<B := by dsimp [B]; positivity
   have aa : A^2=1+(l*r)^2 := Real.sq_sqrt (by positivity)
   have bb : B^2=1+(l*(r+h))^2 := Real.sq_sqrt (by positivity)
-  have ab : A≤B := Real.sqrt_le_sqrt (add_le_add_left (pow_le_pow_left₀ (mul_nonneg hl.le hr.le)
-    (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hh.le) hl.le) 2) 1)
+  have ab : A≤B := Real.sqrt_le_sqrt (add_le_add le_rfl (pow_le_pow_left₀ (mul_nonneg hl.le hr.le)
+    (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hh.le) hl.le) 2))
   have la : l*r≤A := by apply (sq_le_sq₀ (by positivity) ha.le).mp; rw [aa]; linarith
   have lb : l*(r+h)≤B := by apply (sq_le_sq₀ (by positivity) hb.le).mp; rw [bb]; linarith
   have uf {x : ℝ} (hx : 0<x) : rayField (ground hl) x=(Real.sqrt l*bubble (l*x):ℝ) := by
@@ -117,8 +117,8 @@ theorem neighborhood {l : ℝ} (hl : 0<l) (j : ℕ) :
     have rp := hh.trans_le hr.1
     let B := 1+(l*r)^2
     have bp : 0<B := by dsimp [B]; positivity
-    have bd : B≤D := add_le_add_left (pow_le_pow_left₀ (mul_nonneg hl.le rp.le)
-      (mul_le_mul_of_nonneg_left hr.2 hl.le) 2) 1
+    have bd : B≤D := add_le_add le_rfl (pow_le_pow_left₀ (mul_nonneg hl.le rp.le)
+      (mul_le_mul_of_nonneg_left hr.2 hl.le) 2)
     have small := perturb_bound (q-ground hl) j hr
     rw [slope_sub] at small
     have se : ‖slopeSample q j r-slopeSample (ground hl) j r‖≤U/B := by

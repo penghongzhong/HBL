@@ -83,8 +83,8 @@ private theorem positive_pair_bound {v : ℝ→ℂ} (q : RayL2) {A : ℝ} (hA : 
   rw [id,id']
   have ux : ‖v X‖≤A*b X := hb _ hx
   have uy : ‖v Y‖≤A*b Y := hb _ hy
-  have posx : 0≤A*b X := (norm_nonneg _).trans ux
-  have posy : 0≤A*b Y := (norm_nonneg _).trans uy
+  have posx : 0≤A*b X := mul_nonneg hA.le (bnn X)
+  have posy : 0≤A*b Y := mul_nonneg hA.le (bnn Y)
   have fx : 0≤f X := norm_nonneg _
   have fy : 0≤f Y := norm_nonneg _
   have first : (2*I X^2+‖v X‖^2*(f X)^2)*‖v Y‖^4≤
