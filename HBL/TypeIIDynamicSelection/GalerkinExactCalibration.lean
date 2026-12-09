@@ -11,12 +11,12 @@ open TerminalMassRigidity QuadraticGalerkinHierarchy QuadraticGalerkinTests
 open QuadraticGalerkinFlow QuadraticGalerkinHartree QuadraticGalerkinSequence
 open DynamicMassRadius GalerkinMassBalance GalerkinTerminalEffectiveFlux
 
-private def scaledPair (s : ℝ) (P : ℝ → ℂ) (r : ℝ) : ℂ := (s:ℂ)*P r
-private theorem scaledPair_integral (s : ℝ) (P : ℝ → ℂ) (a b : ℝ) :
+def scaledPair (s : ℝ) (P : ℝ → ℂ) (r : ℝ) : ℂ := (s:ℂ)*P r
+theorem scaledPair_integral (s : ℝ) (P : ℝ → ℂ) (a b : ℝ) :
     (∫ r in a..b, ‖scaledPair s P r‖^2)=s^2*∫ r in a..b, ‖P r‖^2 := by
   simp only [scaledPair,norm_mul,Complex.norm_real,Real.norm_eq_abs,mul_pow,sq_abs,
     intervalIntegral.integral_const_mul]
-private theorem scaledPair_current (s : ℝ) (P : ℝ → ℂ) (r : ℝ) (hp : DifferentiableAt ℝ P r) :
+theorem scaledPair_current (s : ℝ) (P : ℝ → ℂ) (r : ℝ) (hp : DifferentiableAt ℝ P r) :
     current (fun _ => scaledPair s P) 0 r=s^2*current (fun _ => P) 0 r := by
   have h : deriv (scaledPair s P) r=(s:ℂ)*deriv P r := (hp.hasDerivAt.const_mul _).deriv
   unfold current
@@ -27,7 +27,7 @@ private theorem scaledPair_current (s : ℝ) (P : ℝ → ℂ) (r : ℝ) (hp : D
   have e : (s:ℂ)*star (P r)*((s:ℂ)*deriv P r)=((s^2:ℝ):ℂ)*(star (P r)*deriv P r) := by push_cast; ring
   rw [e]
   simp only [Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero]
-private theorem scaledPair_transverse (s K : ℝ) (P : ℝ → ℂ) (L : ℝ) :
+theorem scaledPair_transverse (s K : ℝ) (P : ℝ → ℂ) (L : ℝ) :
     transverse K (fun _ => scaledPair s P) 0 L =
       2*K*L-s^2*(2*K*L-transverse K (fun _ => P) 0 L) := by
   simp only [transverse,scaledPair,norm_mul,Complex.norm_real,Real.norm_eq_abs,mul_pow,sq_abs]

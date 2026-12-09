@@ -169,8 +169,12 @@ on:
       - 'HBL/TypeIIDynamicSelection/HartreeFirstMassBlowup.lean'
       - 'HBL/TypeIIDynamicSelection/GalerkinTerminalEffectiveFlux.lean'
       - 'HBL/TypeIIDynamicSelection/GalerkinEffectiveCalibration.lean'
+      - 'HBL/TypeIIDynamicSelection/FiniteFluxContinuity.lean'
       - 'HBL/TypeIIDynamicSelection/FirstCrossingMassBudget.lean'
       - 'HBL/TypeIIDynamicSelection/GalerkinExactCalibration.lean'
+      - 'HBL/TypeIIDynamicSelection/GalerkinLocalClock.lean'
+      - 'HBL/TypeIIDynamicSelection/LocalFirstMassCrossing.lean'
+      - 'HBL/TypeIIDynamicSelection/LocalMassClock.lean'
       - 'HBL/MonopoleComplexResidual.lean'
       - '.github/workflows/hbl-single-quadratic-type-ii.yml'
   workflow_dispatch:
@@ -237,7 +241,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.FirstCrossingMassBudget HBL.TypeIIDynamicSelection.GalerkinExactCalibration > evidence/build.log 2>&1 || { rg -n "^(error:|✖)" evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.FiniteFluxContinuity HBL.TypeIIDynamicSelection.FirstCrossingMassBudget HBL.TypeIIDynamicSelection.GalerkinExactCalibration HBL.TypeIIDynamicSelection.GalerkinLocalClock HBL.TypeIIDynamicSelection.LocalFirstMassCrossing HBL.TypeIIDynamicSelection.LocalMassClock > evidence/build.log 2>&1 || { rg -n "^(error:|✖)" evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -248,7 +252,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          modules=(FirstCrossingMassBudget GalerkinExactCalibration)
+          modules=(FiniteFluxContinuity FirstCrossingMassBudget GalerkinExactCalibration GalerkinLocalClock LocalFirstMassCrossing LocalMassClock)
           for module in "${modules[@]}"; do
             target="HBL/TypeIIDynamicSelection/$module.lean"
             sha256sum "$target" >> evidence/source-hashes.txt
@@ -259,7 +263,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          required={'FirstCrossingMassBudget': ['ball_le_terminal_mass', 'duration_budget', 'terminal_mass_limit_lower', 'excludes_vanishing_mass'], 'GalerkinExactCalibration': ['eventually_exact_mass_effective_flux', 'eventually_radiative_exact_mass_effective_flux']}
+          required={'FiniteFluxContinuity': ['field_and_flux_continuous'], 'FirstCrossingMassBudget': ['ball_le_terminal_mass', 'duration_budget', 'terminal_mass_limit_lower', 'excludes_vanishing_mass'], 'GalerkinExactCalibration': ['eventually_exact_mass_effective_flux', 'eventually_radiative_exact_mass_effective_flux'], 'GalerkinLocalClock': ['orbit_observations_continuous', 'eventually_radiative_local_clocks'], 'LocalFirstMassCrossing': ['persistent_first_crossing'], 'LocalMassClock': ['localClock_of_calibration']}
           names=['HBL.TypeIIDynamicSelection.'+ns+'.'+n for ns,targets in required.items() for n in targets]
           for name in names:
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)
