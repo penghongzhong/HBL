@@ -35,7 +35,7 @@ private theorem scale_majorant {l : ℝ} (hl : 0<l) : ∃ A : ℝ, 0<A ∧ ∀ r
     rw [rayField,ground_primitive hl hr]
     unfold bubbleMassField
     push_cast
-    field_simp [Complex.ofReal_ne_zero.mpr hr.ne'] <;> ring
+    field_simp [Complex.ofReal_ne_zero.mpr hr.ne']
   rw [field,Complex.norm_real,Real.norm_of_nonneg (mul_nonneg (Real.sqrt_nonneg _) (bubble_nn _)),mul_assoc]
   exact mul_le_mul_of_nonneg_left cmp (Real.sqrt_nonneg _)
 
@@ -65,8 +65,7 @@ private theorem positive_pair_bound {v : ℝ→ℂ} (q : RayL2) {A : ℝ} (hA : 
   let Y := z.2
   have id : halfBackground v u u z=kernel z*(
       (2*I X^2+‖v X‖^2*(f X)^2)*‖v Y‖^4 + (I X*I Y)*(4*‖v X‖^2*‖v Y‖^2)) := by
-    dsimp [halfBackground,I,f,X,Y]
-    rw [real_inner_self_eq_norm_sq]
+    simp only [halfBackground,I,f,X,Y,real_inner_self_eq_norm_sq]
     ring
   have rn (r : ℝ) : ‖(b r:ℂ)‖=b r := by rw [Complex.norm_real,Real.norm_of_nonneg (bnn _)]
   have ir (s t : ℝ) : ⟪(s:ℂ),(t:ℂ)⟫_ℝ=s*t := by
@@ -86,14 +85,18 @@ private theorem positive_pair_bound {v : ℝ→ℂ} (q : RayL2) {A : ℝ} (hA : 
   have uy : ‖v Y‖≤A*b Y := hb _ hy
   have posx : 0≤A*b X := (norm_nonneg _).trans ux
   have posy : 0≤A*b Y := (norm_nonneg _).trans uy
-  have fpos r : 0≤f r := norm_nonneg _
+  have fx : 0≤f X := norm_nonneg _
+  have fy : 0≤f Y := norm_nonneg _
   have first : (2*I X^2+‖v X‖^2*(f X)^2)*‖v Y‖^4≤
       (2*(A*b X*f X)^2+(A*b X)^2*(f X)^2)*(A*b Y)^4 := by
-    gcongr <;> first | positivity | exact xx | exact ux | exact uy
+    exact mul_le_mul (add_le_add (mul_le_mul_of_nonneg_left xx (by norm_num))
+      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) ux 2) (sq_nonneg _)))
+      (pow_le_pow_left₀ (norm_nonneg _) uy 4) (by positivity) (by positivity)
   have last : (I X*I Y)*(4*‖v X‖^2*‖v Y‖^2)≤
       ((A*b X*f X)*(A*b Y*f Y))*(4*(A*b X)^2*(A*b Y)^2) := by
     apply mul_le_mul xy _ (by positivity) (by positivity)
-    gcongr
+    exact mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) ux 2) (by norm_num))
+      (pow_le_pow_left₀ (norm_nonneg _) uy 2) (sq_nonneg _) (by positivity)
   exact (mul_le_mul_of_nonneg_left (add_le_add first last) Kn).trans_eq (by ring)
 
 theorem exists_compact_pair {l : ℝ} (hl : 0<l) :
@@ -110,7 +113,7 @@ theorem exists_compact_pair {l : ℝ} (hl : 0<l) :
   have hrη : η*R=L+η := by dsimp [R]; field_simp [hη.ne']
   have tail : L/(2*(1+R^2))≤η := by
     apply (div_le_iff₀ (by positivity)).mpr
-    nlinarith only [hrη,hη.le,mul_nonneg hη.le (mul_nonneg hR.le (sub_nonneg.mpr hr))]
+    nlinarith only [hrη,hη.le,mul_nonneg hη.le (mul_nonneg hR.le (sub_nonneg.mpr hr)),mul_nonneg hη.le (sq_nonneg R)]
   refine ⟨R,hR,?_⟩
   intro q
   let f := fun r => ‖rayField q r‖
@@ -131,7 +134,9 @@ theorem exists_compact_pair {l : ℝ} (hl : 0<l) :
     field_simp [show 1+r^2≠0 by positivity]
   obtain ⟨iden,den⟩ := density_bound q hR.le
   have iF := iden.congr eq.symm
-  have zI : Integrable (massDensity (fun _ => 0)) rayMeasure := by simp [massDensity]
+  have zI : Integrable (massDensity (fun _ => 0)) rayMeasure := by
+    change Integrable (fun r : ℝ => r^2*bubble r^4*(0:ℝ)^2) rayMeasure
+    simp
   have zero : mass (fun _ : ℝ => 0)=0 := by simp [mass,massDensity]
   have form := physical_hessian_identity f (fun _ => 0) mf measurable_const iF zI
   have iB : Integrable B (rayMeasure.prod rayMeasure) := form.1
@@ -162,7 +167,7 @@ theorem exists_compact_pair {l : ℝ} (hl : 0<l) :
     _ ≤ L*(localMass q R+‖q‖^2/(2*(1+R^2))) := cap
     _ ≤ _ := by
       rw [mul_add,show L*(‖q‖^2/(2*(1+R^2)))=(L/(2*(1+R^2)))*‖q‖^2 by ring]
-      exact add_le_add_left c _
+      exact add_le_add le_rfl c
 
 #print axioms exists_compact_pair
 end HBL.TypeIIDynamicSelection.ScaledGroundGarding

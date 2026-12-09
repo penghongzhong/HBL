@@ -21,7 +21,7 @@ private theorem cube_bound {q : RayL2} {j : ℕ} {l : ℝ} (hl : 0<l)
     nlinarith only [mul_le_mul_of_nonneg_right Real.pi_lt_four.le (show 0≤4096*l^6 by positivity),
       pow_nonneg hl.le 6]
   have s := ENNReal.rpow_le_rpow (h.trans (ENNReal.ofReal_le_ofReal b)) (by norm_num : (0:ℝ)≤1/3)
-  rw [ENNReal.ofReal_pow (by positivity),←ENNReal.rpow_natCast,←ENNReal.rpow_mul] at s
+  rw [ENNReal.ofReal_pow (by positivity : 0≤32*l^2),←ENNReal.rpow_natCast,←ENNReal.rpow_mul] at s
   norm_num at s
   exact s
 
@@ -65,13 +65,13 @@ theorem orbit_with_budget {d m ε : ℝ} (hd : 0<d) (hm : 1≤m) (he : 0<ε)
       have h := cube_bound hl (meshBound _ ((near t ht).trans_le (min_le_left ..)))
       have wt : weight T t ≤ ENNReal.ofReal (d^4) := ENNReal.ofReal_le_ofReal
         (pow_le_pow_left₀ (sub_nonneg.mpr ht.2) (by linarith only [ht.1] : T-t≤d) 4)
-      rw [ENNReal.ofReal_mul (by positivity)]
+      rw [ENNReal.ofReal_mul (by positivity : 0≤d^4)]
       exact mul_le_mul' wt h
     calc
       _ ≤ ∫⁻ _ in Icc (T-d) T, ENNReal.ofReal (d^4*(32*l^2)) :=
         setLIntegral_mono' measurableSet_Icc bound
       _ = ENNReal.ofReal (d^4*(32*l^2)*d) := by
-        rw [lintegral_const,Measure.restrict_apply_univ,Real.volume_Icc,sub_sub_cancel,ENNReal.ofReal_mul (by positivity)]
+        rw [lintegral_const,Measure.restrict_apply_univ,Real.volume_Icc,sub_sub_cancel,ENNReal.ofReal_mul (by positivity : 0≤d^4*(32*l^2))]
       _ = _ := by congr 1; dsimp [l]; field_simp; ring
 
 /-- A complete finite strong mesh check on the full nonempty interval,

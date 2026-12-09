@@ -20,7 +20,8 @@ private theorem secant_bubble {l r h : ℝ} (hl : 0<l) (hr : 0<r) (hh : 0<h) :
   have hb : 0<B := by dsimp [B]; positivity
   have aa : A^2=1+(l*r)^2 := Real.sq_sqrt (by positivity)
   have bb : B^2=1+(l*(r+h))^2 := Real.sq_sqrt (by positivity)
-  have ab : A≤B := Real.sqrt_le_sqrt (by gcongr; linarith)
+  have ab : A≤B := Real.sqrt_le_sqrt (add_le_add_left (pow_le_pow_left₀ (mul_nonneg hl.le hr.le)
+    (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right hh.le) hl.le) 2) 1)
   have la : l*r≤A := by apply (sq_le_sq₀ (by positivity) ha.le).mp; rw [aa]; linarith
   have lb : l*(r+h)≤B := by apply (sq_le_sq₀ (by positivity) hb.le).mp; rw [bb]; linarith
   have uf {x : ℝ} (hx : 0<x) : rayField (ground hl) x=(Real.sqrt l*bubble (l*x):ℝ) := by
@@ -37,12 +38,14 @@ private theorem secant_bubble {l r h : ℝ} (hl : 0<l) (hr : 0<r) (hh : 0<h) :
   rw [eq,Complex.norm_real,Real.norm_eq_abs,abs_div,abs_of_pos hh,abs_mul,
     abs_of_nonneg (Real.sqrt_nonneg _),abs_of_nonpos (sub_nonpos.mpr (inv_anti₀ ha ab)),neg_sub,←aa]
   have diff : (A⁻¹-B⁻¹)*(A*B*(A+B))=l^2*h*(2*r+h) := by
-    field_simp
-    nlinarith only [aa,bb]
-  have am : 0<A*B*(A+B) := by positivity
+    have clean : (A⁻¹-B⁻¹)*(A*B)=B-A := by field_simp
+    calc
+      _ = ((A⁻¹-B⁻¹)*(A*B))*(A+B) := by ring
+      _ = B^2-A^2 := by rw [clean]; ring
+      _ = _ := by rw [bb,aa]; ring
   have hdiff : (A⁻¹-B⁻¹)/h≤l/(A*B) := by
     apply (div_le_div_iff₀ hh (mul_pos ha hb)).2
-    apply (le_of_mul_le_mul_right (a:=A+B) (by positivity))
+    apply (mul_le_mul_iff_of_pos_right (add_pos ha hb)).mp
     calc
       _ = (A⁻¹-B⁻¹)*(A*B*(A+B)) := by ring
       _ = l^2*h*(2*r+h) := diff
@@ -117,7 +120,8 @@ theorem neighborhood {l : ℝ} (hl : 0<l) (j : ℕ) :
     have rp := hh.trans_le hr.1
     let B := 1+(l*r)^2
     have bp : 0<B := by dsimp [B]; positivity
-    have bd : B≤D := by dsimp [B,D]; gcongr; exact hr.2
+    have bd : B≤D := add_le_add_left (pow_le_pow_left₀ (mul_nonneg hl.le rp.le)
+      (mul_le_mul_of_nonneg_left hr.2 hl.le) 2) 1
     have small := perturb_bound (q-ground hl) j hr
     rw [slope_sub] at small
     have se : ‖slopeSample q j r-slopeSample (ground hl) j r‖≤U/B := by
