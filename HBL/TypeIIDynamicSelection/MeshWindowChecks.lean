@@ -32,7 +32,7 @@ theorem sampledBound_of_checks {A : ℕ→ℝ→RayL2} {T h : ℝ} {budget : ℕ
   intro j
   filter_upwards [eventually_ge_atTop (max p j)] with k hk
   apply le_trans _ (rows k p j ((le_max_left _ _).trans hk) ((le_max_right _ _).trans hk))
-  apply setLIntegral_mono_set
+  apply lintegral_mono_set
   exact Icc_subset_Icc ha.le (by linarith only [show mesh p<T-b from hp])
 
 #print axioms checks_of_short_window

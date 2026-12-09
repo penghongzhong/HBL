@@ -33,7 +33,7 @@ theorem sample_bound_on_ball (M : ℝ) (k : ℕ) :
       (norm_nonneg _) (Real.sqrt_nonneg _))
   have bound (r : ℝ) (hr : r∈annulus k) : ‖slopeSample q k r‖≤G := by
     have rpos := ds.trans_le hr.1
-    have left : ‖energyPrimitive q (r+s)‖≤P := pbound (add_le_add_right hr.2 _)
+    have left : ‖energyPrimitive q (r+s)‖≤P := pbound (add_le_add hr.2 le_rfl)
     have right : ‖energyPrimitive q r‖≤P := pbound (hr.2.trans (le_add_of_nonneg_right ds.le))
     have rv : ‖rayField q r‖≤P/s := by
       rw [rayField,norm_div,Complex.norm_real,Real.norm_eq_abs,abs_of_pos rpos]
@@ -50,9 +50,9 @@ theorem sample_bound_on_ball (M : ℝ) (k : ℕ) :
   let f := fun r : ℝ => ENNReal.ofReal (r^2*‖slopeSample q k r‖^6)
   change (∫⁻ r in Ioi (0:ℝ), (annulus k).indicator f r) ≤ B
   apply (setLIntegral_le_lintegral _ _).trans
-  rw [lintegral_indicator measurableSet_Icc]
+  rw [lintegral_indicator (show MeasurableSet (annulus k) from measurableSet_Icc)]
   calc (∫⁻ r in annulus k, f r) ≤ ∫⁻ _ in annulus k, ENNReal.ofReal (d^2*G^6) := by
-         apply setLIntegral_mono' measurableSet_Icc
+         apply setLIntegral_mono' (show MeasurableSet (annulus k) from measurableSet_Icc)
          intro r hr
          exact ENNReal.ofReal_le_ofReal (mul_le_mul
            (pow_le_pow_left₀ (ds.le.trans hr.1) hr.2 2)

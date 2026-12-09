@@ -31,7 +31,7 @@ theorem strong_witness_restrict {T M h g : ℝ} {budget : ℕ→ℝ≥0∞} {k j
     fun t ht => energy t ⟨sub.trans ht.1,ht.2⟩,tail,?_⟩
   intro p q hp hq
   apply le_trans _ (sampling p q (hp.trans hj) (hq.trans hj))
-  exact setLIntegral_mono_set (Icc_subset_Icc_left sub)
+  exact lintegral_mono_set (Icc_subset_Icc_left sub)
 
 theorem strong_witness_at_short_time {T M h : ℝ} {k : ℕ} (w : Witness T M k h)
     (hh : 0<h) (budget : ℕ→ℝ≥0∞) :

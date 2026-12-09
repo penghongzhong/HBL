@@ -14,8 +14,13 @@ open QuadraticGalerkinHierarchy QuadraticGalerkinSequence GalerkinMassBalance
 def shell (F : ℝ → ℝ → ℂ) (t : ℝ) : ℝ := ∫ r in (5:ℝ)..6, ‖F t r‖^2
 
 theorem shell_continuous {F : ℝ→ℝ→ℂ} (h : Continuous (fun p : ℝ×ℝ => F p.1 p.2)) :
-    Continuous (shell F) := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f:=fun t r => ‖F t r‖^2) (h.norm.pow 2) 5 6
+    Continuous (shell F) := by
+  apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (f:=fun t r => ‖F t r‖^2)
+  have e : Function.uncurry (fun t r : ℝ => ‖F t r‖^2)=(fun p : ℝ×ℝ => ‖F p.1 p.2‖)^2 := by
+    funext p
+    exact (Pi.pow_apply _ _ _).symm
+  rw [e]
+  exact h.norm.pow 2
 
 /-- One norm bound and two speed constants work for all terminal widths. -/
 theorem exists_uniform_orbit_windows :
@@ -34,7 +39,8 @@ theorem exists_uniform_orbit_windows :
     · linarith only [hL,Real.sqrt_pos.mpr hl]
     · linarith only [hU,Real.sqrt_pos.mpr hl]
   have cenergy := (orbit_continuous n τ z).norm
-  have cshell := ((shell_continuous c.1).sub continuous_const).abs
+  have cshell : Continuous (fun t : ℝ => |shell (orbitField n τ z) t-1|) :=
+    ((shell_continuous c.1).sub (continuous_const (y:=(1:ℝ)))).abs
   have near : ∀ᶠ t in 𝓝 τ, ‖orbit n τ z t‖<M ∧ |shell (orbitField n τ z) t-1|<ε :=
     ((cenergy.tendsto τ).eventually (Iio_mem_nhds hn)).and ((cshell.tendsto τ).eventually (Iio_mem_nhds hs))
   obtain ⟨a,d,B,clock,est⟩ := restrict_clock_to_neighborhood hc near
@@ -52,7 +58,7 @@ theorem diagonal_uniform_orbit_windows (τ l ε : ℕ → ℝ)
           |shell (orbitField (m j) (τ j) (z j)) t-1|<ε j := by
   obtain ⟨M,each⟩ := exists_uniform_orbit_windows
   choose N done using (fun j => Filter.eventually_atTop.mp (each (hl j) (hl₁ j) (he j) (τ j)))
-  let m := fun j => Nat.rec (N 0) (fun i prev => max (prev+1) (N (i+1))) j
+  let m : ℕ → ℕ := Nat.rec (motive:=fun _ => ℕ) (N 0) (fun i prev => max (prev+1) (N (i+1)))
   have grows : StrictMono m := strictMono_nat_of_lt_succ (fun i => (Nat.lt_succ_self (m i)).trans_le (le_max_left _ _))
   have above (j : ℕ) : N j ≤ m j := by
     cases j with

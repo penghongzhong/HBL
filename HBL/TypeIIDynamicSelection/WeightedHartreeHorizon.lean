@@ -44,7 +44,7 @@ theorem compact_samples {A : ℕ→ℝ→RayL2} {T h : ℝ}
   have bd : w*(∫⁻t in Icc a b, f t) ≤ 1 := by
     rw [←lintegral_const_mul' _ _ wfin]
     apply le_trans _ (rows k j hk)
-    apply le_trans _ (setLIntegral_mono_set win)
+    apply le_trans _ (lintegral_mono_set (f:=fun t => weight T t*f t) win)
     apply setLIntegral_mono' measurableSet_Icc
     intro t ht
     have ww : w≤weight T t := ENNReal.ofReal_le_ofReal (pow_le_pow_left₀
