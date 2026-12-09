@@ -52,7 +52,9 @@ theorem split_ball (x a w : RayL2) {R : ℝ} (hr : 0≤R) :
   unfold localMass
   rw [←intervalIntegral.integral_of_le hr]
   apply (intervalIntegral.integral_mono_on hr (c1.intervalIntegrable ..) (cb.intervalIntegrable ..) B).trans_eq
-  rw [intervalIntegral.integral_add ((continuous_const.mul cf).intervalIntegrable ..) (continuous_const.intervalIntegrable ..),
+  have ci : IntervalIntegrable (fun r : ℝ => 2*F r) volume 0 R := (continuous_const.mul cf).intervalIntegrable ..
+  have cj : IntervalIntegrable (fun _ : ℝ => 2*R*E^2) volume 0 R := continuous_const.intervalIntegrable ..
+  rw [intervalIntegral.integral_add ci cj,
     intervalIntegral.integral_const_mul,intervalIntegral.integral_const]
   change 2*_+(R-0)*(2*R*E^2)=_
   dsimp only [F,E]

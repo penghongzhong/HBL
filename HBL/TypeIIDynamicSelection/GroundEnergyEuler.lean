@@ -37,7 +37,7 @@ private theorem tail {l s : ℝ} (hl : 0<l) (hs : 0<s) :
   have hd (r : ℝ) : HasDerivAt (fun x => -J l x) (k l r) r := by
     apply ((((bubbleRadialEnergyDerivative_hasDerivAt_closed (l*r)).comp r
       ((hasDerivAt_id r).const_mul l)).const_mul (Real.sqrt l)).neg).congr_deriv
-    simp only [id_eq,mul_one,resonanceMinusSecondDerivative,k,N,bubble,inv_pow]
+    simp only [mul_one,resonanceMinusSecondDerivative,k,N,bubble,inv_pow]
     ring
   have ht : Tendsto (fun r : ℝ => 1+(l*r)^2) atTop atTop :=
     tendsto_const_nhds.add_atTop ((tendsto_pow_atTop (by norm_num : 2≠0)).comp
@@ -95,9 +95,10 @@ theorem stationary_pair {l : ℝ} (hl : 0<l) (q : RayL2) :
   have kp (r : ℝ) (hr : 0<r) : 0≤k l r := by unfold k N bubble; positivity
   have dual := RadialTailDuality.tail_pair mK hu kp (fun _ hs => tail hl hs) weighted
   have prim (r : ℝ) : (∫s in Ioc 0 r, (q s).re)=(energyPrimitive q r).re := by
-    apply integral_re
-    exact (((Lp.memLp q).locallyIntegrable (by norm_num)).integrableOn_isCompact isCompact_uIcc).mono_set
-      (Ioc_subset_Icc_self.trans Icc_subset_uIcc)
+    have hi : IntegrableOn (fun s => q s) (Ioc 0 r) :=
+      (((Lp.memLp q).locallyIntegrable (by norm_num)).integrableOn_isCompact isCompact_uIcc).mono_set
+        (Ioc_subset_Icc_self.trans Icc_subset_uIcc)
+    exact integral_re (𝕜:=ℂ) (f:=fun s => q s) hi
   have ray (r : ℝ) (hr : 0<r) :
       r^2*⟪complexRadialHartreeNonlinearity (rayField (ground hl)) r,rayField q r⟫_ℝ =
       k l r*(∫s in Ioc 0 r, (q s).re) := by

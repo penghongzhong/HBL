@@ -58,12 +58,19 @@ theorem mass_on_ball_le (x a : State ι) {R : ℝ} (hr : 0≤R) :
   have hs : HasCompactSupport f := by
     have h (j : ι) : HasCompactSupport (fun r => (x-a) j*(E.test j r:ℂ)) :=
       ((E.compact j).comp_left (g:=Complex.ofReal) rfl).mul_left
-    simpa only [f,massField,Finset.sum_fn] using HasCompactSupport.finset_sum
-      (s:=Finset.univ) (f:=fun j r => (x-a) j*(E.test j r:ℂ)) (fun j _ => h j)
+    have eq : f=∑ j, (fun r => (x-a) j*(E.test j r:ℂ)) := by
+      funext r
+      simp only [f,massField,Finset.sum_apply]
+    rw [eq]
+    exact HasCompactSupport.finset_sum (s:=Finset.univ) (fun j _ => h j)
   have ii : Integrable (fun r => ‖f r‖^2) := (hc.norm.pow 2).integrable_of_hasCompactSupport
     (hs.norm.comp_left (g:=fun y : ℝ => y^2) (by norm_num))
-  simp only [←sub,intervalIntegral.integral_of_le hr,←physical_mass E (x-a)]
-  exact setIntegral_le_integral ii (.of_forall fun _ => sq_nonneg _)
+  calc
+    _ = ∫ r in (0:ℝ)..R, ‖f r‖^2 := intervalIntegral.integral_congr (fun r _ => by rw [sub r])
+    _ ≤ ∫ r, ‖f r‖^2 := by
+      rw [intervalIntegral.integral_of_le hr]
+      exact setIntegral_le_integral ii (.of_forall fun _ => sq_nonneg _)
+    _ = _ := physical_mass E (x-a)
 
 theorem orbit_frozen_mass_on_ball (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ)
     {s R M U η : ℝ} (hs : s≤T) (hR : 0≤R) (hU : U≤1) (hη : 0≤η)
@@ -78,7 +85,7 @@ theorem orbit_frozen_mass_on_ball (k : ℕ) (T : ℝ) (z : Fin (count k)→ℂ)
   have z0 : mass (0 : State (Fin (count k)))=0 := by simp [mass]
   rw [coordinate_start,sub_self,z0,zero_sub,abs_neg] at slab
   have ball := mass_on_ball_le (frame k) (coordinate k T z s) z hR
-  simp only [orbit_start,orbit,primitive_model]
+  simp only [orbit,coordinate_start,primitive_model]
   exact ball.trans ((le_abs_self _).trans slab)
 
 #print axioms frozen_slab_mass
