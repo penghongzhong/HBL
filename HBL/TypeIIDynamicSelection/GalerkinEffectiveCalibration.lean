@@ -59,7 +59,7 @@ private theorem joint_effective {l ε : ℝ} (hl : 0<l) (he : 0<ε) (τ : ℝ)
       ∀ᶠ n in atTop, |v n-w|<ε := by simpa only [Real.dist_eq] using (Metric.tendsto_nhds.mp h ε he)
   have Rhalf : ∀ᶠ n in atTop, |current (fun _ => P n) 0 l /
       transverse massFraction (fun _ => P n) 0 l-√l|<ε/2 := by
-    simpa only [Real.dist_eq] using (Metric.tendsto_nhds.mp R (ε/2) (half_pos he))
+    simpa only [Real.dist_eq,Pi.div_apply] using (Metric.tendsto_nhds.mp R (ε/2) (half_pos he))
   obtain ⟨m,hm,hd,hr,hs,hnz⟩ := ((small M).and ((small D).and (Rhalf.and ((small S).and dne)))).exists
   let d := transverse massFraction (fun _ => P m) 0 l
   have dpos : 0 < |d| := abs_pos.mpr hnz
