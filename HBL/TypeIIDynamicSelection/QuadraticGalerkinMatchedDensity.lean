@@ -168,6 +168,17 @@ private theorem cutoff_errors {δ : ℝ} (hd : 0<δ) (d : ℝ) : ∃ K : ℝ, 0�
       · simp only [indicator_of_notMem (s:=Ioi (0:ℝ)) hp,
           image_eq_zero_of_notMem_tsupport (ne r (le_of_not_gt hp)),Complex.ofReal_zero]
 
+theorem smooth_matched_limit {δ : ℝ} (hd : 0<δ) (d : ℝ) :
+    ∃ (v : ℕ→ℝ→ℝ) (hv : ∀ n, Test (v n)),
+      Tendsto (fun n => smoothRay (v n) (hv n)) atTop (𝓝 (radiationCoordinate hd d)) := by
+  obtain ⟨K,_,hK⟩ := cutoff_errors hd d
+  have ht : Tendsto k atTop atTop := tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
+  have small : Tendsto (fun n => K*Real.sqrt (2/k n)) atTop (𝓝 0) := by
+    simpa using ((ht.const_div_atTop 2).sqrt.const_mul K)
+  refine ⟨fun n => truncated n (F δ d),profile_test hd d,?_⟩
+  exact tendsto_iff_norm_sub_tendsto_zero.mpr
+    (squeeze_zero (fun _ => norm_nonneg _) (fun n => (hK n).1) small)
+
 theorem eventually_approximate_matched {δ : ℝ} (hd : 0<δ) (d : ℝ) {ε : ℝ} (he : 0<ε) :
     ∀ᶠ n in atTop, ∃ y : Fin (count n) → ℝ,
       ‖model (frame n) (fun i => (y i:ℂ))-radiationCoordinate hd d‖<ε ∧
@@ -185,6 +196,7 @@ theorem eventually_approximate_matched {δ : ℝ} (hd : 0<δ) (d : ℝ) {ε : �
   · linarith [(hK m).1]
   · linarith [(hK m).2]
 
+#print axioms smooth_matched_limit
 #print axioms matchedPrimitive_ae
 #print axioms eventually_approximate_matched
 end HBL.TypeIIDynamicSelection.QuadraticGalerkinMatchedDensity
