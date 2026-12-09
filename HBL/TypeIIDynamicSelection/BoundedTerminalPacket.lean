@@ -71,10 +71,10 @@ private theorem unitMass_bounds {b : ℝ} (hb : |b|≤1) :
   norm_num [intervalIntegral.integral_const] at low upper
   exact ⟨low.trans part,upper⟩
 
-private def multTest (c : ℝ) (f : ℝ → ℝ) (x : ℝ) := c*f x
-private theorem mult_test (c : ℝ) {f : ℝ → ℝ} (hf : Test f) : Test (multTest c f) :=
+def multTest (c : ℝ) (f : ℝ → ℝ) (x : ℝ) := c*f x
+theorem mult_test (c : ℝ) {f : ℝ → ℝ} (hf : Test f) : Test (multTest c f) :=
   ⟨contDiff_const.mul hf.1,hf.2.1.mul_left,tsupport_mul_subset_right.trans hf.2.2⟩
-private theorem mult_energy (c : ℝ) {f : ℝ → ℝ} (hf : Test f) :
+theorem mult_energy (c : ℝ) {f : ℝ → ℝ} (hf : Test f) :
     smoothRay (multTest c f) (mult_test c hf)=(c:ℂ) • smoothRay f hf := by
   apply Lp.ext
   filter_upwards [smoothRay_ae (multTest c f) (mult_test c hf),

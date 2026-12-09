@@ -53,12 +53,14 @@ theorem compact_samples {A : ℕ→ℝ→RayL2} {T h : ℝ}
   have z := mul_le_mul_of_nonneg_left bd (zero_le w⁻¹)
   simpa only [←mul_assoc,ENNReal.inv_mul_cancel wpos wfin,one_mul,mul_one] using z
 
-def WeightedWitness (T M : ℝ) (k : ℕ) (h : ℝ) : Prop :=
+def WitnessAt (K T M : ℝ) (k : ℕ) (h : ℝ) : Prop :=
   ∃ n : ℕ, k≤n ∧ ∃ l : ℝ, 0<l ∧ l≤1/((k:ℝ)+1) ∧
     ∃ z : Fin (count n) → ℂ, ∃ d B : ℝ,
-      clockOn (orbitField n T z) (orbitResidual n T z) 1 T l (1/4) 4 (T-h) d B ∧
+      clockOn (orbitField n T z) (orbitResidual n T z) K T l (1/4) 4 (T-h) d B ∧
       (∀ t∈Icc (T-h) T, ‖orbit n T z t‖≤M) ∧
       (1/2≤∫ r in (5:ℝ)..6, ‖orbitField n T z T r‖^2) ∧ checks (orbit n T z) T h k
+
+abbrev WeightedWitness (T M : ℝ) (k : ℕ) (h : ℝ) := WitnessAt 1 T M k h
 
 /-- The integrals here include the entire positive-length interval. -/
 theorem all_stages :
@@ -73,20 +75,28 @@ theorem all_stages :
   exact ⟨g,⟨pg,g₁⟩,n,hn,l,pl,cap,z,d,B,clockOn_restrict clock sub (sub_lt_self _ pg),
     fun t ht => energy t ⟨sub.trans ht.1,ht.2⟩,shell,checks_on_short_window g₁ full⟩
 
-def lengths (T M : ℝ) : Set ℝ := insert 0 {h | h∈Ioc 0 1 ∧ ∀ k, WeightedWitness T M k h}
+def lengthsAt (K T M : ℝ) : Set ℝ := insert 0 {h | h∈Ioc 0 1 ∧ ∀ k, WitnessAt K T M k h}
 
-def lifespan (T M : ℝ) : ℝ := sSup (lengths T M)
+def lifespanAt (K T M : ℝ) : ℝ := sSup (lengthsAt K T M)
 
-theorem strong_blowup_of_positive_lifespan {T M : ℝ} (hp : 0<lifespan T M) :
-    ∃ a : ℝ, a<T ∧ measuredBlowupAt 1 a T := by
+theorem strong_blowup_of_positive_lifespan_at {K T M : ℝ} (hK : 0<K) (hp : 0<lifespanAt K T M) :
+    ∃ a : ℝ, a<T ∧ measuredBlowupAt (Real.sqrt K) a T := by
   obtain ⟨h,hm,ph⟩ := exists_lt_of_lt_csSup
-    (show (lengths T M).Nonempty from ⟨0,mem_insert _ _⟩) hp
+    (show (lengthsAt K T M).Nonempty from ⟨0,mem_insert _ _⟩) hp
   rcases hm with h₀|⟨_,rows⟩
   · exact False.elim ((lt_irrefl (0:ℝ)) (h₀ ▸ ph))
   · choose n high l pos cap z d B clock energy _shell mesh using rows
     have ha : T-h<T := sub_lt_self _ ph
-    exact ⟨T-h,ha,strong_of_windows z ha high pos cap clock energy (compact_samples mesh)⟩
+    exact ⟨T-h,ha,strong_at_level_of_windows z hK ha high pos cap clock energy (compact_samples mesh)⟩
 
+abbrev lengths (T M : ℝ) := lengthsAt 1 T M
+abbrev lifespan (T M : ℝ) := lifespanAt 1 T M
+
+theorem strong_blowup_of_positive_lifespan {T M : ℝ} (hp : 0<lifespan T M) :
+    ∃ a : ℝ, a<T ∧ measuredBlowupAt 1 a T := by
+  simpa only [Real.sqrt_one] using strong_blowup_of_positive_lifespan_at zero_lt_one hp
+
+#print axioms strong_blowup_of_positive_lifespan_at
 #print axioms checks_on_short_window
 #print axioms compact_samples
 #print axioms all_stages
