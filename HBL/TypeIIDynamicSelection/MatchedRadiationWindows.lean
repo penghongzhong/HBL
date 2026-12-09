@@ -26,7 +26,7 @@ theorem select_exterior (l b : ℕ → ℝ) (shrink : Tendsto l atTop (𝓝 0)) 
   · filter_upwards [eventually_ge_atTop n,shrink.eventually_lt_const (hb n)] with k hk hn
     exact Nat.le_findGreatest hk hn
   · filter_upwards [shrink.eventually_lt_const (hb 0)] with k hk
-    exact Nat.findGreatest_spec (Nat.zero_le k) hk
+    exact Nat.findGreatest_spec (P:=fun n => l k<b n) (Nat.zero_le k) hk
 
 private theorem interior {v : ℝ→ℝ} {b l : ℝ} (hl : 0<l) (hlt : l<b)
     (outside : ∀ r, r<b → v r=0) (p q : ℝ→ℝ) :
@@ -73,7 +73,10 @@ theorem prescribed_windows (Z : RayL2) (v : ℕ→ℝ→ℝ) (hv : ∀ n, Test (
     intro k
     change ‖smoothRay (p k+v (j k)) _-(ground _+Z)‖+_≤_
     rw [smoothRay_add (hp k) (hv (j k)),add_sub_add_comm]
-    exact (add_le_add_right (norm_add_le _ _) _).trans_eq (by abel)
+    change ‖(smoothRay (p k) (hp k)-ground (inv_pos.mpr (hl k)))+(smoothRay (v (j k)) (hv (j k))-Z)‖+
+      ‖smoothRay (q k) (hq k)‖ ≤
+      (‖smoothRay (p k) (hp k)-ground (inv_pos.mpr (hl k))‖+‖smoothRay (q k) (hq k)‖)+‖smoothRay (v (j k)) (hv (j k))-Z‖
+    linarith only [norm_add_le (smoothRay (p k) (hp k)-ground (inv_pos.mpr (hl k))) (smoothRay (v (j k)) (hv (j k))-Z)]
   have valid := sep.mono (fun k hk => interior (hl k) hk (vanish (j k)) (p k) (q k))
   have pack' : ∀ᶠ k in atTop, let F := fun (_ : ℝ) => modelPair (p' k) (q k)
       massInside F 0 (l k)=massFraction*(l k)^2 ∧ transverse massFraction F 0 (l k)<0 := by

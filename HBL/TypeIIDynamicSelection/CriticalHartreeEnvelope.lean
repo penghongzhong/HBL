@@ -64,7 +64,8 @@ theorem kernel_cover {a b c : RayL2} {M : ℝ} (ha : ‖a‖≤M) (hb : ‖b‖�
       (Eventually.of_forall fun r => (Real.norm_of_nonneg (sq_nonneg _)).trans_le (point r))
   have sumint : (∫ r, Q r ∂rayMeasure) ≤ 12*M^2 := by
     unfold Q
-    rw [integral_add (ia.1.add ib.1) ic.1,integral_add ia.1 ib.1]
+    have iab : Integrable (fun r => ‖rayField a r‖^2+‖rayField b r‖^2) rayMeasure := ia.1.add ib.1
+    rw [integral_add iab ic.1,integral_add ia.1 ib.1]
     linarith only [ia.2,ib.2,ic.2,pow_le_pow_left₀ (norm_nonneg _) ha 2,
       pow_le_pow_left₀ (norm_nonneg _) hb 2,pow_le_pow_left₀ (norm_nonneg _) hc 2]
   have loc : (∫ r, E r^2 ∂rayMeasure)≤36*M^2 := by
