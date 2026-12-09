@@ -17,7 +17,7 @@ open NearGroundTerminalOrbits
 
 def radiation := smoothRay exterior exterior_test
 
-private theorem core_bound {L r : ℝ} (hL : 0<L) (hr : 0<r) :
+theorem core_bound {L r : ℝ} (hL : 0<L) (hr : 0<r) :
     ‖energyPrimitive (ground (inv_pos.mpr hL)) r‖≤√L := by
   have scale {l : ℝ} (hl : 0<l) : |bubbleMassField l r| ≤ (Real.sqrt l)⁻¹ := by
     have hs := Real.sqrt_pos.mpr hl
@@ -59,7 +59,7 @@ theorem exterior_mass_limit {A : ℕ→RayL2} {l : ℕ→ℝ} (hl : ∀ k, 0<l k
     calc
       _ ≤ ‖energyPrimitive (A k) r-1‖+‖(1:ℂ)‖ := by
         simpa only [sub_add_cancel] using norm_add_le (energyPrimitive (A k) r-1) 1
-      _ ≤ _ := by rw [norm_one]; exact add_le_add_right ((approx k hr).trans (hC (mem_range_self k))) _
+      _ ≤ _ := by rw [norm_one]; exact add_le_add ((approx k hr).trans (hC (mem_range_self k))) le_rfl
   have P {r : ℝ} (hr : r∈Icc (5:ℝ) 6) : Tendsto (fun k => energyPrimitive (A k) r) atTop (𝓝 1) :=
     tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) (fun k => approx k hr) bzero)
   simp_rw [intervalIntegral.integral_of_le (by norm_num : (5:ℝ)≤6)]
@@ -75,7 +75,8 @@ theorem exterior_mass_limit {A : ℕ→RayL2} {l : ℕ→ℝ} (hl : ∀ k, 0<l k
       exact pow_le_pow_left₀ (norm_nonneg _) (c k ⟨hx.1.le,hx.2⟩) 2
     · filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioc (a:=(5:ℝ)) (b:=6))] with x hx
       simpa using (P ⟨hx.1.le,hx.2⟩).norm.pow 2
-  simpa [setIntegral_const,MeasureTheory.measureReal_def,Real.volume_Ioc] using res
+  norm_num [setIntegral_const,MeasureTheory.measureReal_def,Real.volume_Ioc] at res
+  exact res
 
 private theorem interior {l : ℝ} (hl : 0<l) (small : l<2) (p q : ℝ→ℝ) :
     let F := fun _ : ℝ => modelPair p q
@@ -113,7 +114,9 @@ theorem exists_radiative_ground_orbits (l τ : ℕ→ℝ) (hl : ∀ k, 0<l k)
   let G := fun k => ground (inv_pos.mpr (hl k))+radiation
   have near' : Tendsto (fun k => ‖smoothRay (p' k) (hp' k)-G k‖+‖smoothRay (q k) (hq k)‖)
       atTop (𝓝 0) := by
-    simpa only [p',hp',G,smoothRay_add,radiation,add_sub_add_right_eq_sub] using near
+    have add (k : ℕ) : smoothRay (p' k) (hp' k)=smoothRay (p k) (hp k)+radiation :=
+      smoothRay_add (hp k) exterior_test
+    simpa only [add,G,add_sub_add_right_eq_sub] using near
   have valid := (shrink.eventually_lt_const (by norm_num : (0:ℝ)<2)).mono (fun k hk => interior (hl k) hk (p k) (q k))
   have pack' : ∀ᶠ k in atTop, let F := fun (_ : ℝ) => modelPair (p' k) (q k)
       massInside F 0 (l k)=massFraction*(l k)^2 ∧ transverse massFraction F 0 (l k)<0 := by
