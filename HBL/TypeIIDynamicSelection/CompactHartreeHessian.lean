@@ -52,7 +52,8 @@ private theorem weight_tail {R : ℝ} (hR : 0 ≤ R) :
   refine ⟨integrableOn_Ioi_deriv_of_nonneg' (fun r _ => hd r) hp hF,?_⟩
   rw [integral_Ioi_of_hasDerivAt_of_nonneg' (fun r _ => hd r) hp hF]
   dsimp [F]
-  field_simp [show 1+R^2≠0 by positivity] <;> ring
+  field_simp [show 1+R^2≠0 by positivity]
+  ring
 
 private theorem density_bound (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
     Integrable (density q) rayMeasure ∧
@@ -94,7 +95,7 @@ private theorem density_eq (q : RayL2) {r : ℝ} (hr : 0<r) :
   unfold massDensity density
   rw [show bubble r^4=(bubble r^2)^2 by ring,bubble_sq]
   rw [← hprod,Complex.sq_norm,Complex.normSq_apply]
-  field_simp [show 1+r^2≠0 by positivity] <;> ring
+  field_simp [show 1+r^2≠0 by positivity]
 
 /-- The full quadratic form is bounded below by the kinetic term minus
 a local physical mass and an explicitly vanishing energy error. -/
