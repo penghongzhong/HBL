@@ -10,17 +10,18 @@ open Set Filter MeasureTheory
 open scoped Topology Interval ContDiff
 namespace HBL.TypeIIDynamicSelection.GaugedBubbleCoreEnergy
 open HBL.Modulation HBL.Modulation.Monopole GaugedBubbleCore GaugePhysical GaugedBubbleFarField
-open GaugedBubbleEnergySource QuadraticPhaseProfile (k B) ConformalRadialPairing (W)
+open GaugedBubbleEnergySource
+open QuadraticPhaseProfile (k B)
+open ConformalRadialPairing (W)
 
 private theorem smooth_k : ContDiff ℝ (⊤:ℕ∞) k := by
   have hw : ContDiff ℝ (⊤:ℕ∞) W := by unfold W; fun_prop (disch := intro r; positivity)
-  have hh := QuadraticPhaseProfile.phase_profile_smooth.div hw (fun r => by
-    unfold W
-    positivity)
-  convert hh using 1
-  funext r
-  dsimp [B]
-  field_simp [show W r≠0 by unfold W; positivity]
+  have hn (r : ℝ) : W r≠0 := by unfold W; positivity
+  have eq : k = fun r => B r/W r := by
+    funext r
+    exact (eq_div_iff (hn r)).2 (mul_comm (k r) (W r))
+  rw [eq]
+  exact QuadraticPhaseProfile.phase_profile_smooth.div hw hn
 
 private theorem equal_phase {r : ℝ} (hr : 0<r) : corePhase r=k r := by
   change (if r=0 then 0 else
@@ -135,8 +136,9 @@ private theorem measurable_core : AEStronglyMeasurable coreEnergy (volume.restri
   apply mb.aestronglyMeasurable.congr
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
   have sp : 0<s := zero_lt_one.trans hs
-  congr 1
-  change (∫ x, D.indicator f (s,x)) = ∫ x in (0:ℝ)..Real.sqrt s, gradientDensity s x
+  change Real.sqrt (∫ x, D.indicator f (s,x)) =
+    Real.sqrt (∫ x in (0:ℝ)..Real.sqrt s, gradientDensity s x)
+  apply congrArg Real.sqrt
   rw [intervalIntegral.integral_of_le (Real.sqrt_nonneg _), ← integral_indicator measurableSet_Ioc]
   apply integral_congr_ae
   filter_upwards with x
@@ -162,7 +164,7 @@ theorem full_core_integrable :
   apply ((integrableOn_Ioi_rpow_of_lt (by norm_num : -(5/4:ℝ)< -1) zero_lt_one).const_mul C).mono'
     measurable_core
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-  rw [Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _)]
+  rw [Real.norm_eq_abs,abs_of_nonneg (show 0≤coreEnergy s from Real.sqrt_nonneg _)]
   exact (bound s hs.le).2
 
 #print axioms full_core_integrable

@@ -52,7 +52,7 @@ private theorem weight_tail {R : ℝ} (hR : 0 ≤ R) :
   refine ⟨integrableOn_Ioi_deriv_of_nonneg' (fun r _ => hd r) hp hF,?_⟩
   rw [integral_Ioi_of_hasDerivAt_of_nonneg' (fun r _ => hd r) hp hF]
   dsimp [F]
-  ring
+  field_simp [show 1+R^2≠0 by positivity] <;> ring
 
 private theorem density_bound (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
     Integrable (density q) rayMeasure ∧
@@ -81,7 +81,9 @@ private theorem density_bound (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
   have hd : Disjoint (Ioc (0:ℝ) R) (Ioi R) := disjoint_left.mpr fun _ hx hy => (not_lt_of_ge hx.2) hy
   unfold rayMeasure
   rw [← Ioc_union_Ioi_eq_Ioi hR,setIntegral_union hd measurableSet_Ioi idin idout]
-  exact ⟨idin.union idout,(add_le_add inn out).trans_eq (by unfold localMass; ring)⟩
+  change (∫ r in Ioc 0 R, density q r) ≤ localMass q R at inn
+  rw [← mul_div_assoc,mul_one] at out
+  exact ⟨idin.union idout,add_le_add inn out⟩
 
 private theorem density_eq (q : RayL2) {r : ℝ} (hr : 0<r) :
     massDensity (fun x => (rayField q x).re) r+
@@ -92,7 +94,7 @@ private theorem density_eq (q : RayL2) {r : ℝ} (hr : 0<r) :
   unfold massDensity density
   rw [show bubble r^4=(bubble r^2)^2 by ring,bubble_sq]
   rw [← hprod,Complex.sq_norm,Complex.normSq_apply]
-  ring
+  field_simp [show 1+r^2≠0 by positivity] <;> ring
 
 /-- The full quadratic form is bounded below by the kinetic term minus
 a local physical mass and an explicitly vanishing energy error. -/
@@ -111,7 +113,10 @@ theorem garding (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
   have imass (v w : ℝ → ℝ) (mv : Measurable v)
       (h : (fun r => massDensity v r+massDensity w r) =ᵐ[rayMeasure] density q) :
       Integrable (massDensity v) rayMeasure := by
-    apply idens.mono' (Measurable.aestronglyMeasurable (by unfold massDensity bubble; fun_prop))
+    have mw : Measurable bubble := by unfold bubble; fun_prop
+    have mm : Measurable (massDensity v) :=
+      ((measurable_id.pow_const 2).mul (mw.pow_const 4)).mul (mv.pow_const 2)
+    apply idens.mono' mm.aestronglyMeasurable
     filter_upwards [h] with r hr
     rw [← hr,Real.norm_of_nonneg (show 0≤massDensity v r by unfold massDensity; positivity)]
     exact le_add_of_nonneg_right (by unfold massDensity; positivity)
@@ -122,7 +127,8 @@ theorem garding (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
   have h := hessian_lower_bounds f g mf hif
   have hp : 0 ≤ mass g := integral_nonneg fun r => by unfold massDensity; positivity
   rw [← he] at bd
-  linarith [h.1,h.2]
+  rw [mul_div_assoc]
+  linarith only [h.1,h.2,bd,hp]
 
 /-- A single cutoff works simultaneously for the whole energy space at any
 prescribed relative error. -/
@@ -132,9 +138,9 @@ theorem relative_garding {η : ℝ} (hη : 0<η) :
       let g := fun r => (rayField q r).im
       kinetic f+kinetic g-21*localMass q R-η*‖q‖^2 ≤ realForm f+imagForm g := by
   let R := 21/η+1
-  have hR : 1≤R := by dsimp [R]; positivity
+  have hR : 1≤R := by dsimp [R]; linarith [div_nonneg (by norm_num : (0:ℝ)≤21) hη.le]
   have hR0 : 0<R := lt_of_lt_of_le zero_lt_one hR
-  have hr : η*R=21+η := by dsimp [R]; field_simp
+  have hr : η*R=21+η := by dsimp [R]; field_simp [hη.ne']
   have hc : 21/(2*(1+R^2))≤η := by
     apply (div_le_iff₀ (by positivity)).2
     nlinarith only [hr,hη.le,mul_nonneg hη.le (mul_nonneg hR0.le (sub_nonneg.mpr hR))]
@@ -142,7 +148,8 @@ theorem relative_garding {η : ℝ} (hη : 0<η) :
   have h := garding q hR0.le
   dsimp only at h ⊢
   have ht := mul_le_mul_of_nonneg_right hc (sq_nonneg ‖q‖)
-  linarith
+  rw [show (21:ℝ)/(2*(1+R^2))*‖q‖^2=21*‖q‖^2/(2*(1+R^2)) by ring] at ht
+  exact (sub_le_sub_left ht _).trans h
 
 #print axioms localMass_of_weak
 #print axioms relative_garding
