@@ -113,9 +113,15 @@ private theorem cutMass {f : ℝ → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (
     rw [←show (∫ _ : ℝ, (0:ℝ))=0 by simp]
     have meas (n : ℕ) : AEStronglyMeasurable (fun r => ‖g n r-U r‖^2) volume :=
       ((c n).aestronglyMeasurable.sub um.aestronglyMeasurable).norm.pow 2
-    have dom : Integrable (fun r => (f r)^2) volume :=
-      (hf.continuous.pow 2).integrable_of_hasCompactSupport
-        (hc.comp_left (g:=fun x : ℝ => x^2) (by norm_num))
+    have intF : Integrable (f*f) volume :=
+      (hf.continuous.mul hf.continuous).integrable_of_hasCompactSupport (hc.mul_right (f':=f))
+    have dom : Integrable (fun r => (f r)^2) volume := by
+      have eq : (fun r => (f r)^2) = f*f := by
+        funext r
+        change (f r)^2 = f r*f r
+        exact sq (f r)
+      rw [eq]
+      exact intF
     apply tendsto_integral_of_dominated_convergence (fun r => (f r)^2) meas dom
     · intro n
       filter_upwards with r
