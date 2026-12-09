@@ -122,8 +122,9 @@ theorem matched_radius_calibration {ℓ : ℝ} (hℓ : 0 < ℓ) :
         (((hasDerivAt_const ℓ ℓ).div (hasDerivAt_id ℓ) hℓ.ne').arctan))
     rw [hm.deriv]
     dsimp
-    field_simp [hℓ.ne', Real.arctan_one]
-    all_goals ring
+    simp only [div_self hℓ.ne',Real.arctan_one]
+    field_simp [hℓ.ne']
+    ring
 
 #print axioms polar_density
 #print axioms polar_current

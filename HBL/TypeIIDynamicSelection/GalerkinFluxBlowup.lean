@@ -1,4 +1,5 @@
-import HBL.TypeIIDynamicSelection.GalerkinSampledTube
+import HBL.TypeIIDynamicSelection.GalerkinTubeCriterion
+import HBL.TypeIIDynamicSelection.GalerkinRadialDifferences
 import HBL.TypeIIDynamicSelection.DynamicMassRadius
 
 /-! A physical mass radius is tracked on each finite Galerkin flow. Flux
@@ -66,7 +67,7 @@ theorem detect_on_compact_width {A : ℕ → RayL2} {q : RayL2} {w : ℕ → ℝ
   obtain ⟨x,hx,j,hj,conv⟩ := isCompact_Icc.tendsto_subseq' bounds.frequently
   have hp : 0<x := hl.trans_le hx.1
   have ix : Tendsto (fun n => (w (j n))⁻¹*x) atTop (𝓝 1) := by
-    simpa only [inv_mul_cancel₀ hp.ne'] using (conv.inv₀ hp.ne').mul_const x
+    simpa only [Function.comp_apply,inv_mul_cancel₀ hp.ne'] using (conv.inv₀ hp.ne').mul_const x
   have atRadius (r:ℝ) := (primitive_at_of_weak hw r).norm.div_const (Real.sqrt r)
   constructor
   · refine ⟨x,hp,le_of_tendsto_of_tendsto tendsto_const_nhds ((atRadius x).comp hj.tendsto_atTop) ?_⟩
@@ -101,18 +102,18 @@ def WidthDetection (A : ℕ → ℝ → RayL2) (ρ : ℕ → ℝ → ℝ) (t₀ 
     ∀ r : ℝ, 0<r → 1/2≤probe (energyPrimitive q) r → b*l≤r ∧ r≤B*u
 
 set_option maxHeartbeats 3600000 in
-/-- A physical mass clock and spatial localization imply strong solution
-existence and a quadratic rate for its measured concentration scale. -/
-theorem quadratic_of_flux_detection {m : ℕ → ℕ} {τ : ℕ → ℝ}
-    (z : (n : ℕ) → Fin (count (m n)) → ℂ) {ρ : ℕ → ℝ → ℝ} {e : ℕ → ℝ → ℝ → ℂ}
-    {t₀ T K c C M b B : ℝ} (hm : Tendsto m atTop atTop) (hτ : Tendsto τ atTop (𝓝 T))
-    (ht : t₀<T) (hc : 0<c) (hcC : c≤C)
-    (hzero : Tendsto (fun n => Real.sqrt (ρ n (τ n))) atTop (𝓝 0))
-    (track : FluxTracking (fun n t r => energyPrimitive (fields m τ z n t) r) e ρ τ K t₀ c C)
-    (hM : 0≤M) (hb : 0<b) (hbB : b≤B)
+/-- Extraction of the physical solution on the whole open time
+interval. The retained subsequence converges weakly on every time slice. -/
+theorem physical_limit_of_bounded_orbits {m : ℕ → ℕ} {τ : ℕ → ℝ}
+    (z : (n : ℕ) → Fin (count (m n)) → ℂ) {t₀ T M : ℝ}
+    (hm : Tendsto m atTop atTop) (hτ : Tendsto τ atTop (𝓝 T)) (hM : 0≤M)
     (ball : ∀ n t, t∈Ioo t₀ (τ n) → ‖fields m τ z n t‖≤M)
-    (detection : WidthDetection (fields m τ z) ρ t₀ T b B)
-    (measurements : sampledBound (fields m τ z) t₀ T) : existenceWithQuadraticRate := by
+    :
+    ∃ k : ℕ → ℕ, StrictMono k ∧ ∃ Q : ℝ → RayL2,
+      (∀ t, ‖Q t‖≤M ∧ PositiveRay (Q t)) ∧ satisfiesHartree Q t₀ T ∧
+      (∀ v : RayL2, ContinuousOn (fun t => ⟪v,Q t⟫_ℂ) (Ioo t₀ T)) ∧
+      (sampledBound (fields m τ z) t₀ T → ContinuousOn Q (Ioo t₀ T) ∧ localStrichartz Q t₀ T) ∧
+      ∀ t ∈ Ioo t₀ T, WeakTo (fun n => fields m τ z (k n) t) (Q t) := by
   let A := fields m τ z
   let V := restrictTime A t₀ τ
   have inside (n : ℕ) {t : ℝ} (h : t∈Ioo t₀ (τ n)) : V n t=A n t := by simp [V,restrictTime,h]
@@ -141,21 +142,58 @@ theorem quadratic_of_flux_detection {m : ℕ → ℕ} {τ : ℕ → ℝ}
     hk.tendsto_atTop.eventually (cp φ hφ hcomp hs a b ha hab hb ε he)
   have reg' := fun a b ha hab hb => hk.tendsto_atTop.eventually (reg a b ha hab hb)
   have pde := hartree_of_consistency cp' (fun n => bV (k n)) reg' joint
-  have space : localStrichartz Q t₀ T := by
-    apply localStrichartz_of_samples (A:=fun n => V (k n)) joint reg'
-    intro a b ha hab hb
-    obtain ⟨K,hK,bd⟩ := measurements a b ha hab hb
-    refine ⟨K,hK,fun j => ?_⟩
-    have localEstimate : ∀ᶠ n in atTop, (∫⁻ t in Icc a b,(sampledSixth (V n t) j)^(1/3:ℝ))≤K := by
-      filter_upwards [bd j,hwin a b ha hb] with n hn he
-      have eq := (ae_restrict_mem (μ:=volume) (measurableSet_Icc (a:=a) (b:=b))).mono (fun t h =>
-        congrArg (fun q : RayL2 => (sampledSixth q j)^(1/3:ℝ)) (he h))
-      exact (lintegral_congr_ae eq).le.trans hn
-    exact hk.tendsto_atTop.eventually localEstimate
   have weak (v : RayL2) : ContinuousOn (fun t => ⟪v,Q t⟫_ℂ) (Ioo t₀ T) := fun t h =>
     (inner_continuousAt_of_joint (Qn:=fun n => V (k n)) h joint v).continuousWithinAt
-  have cont := QuadraticStrongSolution.solution_continuousOn (Q:=Q) (M:=M+1)
-    (by linarith) (fun t _ => by linarith [(hQ t).1]) space pde weak (fun t _ => (hQ t).2)
+  have regular (measurements : sampledBound (fields m τ z) t₀ T) :
+      ContinuousOn Q (Ioo t₀ T) ∧ localStrichartz Q t₀ T := by
+    have space : localStrichartz Q t₀ T := by
+      apply localStrichartz_of_samples (A:=fun n => V (k n)) joint reg'
+      intro a b ha hab hb
+      obtain ⟨K,hK,bd⟩ := measurements a b ha hab hb
+      refine ⟨K,hK,fun j => ?_⟩
+      have localEstimate : ∀ᶠ n in atTop, (∫⁻ t in Icc a b,(sampledSixth (V n t) j)^(1/3:ℝ))≤K := by
+        filter_upwards [bd j,hwin a b ha hb] with n hn he
+        have eq := (ae_restrict_mem (μ:=volume) (measurableSet_Icc (a:=a) (b:=b))).mono (fun t h =>
+          congrArg (fun q : RayL2 => (sampledSixth q j)^(1/3:ℝ)) (he h))
+        exact (lintegral_congr_ae eq).le.trans hn
+      exact hk.tendsto_atTop.eventually localEstimate
+    have cont := QuadraticStrongSolution.solution_continuousOn (Q:=Q) (M:=M+1)
+      (by linarith) (fun t _ => by linarith [(hQ t).1]) space pde weak (fun t _ => (hQ t).2)
+    exact ⟨cont,space⟩
+  refine ⟨k,hk,Q,hQ,pde,weak,regular,?_⟩
+  intro t hi
+  have hw := joint t hi id (fun _ => t) tendsto_id tendsto_const_nhds
+  have ew : ∀ᶠ n in atTop, V (k n) t = A (k n) t := by
+    filter_upwards [(hτ.comp hk.tendsto_atTop).eventually (Ioi_mem_nhds hi.2)] with n hn
+    exact inside _ ⟨hi.1,hn⟩
+  exact fun v => (hw v).congr' (ew.mono fun _ h => congrArg (fun q : RayL2 => ⟪v,q⟫_ℂ) h)
+
+theorem strong_limit_of_sampled_orbits {m : ℕ → ℕ} {τ : ℕ → ℝ}
+    (z : (n : ℕ) → Fin (count (m n)) → ℂ) {t₀ T M : ℝ}
+    (hm : Tendsto m atTop atTop) (hτ : Tendsto τ atTop (𝓝 T)) (hM : 0≤M)
+    (ball : ∀ n t, t∈Ioo t₀ (τ n) → ‖fields m τ z n t‖≤M)
+    (measurements : sampledBound (fields m τ z) t₀ T) :
+    ∃ k : ℕ → ℕ, StrictMono k ∧ ∃ Q : ℝ → RayL2,
+      (∀ t, ‖Q t‖≤M ∧ PositiveRay (Q t)) ∧ ContinuousOn Q (Ioo t₀ T) ∧
+      satisfiesHartree Q t₀ T ∧ localStrichartz Q t₀ T ∧
+      ∀ t ∈ Ioo t₀ T, WeakTo (fun n => fields m τ z (k n) t) (Q t) := by
+  obtain ⟨k,hk,Q,hQ,pde,_,regular,weak⟩ := physical_limit_of_bounded_orbits z hm hτ hM ball
+  exact ⟨k,hk,Q,hQ,(regular measurements).1,pde,(regular measurements).2,weak⟩
+
+set_option maxHeartbeats 3600000 in
+/-- A physical mass clock and spatial localization imply strong solution
+existence and a quadratic rate for its measured concentration scale. -/
+theorem quadratic_of_flux_detection {m : ℕ → ℕ} {τ : ℕ → ℝ}
+    (z : (n : ℕ) → Fin (count (m n)) → ℂ) {ρ : ℕ → ℝ → ℝ} {e : ℕ → ℝ → ℝ → ℂ}
+    {t₀ T K c C M b B : ℝ} (hm : Tendsto m atTop atTop) (hτ : Tendsto τ atTop (𝓝 T))
+    (ht : t₀<T) (hc : 0<c) (hcC : c≤C)
+    (hzero : Tendsto (fun n => Real.sqrt (ρ n (τ n))) atTop (𝓝 0))
+    (track : FluxTracking (fun n t r => energyPrimitive (fields m τ z n t) r) e ρ τ K t₀ c C)
+    (hM : 0≤M) (hb : 0<b) (hbB : b≤B)
+    (ball : ∀ n t, t∈Ioo t₀ (τ n) → ‖fields m τ z n t‖≤M)
+    (detection : WidthDetection (fields m τ z) ρ t₀ T b B)
+    (measurements : sampledBound (fields m τ z) t₀ T) : existenceWithQuadraticRate := by
+  obtain ⟨k,hk,Q,hQ,cont,pde,space,weak⟩ := strong_limit_of_sampled_orbits z hm hτ hM ball measurements
   have hC := hc.trans_le hcC
   let L := (c/2)^2
   let U := (2*C)^2
@@ -171,14 +209,8 @@ theorem quadratic_of_flux_detection {m : ℕ → ℕ} {τ : ℕ → ℝ}
       Ioi t₀ ∈ 𝓝[<] T)] with t htT h0
     have hi : t∈Ioo t₀ T := ⟨h0,htT⟩
     have pos2 : 0<(T-t)^2 := sq_pos_of_pos (sub_pos.mpr hi.2)
-    have hw := joint t hi id (fun _ => t) tendsto_id tendsto_const_nhds
     have wb := hk.tendsto_atTop.eventually (finite_width_window track hτ hzero hc hC hi)
-    have ew : ∀ᶠ n in atTop, V (k n) t = A (k n) t := by
-      filter_upwards [(hτ.comp hk.tendsto_atTop).eventually (Ioi_mem_nhds hi.2)] with n hn
-      exact inside _ ⟨hi.1,hn⟩
-    have hwA : WeakTo (fun n => A (k n) t) (Q t) := fun v =>
-      (hw v).congr' (ew.mono fun _ h => congrArg (fun q : RayL2 => ⟪v,q⟫_ℂ) h)
-    obtain ⟨witness,out⟩ := detection t hi k hk (Q t) hwA _ _ (mul_pos hL pos2) wb
+    obtain ⟨witness,out⟩ := detection t hi k hk (Q t) (weak t hi) _ _ (mul_pos hL pos2) wb
     refine ⟨witness,fun r hr h => ?_⟩
     obtain ⟨low,high⟩ := out r hr h
     constructor

@@ -83,9 +83,10 @@ private theorem second_testScale (R : ℝ) {φ : ℝ → ℝ} (hφ : ContDiff �
   rw [show deriv (testScale R φ) = fun y => testScale R (deriv φ) y * R⁻¹ from
     funext (first φ (hφ.differentiable (by norm_num)))]
   have h := (contDiff_infty_iff_deriv.mp (contDiff_infty_iff_deriv.mp hφ).2).1
-  have hd := (h _).hasDerivAt.comp x ((hasDerivAt_id x).const_mul R⁻¹)
-  convert (hd.mul_const R⁻¹).deriv using 1
-  simp [testScale,Function.comp_def]
+  have hd : HasDerivAt (fun y => deriv φ (R⁻¹*y)) (deriv (deriv φ) (R⁻¹*x)*R⁻¹) x :=
+    ((h _).hasDerivAt.comp x ((hasDerivAt_id x).const_mul R⁻¹)).congr_deriv (by simp)
+  change deriv (fun y => deriv φ (R⁻¹*y)*R⁻¹) x = _
+  rw [(hd.mul_const R⁻¹).deriv]
   ring
 
 private theorem testScale_support {R : ℝ} (hR : 0 < R) {φ : ℝ → ℝ}
@@ -136,7 +137,6 @@ private theorem rhs_scale {R : ℝ} (hR : 0 < R) {φ : ℝ → ℝ}
   dsimp [f]
   push_cast
   field_simp
-  ring
 
 /-- Critical space-time rescaling preserves the tested original Hartree equation. -/
 theorem scaled_equation {Q : ℝ → RayL2} {a b R : ℝ} (hR : 0 < R)

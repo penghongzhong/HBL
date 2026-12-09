@@ -1,5 +1,6 @@
 import HBL.TypeIIDynamicSelection.GalerkinFluxBlowup
 import HBL.TypeIIDynamicSelection.GalerkinMassBalance
+import HBL.TypeIIDynamicSelection.ImplicitMassRadius
 
 /-! An existence criterion on measured mass radii of the actual Galerkin
 orbits. Their mass balance and the differentiability of their ball masses
@@ -21,7 +22,6 @@ theorem tracking_of_galerkin_flux {m : ℕ → ℕ} {τ : ℕ → ℝ}
     (z : (n : ℕ) → Fin (count (m n)) → ℂ) {ρ : ℕ → ℝ → ℝ} {t₀ K c C : ℝ}
     (cont : ∀ n, ContinuousOn (ρ n) (Icc t₀ (τ n)))
     (pos : ∀ n t, t∈Ioo t₀ (τ n) → 0<ρ n t)
-    (smooth : ∀ n t, t∈Ioo t₀ (τ n) → DifferentiableAt ℝ (ρ n) t)
     (level : ∀ n t, t∈Ioo t₀ (τ n) → massInside (physicalField m τ z n) t (ρ n t) = K*(ρ n t)^2)
     (trans : ∀ n t, t∈Ioo t₀ (τ n) → transverse K (physicalField m τ z n) t (ρ n t) ≠ 0)
     (flux : ∀ n t, t∈Ioo t₀ (τ n) →
@@ -33,7 +33,10 @@ theorem tracking_of_galerkin_flux {m : ℕ → ℕ} {τ : ℕ → ℝ}
   refine ⟨cont,pos,?_,?_,level,trans,flux⟩
   · intro n t h
     have reg := orbit_regularity_balance (m n) (τ n) (z n) t (ρ n t)
-    exact ⟨reg.1,reg.2.1,smooth n t h⟩
+    have regularRadius := mass_radius_differentiableAt (F:=physicalField m τ z n)
+      reg.1 reg.2.1 ((cont n).continuousAt (Icc_mem_nhds h.1 h.2))
+      (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds h) (level n)) (trans n t h)
+    exact ⟨reg.1,reg.2.1,regularRadius⟩
   · intro n t _
     exact (orbit_regularity_balance (m n) (τ n) (z n) t (ρ n t)).2.2
 
@@ -45,7 +48,6 @@ theorem quadratic_of_galerkin_flux {m : ℕ → ℕ} {τ : ℕ → ℝ}
     (hc : 0<c) (hcC : c≤C) (hzero : Tendsto (fun n => Real.sqrt (ρ n (τ n))) atTop (𝓝 0))
     (cont : ∀ n, ContinuousOn (ρ n) (Icc t₀ (τ n)))
     (pos : ∀ n t, t∈Ioo t₀ (τ n) → 0<ρ n t)
-    (smooth : ∀ n t, t∈Ioo t₀ (τ n) → DifferentiableAt ℝ (ρ n) t)
     (level : ∀ n t, t∈Ioo t₀ (τ n) → massInside (physicalField m τ z n) t (ρ n t) = K*(ρ n t)^2)
     (trans : ∀ n t, t∈Ioo t₀ (τ n) → transverse K (physicalField m τ z n) t (ρ n t) ≠ 0)
     (flux : ∀ n t, t∈Ioo t₀ (τ n) →
@@ -56,7 +58,7 @@ theorem quadratic_of_galerkin_flux {m : ℕ → ℕ} {τ : ℕ → ℝ}
     (tube : ∀ n t, t∈Ioo t₀ (τ n) → ∀ h : 0<(ρ n t)⁻¹, ‖fields m τ z n t-ground h‖≤1/64)
     (measurements : sampledBound (fields m τ z) t₀ T) : existenceWithQuadraticRate := by
   exact quadratic_of_flux_tracking z hm hτ ht hc hcC hzero
-    (tracking_of_galerkin_flux z cont pos smooth level trans flux) tube measurements
+    (tracking_of_galerkin_flux z cont pos level trans flux) tube measurements
 
 
 theorem amplitude_probe_identity (q : RayL2) {r : ℝ} (hr : 0<r) :
@@ -135,7 +137,6 @@ theorem quadratic_and_amplitude_of_galerkin_flux {m : ℕ → ℕ} {τ : ℕ →
     (hc : 0<c) (hcC : c≤C) (hzero : Tendsto (fun n => Real.sqrt (ρ n (τ n))) atTop (𝓝 0))
     (cont : ∀ n, ContinuousOn (ρ n) (Icc t₀ (τ n)))
     (pos : ∀ n t, t∈Ioo t₀ (τ n) → 0<ρ n t)
-    (smooth : ∀ n t, t∈Ioo t₀ (τ n) → DifferentiableAt ℝ (ρ n) t)
     (level : ∀ n t, t∈Ioo t₀ (τ n) → massInside (physicalField m τ z n) t (ρ n t) = K*(ρ n t)^2)
     (trans : ∀ n t, t∈Ioo t₀ (τ n) → transverse K (physicalField m τ z n) t (ρ n t) ≠ 0)
     (flux : ∀ n t, t∈Ioo t₀ (τ n) →
@@ -146,7 +147,7 @@ theorem quadratic_and_amplitude_of_galerkin_flux {m : ℕ → ℕ} {τ : ℕ →
     (tube : ∀ n t, t∈Ioo t₀ (τ n) → ∀ h : 0<(ρ n t)⁻¹, ‖fields m τ z n t-ground h‖≤1/64)
     (measurements : sampledBound (fields m τ z) t₀ T) : existenceWithRadiusAndAmplitudeRate := by
   exact radius_and_amplitude_of_existence (quadratic_of_galerkin_flux z hm hτ ht hc hcC hzero
-    cont pos smooth level trans flux tube measurements)
+    cont pos level trans flux tube measurements)
 
 #print axioms quadratic_of_galerkin_flux
 #print axioms detected_amplitude_rate

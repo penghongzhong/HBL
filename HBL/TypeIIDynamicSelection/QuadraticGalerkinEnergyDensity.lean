@@ -27,7 +27,7 @@ private def box (k : ℕ) : RayL2 :=
 private theorem box_ae (k : ℕ) : (box k : ℝ → ℂ) =ᵐ[volume] (QuadraticGalerkinTests.window k).indicator (fun _ => (1:ℂ)) :=
   indicatorConstLp_coeFn
 
-private theorem derivative_bound {φ ψ : ℝ → ℝ} {k : ℕ} {δ : ℝ}
+theorem derivative_bound {φ ψ : ℝ → ℝ} {k : ℕ} {δ : ℝ}
     (hφ : Test φ) (hψ : Test ψ) (sφ : tsupport φ ⊆ QuadraticGalerkinTests.window k) (sψ : tsupport ψ ⊆ QuadraticGalerkinTests.window k)
     (hδ : 0≤δ) (h2 : ∀ x ∈ QuadraticGalerkinTests.window k, |deriv (deriv φ) x - deriv (deriv ψ) x|≤δ) :
     ∀ x ∈ QuadraticGalerkinTests.window k, |deriv φ x - deriv ψ x|≤δ*upper k := by

@@ -110,9 +110,13 @@ theorem finite_regularity_balance {φ : ι → ℝ → ℝ} {X D : ℝ → ι �
   apply local_mass_balance_of_equation (A:=A) (V:=fun _ _ => 0) (δ:=1) (by norm_num)
     (fun s _ => cf' s) (ce.comp (continuous_const.prodMk continuous_id))
     (ca.comp (continuous_const.prodMk continuous_id))
-  · simpa only [Complex.ofReal_zero,zero_mul,add_zero] using
-      (continuous_const.mul (Complex.continuous_re.comp ((cf.star).mul
-        ((continuous_const.mul ca).add ce)))).continuousOn
+  · simp only [Complex.ofReal_zero,zero_mul,add_zero]
+    change ContinuousOn (fun p : ℝ × ℝ => 2 * (star (synthesis φ X p.1 p.2) *
+      (Complex.I * synthesis (fun i => deriv (deriv (φ i))) X p.1 p.2 +
+        projectionResidual φ X D p.1 p.2)).re) _
+    apply Continuous.continuousOn
+    exact continuous_const.mul (Complex.continuous_re.comp
+      (cf.star.mul ((continuous_const.mul ca).add ce)))
   · intro r _
     have eq : deriv (synthesis φ X t) = synthesis (fun i => deriv (φ i)) X t :=
       funext (fun x => (synth_space_deriv hφ X t x).deriv)

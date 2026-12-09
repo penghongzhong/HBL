@@ -41,6 +41,7 @@ private theorem xjet (r : ℝ) : HasDerivAt x (-2*r*x r^2) r := by
 private theorem xs (r : ℝ) : r^2*x r=1-x r := by
   unfold x
   field_simp
+  ring
 
 private theorem jRec (n : ℕ) :
     (2*((n:ℝ)+1))*J (n+2)=(2*(n:ℝ)+1)*J (n+1) := by
@@ -48,7 +49,7 @@ private theorem jRec (n : ℕ) :
   have jet (r : ℝ) : HasDerivAt G
       ((2*((n:ℝ)+1))*j (n+2) r-(2*(n:ℝ)+1)*j (n+1) r) r := by
     apply ((hasDerivAt_id r).mul ((xjet r).pow (n+1))).congr_deriv
-    simp only [id_eq,one_mul, Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one,j,pow_succ]
+    simp only [id_eq,one_mul, Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one,j,pow_succ,Pi.mul_apply,Pi.pow_apply]
     linear_combination -2*((n:ℝ)+1)*x r^n*x r*(xs r)
   have lim : Tendsto G atTop (𝓝 0) := by
     apply squeeze_zero' _ _ (tendsto_inv_atTop_zero (𝕜:=ℝ))
@@ -77,7 +78,6 @@ private theorem wjet (r : ℝ) : HasDerivAt W (-r*W r^3) r := by
   apply (h.inv (by dsimp; positivity)).congr_deriv
   dsimp [W]
   field_simp
-  linear_combination (2*r*Real.sqrt (1+r^2))*(Real.sq_sqrt (show 0≤1+r^2 by positivity))
 
 private theorem trialJet (r : ℝ) : HasDerivAt trial
     ((-3*W r^2+30*W r^4-28*W r^6)*(-r*W r^3)) r := by
@@ -421,7 +421,7 @@ private theorem row (f g : ℝ → ℝ) {r : ℝ} (hr : 0<r) :
   simp_rw [e,integral_const_mul]
   unfold radialHartreePotential
   unfold ray
-  first | (solve | field_simp) | (field_simp; ring)
+  field_simp
 
 /-- A resonance-neutral physical test with quantitative negativity for
 the actual nonlocal Hartree Hessian. -/
@@ -491,11 +491,11 @@ theorem neutral_imaginary_dual {h : ℝ → ℝ} (hc : ContDiff ℝ 1 h) (hs : H
   have d := hc.continuous_deriv le_rfl
   have iA : Integrable (fun r : ℝ => r^2*h r^2) ray :=
     (((continuous_id.pow 2).mul (c.pow 2)).integrable_of_hasCompactSupport
-      ((show HasCompactSupport (fun r => h r^2) by simpa only [sq,Pi.mul_apply] using hs.mul_right (f':=h)).mul_left)).integrableOn
+      ((show HasCompactSupport (fun r => h r^2) by exact hs.comp_left (g:=fun a : ℝ => a^2) (by norm_num)).mul_left)).integrableOn
   have iK : Integrable (fun r : ℝ => r^2*(deriv h r)^2) ray :=
     (((continuous_id.pow 2).mul (d.pow 2)).integrable_of_hasCompactSupport
       ((show HasCompactSupport (fun r => (deriv h r)^2) by
-        simpa only [sq,Pi.mul_apply] using hs.deriv.mul_right (f':=deriv h)).mul_left)).integrableOn
+        exact hs.deriv.comp_left (g:=fun a : ℝ => a^2) (by norm_num)).mul_left)).integrableOn
   rw [(HBL.TypeIIDynamicSelection.HartreePhaseForm.phase_square_identity hc iA iK).2.1]
   exact neutral_phase_dual hc hs
 
