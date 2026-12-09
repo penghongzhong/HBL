@@ -174,12 +174,17 @@ on:
       - 'HBL/TypeIIDynamicSelection/FiniteFluxContinuity.lean'
       - 'HBL/TypeIIDynamicSelection/FirstCrossingMassBudget.lean'
       - 'HBL/TypeIIDynamicSelection/FixedExteriorTest.lean'
+      - 'HBL/TypeIIDynamicSelection/GalerkinCommonHorizon.lean'
       - 'HBL/TypeIIDynamicSelection/GalerkinEnergyCalibration.lean'
       - 'HBL/TypeIIDynamicSelection/GalerkinExactCalibration.lean'
       - 'HBL/TypeIIDynamicSelection/GalerkinLocalClock.lean'
+      - 'HBL/TypeIIDynamicSelection/GalerkinStrongWindows.lean'
       - 'HBL/TypeIIDynamicSelection/HartreeCommonWindow.lean'
+      - 'HBL/TypeIIDynamicSelection/HartreeHorizonAlternative.lean'
       - 'HBL/TypeIIDynamicSelection/LocalFirstMassCrossing.lean'
       - 'HBL/TypeIIDynamicSelection/LocalMassClock.lean'
+      - 'HBL/TypeIIDynamicSelection/MeshWindowChecks.lean'
+      - 'HBL/TypeIIDynamicSelection/PositiveFiniteHorizons.lean'
       - 'HBL/TypeIIDynamicSelection/RadiativeBoundedPacket.lean'
       - 'HBL/TypeIIDynamicSelection/UniformLocalOrbits.lean'
       - 'HBL/TypeIIDynamicSelection/UniformTerminalOrbits.lean'
@@ -249,7 +254,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.TypeIIDynamicSelection.AnnularJetEnergyDensity HBL.TypeIIDynamicSelection.BoundedTerminalPacket HBL.TypeIIDynamicSelection.FiniteFluxContinuity HBL.TypeIIDynamicSelection.FirstCrossingMassBudget HBL.TypeIIDynamicSelection.FixedExteriorTest HBL.TypeIIDynamicSelection.GalerkinEnergyCalibration HBL.TypeIIDynamicSelection.GalerkinExactCalibration HBL.TypeIIDynamicSelection.GalerkinLocalClock HBL.TypeIIDynamicSelection.HartreeCommonWindow HBL.TypeIIDynamicSelection.LocalFirstMassCrossing HBL.TypeIIDynamicSelection.LocalMassClock HBL.TypeIIDynamicSelection.RadiativeBoundedPacket HBL.TypeIIDynamicSelection.UniformLocalOrbits HBL.TypeIIDynamicSelection.UniformTerminalOrbits > evidence/build.log 2>&1 || { rg -n "^(error:|✖)" evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
+          lake build HBL.TypeIIDynamicSelection.AnnularJetEnergyDensity HBL.TypeIIDynamicSelection.BoundedTerminalPacket HBL.TypeIIDynamicSelection.FiniteFluxContinuity HBL.TypeIIDynamicSelection.FirstCrossingMassBudget HBL.TypeIIDynamicSelection.FixedExteriorTest HBL.TypeIIDynamicSelection.GalerkinCommonHorizon HBL.TypeIIDynamicSelection.GalerkinEnergyCalibration HBL.TypeIIDynamicSelection.GalerkinExactCalibration HBL.TypeIIDynamicSelection.GalerkinLocalClock HBL.TypeIIDynamicSelection.GalerkinStrongWindows HBL.TypeIIDynamicSelection.HartreeCommonWindow HBL.TypeIIDynamicSelection.HartreeHorizonAlternative HBL.TypeIIDynamicSelection.LocalFirstMassCrossing HBL.TypeIIDynamicSelection.LocalMassClock HBL.TypeIIDynamicSelection.MeshWindowChecks HBL.TypeIIDynamicSelection.PositiveFiniteHorizons HBL.TypeIIDynamicSelection.RadiativeBoundedPacket HBL.TypeIIDynamicSelection.UniformLocalOrbits HBL.TypeIIDynamicSelection.UniformTerminalOrbits > evidence/build.log 2>&1 || { rg -n "^(error:|✖)" evidence/build.log || true; tail -120 evidence/build.log; exit 1; }
       - name: Save compiled dependencies before the target check
         if: steps.warm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -260,7 +265,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          modules=(AnnularJetEnergyDensity BoundedTerminalPacket FiniteFluxContinuity FirstCrossingMassBudget FixedExteriorTest GalerkinEnergyCalibration GalerkinExactCalibration GalerkinLocalClock HartreeCommonWindow LocalFirstMassCrossing LocalMassClock RadiativeBoundedPacket UniformLocalOrbits UniformTerminalOrbits)
+          modules=(AnnularJetEnergyDensity BoundedTerminalPacket FiniteFluxContinuity FirstCrossingMassBudget FixedExteriorTest GalerkinCommonHorizon GalerkinEnergyCalibration GalerkinExactCalibration GalerkinLocalClock GalerkinStrongWindows HartreeCommonWindow HartreeHorizonAlternative LocalFirstMassCrossing LocalMassClock MeshWindowChecks PositiveFiniteHorizons RadiativeBoundedPacket UniformLocalOrbits UniformTerminalOrbits)
           for module in "${modules[@]}"; do
             target="HBL/TypeIIDynamicSelection/$module.lean"
             sha256sum "$target" >> evidence/source-hashes.txt
@@ -271,7 +276,7 @@ jobs:
           import re, pathlib
           data=pathlib.Path('evidence/audit.log').read_text()
           allowed={'propext','Classical.choice','Quot.sound'}
-          required={'AnnularJetEnergyDensity': ['approx_energy_jet', 'observations_with_energy'], 'BoundedTerminalPacket': ['exists_uniform_packets'], 'FiniteFluxContinuity': ['field_and_flux_continuous'], 'FirstCrossingMassBudget': ['ball_le_terminal_mass', 'duration_budget', 'terminal_mass_limit_lower', 'excludes_vanishing_mass'], 'FixedExteriorTest': ['exterior_test', 'smoothRay_add', 'exterior_energy', 'add_exterior_measurements'], 'GalerkinEnergyCalibration': ['energy_of_represented_pair', 'transfer_annular_tests'], 'GalerkinExactCalibration': ['eventually_exact_mass_effective_flux', 'eventually_radiative_exact_mass_effective_flux'], 'GalerkinLocalClock': ['orbit_observations_continuous', 'eventually_radiative_local_clocks'], 'HartreeCommonWindow': ['tests_of_windows', 'weak_of_windows', 'strong_of_windows'], 'LocalFirstMassCrossing': ['persistent_first_crossing'], 'LocalMassClock': ['localClockBetween_of_calibration', 'localClock_of_calibration', 'restrict_clock_to_neighborhood'], 'RadiativeBoundedPacket': ['exists_uniform_radiative_packets'], 'UniformLocalOrbits': ['shell_continuous', 'exists_uniform_orbit_windows', 'diagonal_uniform_orbit_windows'], 'UniformTerminalOrbits': ['exists_uniform_terminal_orbits']}
+          required={'AnnularJetEnergyDensity': ['approx_energy_jet', 'observations_with_energy'], 'BoundedTerminalPacket': ['exists_uniform_packets'], 'FiniteFluxContinuity': ['field_and_flux_continuous'], 'FirstCrossingMassBudget': ['ball_le_terminal_mass', 'duration_budget', 'terminal_mass_limit_lower', 'excludes_vanishing_mass'], 'FixedExteriorTest': ['exterior_test', 'smoothRay_add', 'exterior_energy', 'add_exterior_measurements'], 'GalerkinCommonHorizon': ['clockOn_restrict', 'witness_restrict', 'horizon_bounds', 'horizon_antitone', 'horizon_tendsto', 'commonHorizon_bounds', 'exists_witness_of_positive_horizon', 'horizon_pos_of_witness', 'witness_at_shorter_horizon', 'witnesses_of_positive_horizon', 'positive_horizon_iff', 'exists_uniform_positive_finite_horizons'], 'GalerkinEnergyCalibration': ['energy_of_represented_pair', 'transfer_annular_tests'], 'GalerkinExactCalibration': ['eventually_exact_mass_effective_flux', 'eventually_radiative_exact_mass_effective_flux'], 'GalerkinLocalClock': ['orbit_observations_continuous', 'eventually_radiative_local_clocks'], 'GalerkinStrongWindows': ['strong_witness_restrict', 'strong_witness_at_short_time', 'all_finite_strong_stages_realized', 'positive_strong_horizon_iff'], 'HartreeCommonWindow': ['tests_of_windows', 'weak_of_windows', 'strong_of_windows'], 'HartreeHorizonAlternative': ['weak_blowup_of_positive_common_horizon', 'strong_blowup_of_positive_common_horizon', 'finite_horizons_or_weak_blowup'], 'LocalFirstMassCrossing': ['persistent_first_crossing'], 'LocalMassClock': ['localClockBetween_of_calibration', 'localClock_of_calibration', 'restrict_clock_to_neighborhood'], 'MeshWindowChecks': ['checks_of_short_window', 'sampledBound_of_checks'], 'RadiativeBoundedPacket': ['exists_uniform_radiative_packets'], 'UniformLocalOrbits': ['shell_continuous', 'exists_uniform_orbit_windows', 'diagonal_uniform_orbit_windows'], 'UniformTerminalOrbits': ['exists_uniform_terminal_orbits']}
           names=['HBL.TypeIIDynamicSelection.'+ns+'.'+n for ns,targets in required.items() for n in targets]
           for name in names:
               p=re.findall(re.escape("'"+name+"'")+r' depends on axioms:\s*\[([^\]]*)\]', data)

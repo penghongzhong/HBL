@@ -202,7 +202,7 @@ theorem exists_uniform_packets :
     rw [num,den,div_eq_div_iff (mul_ne_zero hℓ.ne' (sub_neg.mpr invbd).ne) hden.ne',s2]
     dsimp only [b]
     field_simp [wp.ne']
-    <;> ring
+    ring
   refine ⟨f,g,hf,hg,?_,by linarith,?_,den.trans_lt (mul_neg_of_pos_of_neg hℓ (sub_neg.mpr invbd)),?_,?_⟩
   · intro r hr
     have y : 2≤r/ℓ := (le_div_iff₀ hℓ).mpr (by linarith)
