@@ -48,7 +48,7 @@ private theorem mass_clock_of_weak_slices {m : ℕ → ℕ} {τ : ℕ → ℝ}
   let R (t:ℝ) := if hi:t∈Ioo t₀ T then (radii t hi).choose else 0
   have tracked (t:ℝ) (h:t∈Ioo t₀ T) :
       R t ∈ Icc (L*(T-t)^2) (U*(T-t)^2) ∧ ballMass (Q t) (R t)=K*(R t)^2 := by
-    simpa only [R,dif_pos h] using (radii t h).choose_spec
+    simpa only [R,dite_eq_left h] using (radii t h).choose_spec
   have ev : ∀ᶠ t in 𝓝[<] T, t ∈ Ioo t₀ T := by
     filter_upwards [self_mem_nhdsWithin,(mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds ht) :
       Ioi t₀ ∈ 𝓝[<] T)] with t hT h₀ using ⟨h₀,hT⟩

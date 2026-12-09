@@ -37,7 +37,7 @@ theorem massAt_lim {A : ℕ → RayL2} {q : RayL2} (hw : WeakTo A q) {R : ℝ} (
 private theorem ballMass_shift {q : RayL2} {a b l u M : ℝ} (hm : ‖q‖ ≤ M)
     (ha : a ∈ Icc l u) (hb : b ∈ Icc l u) :
     |ballMass q b - ballMass q a| ≤ (√u*M)^2 * |b-a| := by
-  have c := (continuous_primitive q).norm.pow 2
+  have c : Continuous (fun x => ‖energyPrimitive q x‖^2) := (continuous_primitive q).norm.pow 2
   change |(∫ x in (0:ℝ)..b, ‖energyPrimitive q x‖^2) - ∫ x in (0:ℝ)..a, ‖energyPrimitive q x‖^2| ≤ _
   rw [intervalIntegral.integral_interval_sub_left (c.intervalIntegrable _ _) (c.intervalIntegrable _ _)]
   rw [← Real.norm_eq_abs]
@@ -93,6 +93,7 @@ theorem probe_of_mass_level {q : RayL2} {r K : ℝ} (hr : 0<r) (hK : 0<K)
     (((continuous_primitive q).norm.pow 2).intervalIntegrable _ _) (c.intervalIntegrable _ _) bound
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x) (c.intervalIntegrable _ _)] at est
   change (∫ x in (0:ℝ)..r, ‖energyPrimitive q x‖^2) = K*r^2 at hlevel
+  change (∫ x in (0:ℝ)..r, ‖energyPrimitive q x‖^2) ≤ _ at est
   rw [hlevel] at est
   nlinarith [mul_pos hK (sq_pos_of_pos hr)]
 
@@ -122,7 +123,7 @@ theorem no_strong_trace_of_mass_radius {Q : ℝ → RayL2} {ρ : ℝ → ℝ} {T
   have good : ∀ᶠ t in 𝓝[<] T, x t ∈ Ioc (0:ℝ) (ρ t) ∧ √K ≤ probe (energyPrimitive (Q t)) (x t) := by
     filter_upwards [hpos,hM] with t ht hm
     have h := probe_of_mass_level ht hK hm
-    simpa only [x,dif_pos h] using h.choose_spec
+    simpa only [x,dite_eq_left h] using h.choose_spec
   have hx := squeeze_zero' (good.mono (fun _ h => h.1.1.le)) (good.mono (fun _ h => h.1.2)) hlen
   intro z hz
   have vanish := shrinking_probe_of_strong_limit hz hx (good.mono (fun _ h => h.1.1))

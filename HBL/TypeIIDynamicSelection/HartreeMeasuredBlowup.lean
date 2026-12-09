@@ -17,31 +17,31 @@ set_option maxHeartbeats 1600000
 
 /-- A large normalized mass level forces a directly detected radius in a
 fixed fraction of the same ball. No information on the exterior is used. -/
-theorem measured_radius_of_ball_mass {K M α R : ℝ} (q : RayL2) (hM : ‖q‖≤M)
-    (hR : 0<R) (hα : 0<α) (gap : 1/8+M^2*α<K)
+theorem measured_radius_at_threshold {K M α R θ : ℝ} (q : RayL2) (hM : ‖q‖≤M)
+    (hθ : 0<θ) (hR : 0<R) (hα : 0<α) (gap : θ^2/2+M^2*α<K)
     (mass : K*R^2 ≤ ∫ x in (0:ℝ)..R, ‖energyPrimitive q x‖^2) :
-    ∃ r ∈ Icc (α*R) R, 1/2≤probe (energyPrimitive q) r := by
+    ∃ r ∈ Icc (α*R) R, θ≤probe (energyPrimitive q) r := by
   by_contra! hn
   have hM0 : 0≤M := (norm_nonneg _).trans hM
   let B := M^2*(α*R)
-  have bd (x : ℝ) (hx : x∈Icc (0:ℝ) R) : ‖energyPrimitive q x‖^2≤x/4+B := by
+  have bd (x : ℝ) (hx : x∈Icc (0:ℝ) R) : ‖energyPrimitive q x‖^2≤θ^2*x+B := by
     by_cases high : α*R≤x
     · have hp := (mul_pos hα hR).trans_le high
       have h := (div_lt_iff₀ (Real.sqrt_pos.mpr hp)).1 (hn x ⟨high,hx.2⟩)
-      have hs := (sq_le_sq₀ (norm_nonneg _) (by positivity : 0≤(1/2:ℝ)*Real.sqrt x)).2 h.le
-      dsimp [B]
-      nlinarith [Real.sq_sqrt hp.le,mul_nonneg (sq_nonneg M) (mul_pos hα hR).le]
+      have hs := (sq_le_sq₀ (norm_nonneg _) (by positivity : 0≤θ*Real.sqrt x)).2 h.le
+      rw [mul_pow,Real.sq_sqrt hp.le] at hs
+      exact hs.trans (le_add_of_nonneg_right (mul_nonneg (sq_nonneg M) (mul_pos hα hR).le))
     · have hs := (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg x) hM0)).2
         ((primitive_estimate q x).trans (mul_le_mul_of_nonneg_left hM (Real.sqrt_nonneg _)))
       rw [mul_pow,Real.sq_sqrt hx.1] at hs
       dsimp [B]
-      nlinarith [mul_le_mul_of_nonneg_left (le_of_not_ge high) (sq_nonneg M),hx.1]
-  have hd (x : ℝ) : HasDerivAt (fun s : ℝ => s^2/8+B*s) (x/4+B) x := by
-    apply ((((hasDerivAt_id x).pow 2).div_const 8).add ((hasDerivAt_id x).const_mul B)).congr_deriv
+      nlinarith [mul_le_mul_of_nonneg_left (le_of_not_ge high) (sq_nonneg M),mul_nonneg (sq_nonneg θ) hx.1]
+  have hd (x : ℝ) : HasDerivAt (fun s : ℝ => θ^2*s^2/2+B*s) (θ^2*x+B) x := by
+    apply (((((hasDerivAt_id x).pow 2).const_mul (θ^2)).div_const 2).add ((hasDerivAt_id x).const_mul B)).congr_deriv
     simp
     ring
-  have hi : IntervalIntegrable (fun x : ℝ => x/4+B) volume 0 R :=
-    ((continuous_id.div_const _).add continuous_const).intervalIntegrable _ _
+  have hi : IntervalIntegrable (fun x : ℝ => θ^2*x+B) volume 0 R :=
+    ((continuous_const.mul continuous_id).add continuous_const).intervalIntegrable _ _
   have hm := intervalIntegral.integral_mono_on (μ:=volume) hR.le
     (((continuous_primitive q).norm.pow 2).intervalIntegrable _ _) hi bd
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x) hi] at hm
@@ -49,15 +49,22 @@ theorem measured_radius_of_ball_mass {K M α R : ℝ} (q : RayL2) (hM : ‖q‖�
   nlinarith [mul_pos (sub_pos.mpr gap) (sq_pos_of_pos hR)]
 
 /-- The detectable fraction is uniform on every fixed energy ball. -/
+theorem exists_fraction_at_threshold {K M θ : ℝ} (hθ : 0<θ) (hK : θ^2/2<K) :
+    ∃ α : ℝ, 0<α ∧ ∀ q : RayL2, ‖q‖≤M → ∀ R : ℝ, 0<R →
+      K*R^2 ≤ (∫ x in (0:ℝ)..R, ‖energyPrimitive q x‖^2) →
+      ∃ r ∈ Icc (α*R) R, θ≤probe (energyPrimitive q) r := by
+  let α := (K-θ^2/2)/(2*(M^2+1))
+  have pos : 0<α := div_pos (sub_pos.mpr hK) (by positivity)
+  have eq : α*(2*(M^2+1))=K-θ^2/2 := div_mul_cancel₀ _ (by positivity)
+  exact ⟨α,pos,fun q hq R hR hm => measured_radius_at_threshold q hq hθ hR pos
+    (by nlinarith [mul_nonneg pos.le (sq_nonneg M)]) hm⟩
+
+
 theorem exists_detectable_fraction {K M : ℝ} (hK : 1/8<K) :
     ∃ α : ℝ, 0<α ∧ ∀ q : RayL2, ‖q‖≤M → ∀ R : ℝ, 0<R →
       K*R^2 ≤ (∫ x in (0:ℝ)..R, ‖energyPrimitive q x‖^2) →
-      ∃ r ∈ Icc (α*R) R, 1/2≤probe (energyPrimitive q) r := by
-  let α := (K-1/8)/(2*(M^2+1))
-  have pos : 0<α := div_pos (sub_pos.mpr hK) (by positivity)
-  have eq : α*(2*(M^2+1))=K-1/8 := div_mul_cancel₀ _ (by positivity)
-  exact ⟨α,pos,fun q hq R hR hm => measured_radius_of_ball_mass q hq hR pos
-    (by nlinarith [mul_nonneg pos.le (sq_nonneg M)]) hm⟩
+      ∃ r ∈ Icc (α*R) R, 1/2≤probe (energyPrimitive q) r :=
+  exists_fraction_at_threshold (by norm_num : (0:ℝ)<1/2) (by norm_num; exact hK)
 
 /-- The energy outside an annulus is measured by distance to coordinates
 supported in that annulus. The core may have any shape and complex phase. -/
@@ -136,22 +143,22 @@ theorem detection_of_annular_energy {A : ℕ → RayL2} {q : RayL2}
 
 /-- The scale and pointwise amplitude refer to a single radius on the same
 solution at each time. The constants are uniform in time. -/
-def measuredBlowup (a T : ℝ) : Prop :=
+def measuredBlowupAt (θ a T : ℝ) : Prop :=
   ∃ Q : ℝ → RayL2, (∀ t ∈ Ioo a T, PositiveRay (Q t)) ∧
     ContinuousOn Q (Ioo a T) ∧ satisfiesHartree Q a T ∧ localStrichartz Q a T ∧
     (∃ M : ℝ, ∀ t ∈ Ioo a T, ‖Q t‖≤M) ∧
     (∀ z : RayL2, ¬Tendsto Q (𝓝[<] T) (𝓝 z)) ∧
     ∃ l u A B : ℝ, 0<l ∧ 0<u ∧ 0<A ∧
       ∀ t ∈ Ioo a T, ∃ r ∈ Icc (l*(T-t)^2) (u*(T-t)^2),
-        1/2≤probe (energyPrimitive (Q t)) r ∧
+        θ≤probe (energyPrimitive (Q t)) r ∧
         A≤(T-t)*‖rayField (Q t) r‖ ∧ (T-t)*‖rayField (Q t) r‖≤B
 
-theorem measured_of_mass_solution {a T K L U : ℝ} (hK : 1/8<K) (hL : 0<L) (hU : 0<U)
-    (h : massConcentrationSolution a T K L U) : measuredBlowup a T := by
+theorem measured_of_mass_solution_at {a T K L U θ : ℝ} (hθ : 0<θ) (hK : θ^2/2<K) (hL : 0<L) (hU : 0<U)
+    (h : massConcentrationSolution a T K L U) : measuredBlowupAt θ a T := by
   obtain ⟨Q,R,pos,cont,law,sp,⟨M,bound⟩,sing,tracking⟩ := h
-  obtain ⟨α,hα,det⟩ := exists_detectable_fraction (M:=M) hK
+  obtain ⟨α,hα,det⟩ := exists_fraction_at_threshold (M:=M) hθ hK
   have hAL := mul_pos hα hL
-  refine ⟨Q,pos,cont,law,sp,⟨M,bound⟩,sing,α*L,U,(1/2)/Real.sqrt U,M/Real.sqrt (α*L),
+  refine ⟨Q,pos,cont,law,sp,⟨M,bound⟩,sing,α*L,U,θ/Real.sqrt U,M/Real.sqrt (α*L),
     hAL,hU,by positivity,fun t ht => ?_⟩
   have hd := sub_pos.mpr ht.2
   obtain ⟨win,lev⟩ := tracking t ht
@@ -174,7 +181,7 @@ theorem measured_of_mass_solution {a T K L U : ℝ} (hK : 1/8<K) (hL : 0<L) (hU 
   refine ⟨r,⟨lower,upper⟩,sig,?_,?_⟩
   · apply (div_le_iff₀ (Real.sqrt_pos.mpr hU)).2
     calc
-      (1/2:ℝ) ≤ ‖rayField (Q t) r‖ * Real.sqrt r := iden ▸ sig
+      θ ≤ ‖rayField (Q t) r‖ * Real.sqrt r := iden ▸ sig
       _ ≤ ‖rayField (Q t) r‖*(Real.sqrt U*(T-t)) := mul_le_mul_of_nonneg_left hi (norm_nonneg _)
       _ = _ := by ring
   · apply (le_div_iff₀ (Real.sqrt_pos.mpr hAL)).2
@@ -182,6 +189,13 @@ theorem measured_of_mass_solution {a T K L U : ℝ} (hK : 1/8<K) (hL : 0<L) (hU 
       (T-t)*‖rayField (Q t) r‖*Real.sqrt (α*L) = ‖rayField (Q t) r‖*(Real.sqrt (α*L)*(T-t)) := by ring
       _ ≤ ‖rayField (Q t) r‖*Real.sqrt r := mul_le_mul_of_nonneg_left lo (norm_nonneg _)
       _ ≤ M := iden ▸ mb
+
+
+abbrev measuredBlowup (a T : ℝ) := measuredBlowupAt (1/2) a T
+
+theorem measured_of_mass_solution {a T K L U : ℝ} (hK : 1/8<K) (hL : 0<L) (hU : 0<U)
+    (h : massConcentrationSolution a T K L U) : measuredBlowup a T :=
+  measured_of_mass_solution_at (by norm_num) (by norm_num; exact hK) hL hU h
 
 theorem measured_blowup_of_galerkin_flux {m : ℕ → ℕ} {τ : ℕ → ℝ}
     (z : (n : ℕ) → Fin (count (m n)) → ℂ) {ρ : ℕ → ℝ → ℝ} {t₀ T K c C M : ℝ}
@@ -233,8 +247,10 @@ theorem all_radii_of_annular_galerkin_flux {m : ℕ → ℕ} {τ : ℕ → ℝ}
     (interior.mono fun n hn => level (k n) t hn)
     (interior.mono fun n hn => ⟨ball (k n) t hn,tails (k n) t hn⟩)
 
-#print axioms measured_radius_of_ball_mass
+#print axioms measured_radius_at_threshold
+#print axioms exists_fraction_at_threshold
 #print axioms exists_detectable_fraction
+#print axioms measured_of_mass_solution_at
 #print axioms detection_of_annular_energy
 #print axioms measured_of_mass_solution
 #print axioms measured_blowup_of_galerkin_flux

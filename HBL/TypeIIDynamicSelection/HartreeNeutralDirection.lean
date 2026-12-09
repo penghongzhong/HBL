@@ -49,7 +49,7 @@ private theorem jRec (n : ℕ) :
   have jet (r : ℝ) : HasDerivAt G
       ((2*((n:ℝ)+1))*j (n+2) r-(2*(n:ℝ)+1)*j (n+1) r) r := by
     apply ((hasDerivAt_id r).mul ((xjet r).pow (n+1))).congr_deriv
-    simp only [id_eq,one_mul, Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one,j,pow_succ,Pi.mul_apply,Pi.pow_apply]
+    simp only [id_eq,one_mul, Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one,j,pow_succ,Pi.pow_apply]
     linear_combination -2*((n:ℝ)+1)*x r^n*x r*(xs r)
   have lim : Tendsto G atTop (𝓝 0) := by
     apply squeeze_zero' _ _ (tendsto_inv_atTop_zero (𝕜:=ℝ))

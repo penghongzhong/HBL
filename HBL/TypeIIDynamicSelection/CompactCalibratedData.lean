@@ -37,13 +37,14 @@ theorem realize_profile (F : ℝ → ℂ) (hF : ContDiff ℝ 1 F) (hc : HasCompa
 /-- Smooth compact data realize the exact mass level and inward current
 at every prescribed positive radius. All measurements use the energy
 primitive of the same actual datum. -/
-theorem exists_smooth_calibrated_snapshot {ℓ : ℝ} (hp : 0 < ℓ) :
+theorem exists_smooth_calibrated_core {ℓ : ℝ} (hp : 0 < ℓ) :
     ∃ (q : RayL2) (F : ℝ → ℂ), ContDiff ℝ (⊤ : ℕ∞) F ∧ HasCompactSupport F ∧
       (∀ r : ℝ, 0 ≤ r → energyPrimitive q r=F r) ∧ (∀ᵐ r : ℝ, r ≤ 0 → q r = 0) ∧ HasCompactSupport (energyPrimitive q) ∧
       massInside (fun _ => energyPrimitive q) 0 ℓ = massFraction * ℓ^2 ∧
       transverse massFraction (fun _ => energyPrimitive q) 0 ℓ = (3-Real.pi)*ℓ/2 ∧
       current (fun _ => energyPrimitive q) 0 ℓ /
-        transverse massFraction (fun _ => energyPrimitive q) 0 ℓ = √ℓ := by
+        transverse massFraction (fun _ => energyPrimitive q) 0 ℓ = √ℓ ∧
+      (∀ r ∈ Icc (0:ℝ) ℓ, ‖energyPrimitive q r‖^2 = (radialAmplitude ℓ r)^2) := by
   let χ : ContDiffBump (0:ℝ) := ⟨2*ℓ,3*ℓ,by positivity,by linarith⟩
   let θ (r : ℝ) := (3-Real.pi)*r^2/(2*√ℓ)
   let A (r : ℝ) := χ r * radialAmplitude ℓ r
@@ -101,19 +102,33 @@ theorem exists_smooth_calibrated_snapshot {ℓ : ℝ} (hp : 0 < ℓ) :
     apply ((((hasDerivAt_id ℓ).pow 2).const_mul (3-Real.pi)).div_const (2*√ℓ)).congr_deriv
     dsimp
     field_simp
-    linear_combination -2*(3-Real.pi)*(Real.sq_sqrt hp.le)
+    nlinarith only [Real.sq_sqrt hp.le,congrArg (fun y : ℝ => Real.pi*y) (Real.sq_sqrt hp.le)]
   have localEq : energyPrimitive q =ᶠ[𝓝 ℓ] F := by
     filter_upwards [Ioi_mem_nhds hp] with r hr using eq r (le_of_lt hr)
   have amp : radialAmplitude ℓ ℓ ^ 2 = ℓ/2 := by rw [amplitude_sq hp]; field_simp; ring
-  refine ⟨q,F,smooth,hsupp,eq,hq,qcomp,hmass.trans (matched_radius_calibration hp).1,den,?_⟩
-  rw [den]
-  change (star (energyPrimitive q ℓ) * deriv (energyPrimitive q) ℓ).im / _ = _
-  rw [eq _ hp.le,localEq.deriv_eq]
-  change (star (polarField A θ ℓ) * deriv (polarField A θ) ℓ).im / _ = _
-  rw [polar_current (hA.differentiable (by norm_num) ℓ) jet,core ⟨hp.le,le_rfl⟩,amp]
-  apply (div_eq_iff (show (3-Real.pi)*ℓ/2 ≠ 0 by
-    exact (div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (sub_neg.mpr Real.pi_gt_three) hp) (by norm_num)).ne)).2
-  ring
+  refine ⟨q,F,smooth,hsupp,eq,hq,qcomp,hmass.trans (matched_radius_calibration hp).1,den,?_,?_⟩
+  · rw [den]
+    change (star (energyPrimitive q ℓ) * deriv (energyPrimitive q) ℓ).im / _ = _
+    rw [eq _ hp.le,localEq.deriv_eq]
+    change (star (polarField A θ ℓ) * deriv (polarField A θ) ℓ).im / _ = _
+    rw [polar_current (hA.differentiable (by norm_num) ℓ) jet,core ⟨hp.le,le_rfl⟩,amp]
+    apply (div_eq_iff (show (3-Real.pi)*ℓ/2 ≠ 0 by
+      exact (div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (sub_neg.mpr Real.pi_gt_three) hp) (by norm_num)).ne)).2
+    ring
+  · intro r hr
+    rw [eq r hr.1]
+    change ‖polarField A θ r‖^2 = _
+    rw [polar_density,core hr]
+
+theorem exists_smooth_calibrated_snapshot {ℓ : ℝ} (hp : 0 < ℓ) :
+    ∃ (q : RayL2) (F : ℝ → ℂ), ContDiff ℝ (⊤ : ℕ∞) F ∧ HasCompactSupport F ∧
+      (∀ r : ℝ, 0 ≤ r → energyPrimitive q r=F r) ∧ (∀ᵐ r : ℝ, r ≤ 0 → q r = 0) ∧ HasCompactSupport (energyPrimitive q) ∧
+      massInside (fun _ => energyPrimitive q) 0 ℓ = massFraction * ℓ^2 ∧
+      transverse massFraction (fun _ => energyPrimitive q) 0 ℓ = (3-Real.pi)*ℓ/2 ∧
+      current (fun _ => energyPrimitive q) 0 ℓ /
+        transverse massFraction (fun _ => energyPrimitive q) 0 ℓ = √ℓ := by
+  obtain ⟨q,F,hF,hc,eq,pos,supp,m,d,j,_⟩ := exists_smooth_calibrated_core hp
+  exact ⟨q,F,hF,hc,eq,pos,supp,m,d,j⟩
 
 theorem exists_calibrated_snapshot {ℓ : ℝ} (hp : 0 < ℓ) :
     ∃ q : RayL2, (∀ᵐ r : ℝ, r ≤ 0 → q r = 0) ∧ HasCompactSupport (energyPrimitive q) ∧
