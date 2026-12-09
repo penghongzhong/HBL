@@ -1,4 +1,4 @@
-import HBL.TypeIIDynamicSelection.QuadraticStaticHessian
+import HBL.TypeIIDynamicSelection.HartreePhaseForm
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic
@@ -71,15 +71,17 @@ private theorem jRec (n : ℕ) :
 private theorem Jone : J 1 = Real.pi/2 := by
   simp [J,j,x,ray,integral_Ioi_inv_one_add_sq]
 
+private theorem wjet (r : ℝ) : HasDerivAt W (-r*W r^3) r := by
+  have h := (Real.hasDerivAt_sqrt (by positivity : 1+r^2≠0)).comp r
+    (((hasDerivAt_id r).pow 2).const_add 1)
+  apply (h.inv (by dsimp; positivity)).congr_deriv
+  dsimp [W]
+  field_simp
+  linear_combination (2*r*Real.sqrt (1+r^2))*(Real.sq_sqrt (show 0≤1+r^2 by positivity))
+
 private theorem trialJet (r : ℝ) : HasDerivAt trial
     ((-3*W r^2+30*W r^4-28*W r^6)*(-r*W r^3)) r := by
-  have hd : HasDerivAt W (-r*W r^3) r := by
-    have h := (Real.hasDerivAt_sqrt (by positivity : 1+r^2≠0)).comp r
-      (((hasDerivAt_id r).pow 2).const_add 1)
-    apply (h.inv (by dsimp; positivity)).congr_deriv
-    dsimp [W]
-    field_simp
-    linear_combination (2*r*Real.sqrt (1+r^2))*(Real.sq_sqrt (show 0≤1+r^2 by positivity))
+  have hd := wjet r
   apply ((((hd.pow 3).neg.add ((hd.pow 5).const_mul 6)).sub ((hd.pow 7).const_mul 4))).congr_deriv
   dsimp
   ring
@@ -318,6 +320,88 @@ theorem kernel_lower (D : ℝ × ℝ → ℝ)
   rw [integral_add ir isw,integral_prod_swap,er] at h
   linarith
 
+
+private def A (r : ℝ) := r^2*W r^3*(1-(2/3)*W r^2)
+private def H (r : ℝ) := r^3*W r^3*(1-(2/3)*W r^2)
+
+private theorem Hjet (r : ℝ) : HasDerivAt H
+    (r^2*trial r+r^2*x r*A r) r := by
+  apply (((((hasDerivAt_id r).pow 3).mul ((wjet r).pow 3))).mul
+    ((hasDerivAt_const r (1:ℝ)).sub (((wjet r).pow 2).const_mul (2/3)))).congr_deriv
+  dsimp [trial,A]
+  rw [←Wsq]
+  have e := xs r
+  rw [←Wsq] at e
+  linear_combination (4*r^2*W r^3*(W r-1)*(W r+1))*e
+
+set_option maxHeartbeats 1000000 in
+/-- Every compactly supported smooth radial test obeys the same physical
+dual estimate, independent of its support and of any Galerkin dimension. -/
+theorem neutral_phase_dual {h : ℝ → ℝ} (hc : ContDiff ℝ 1 h) (hs : HasCompactSupport h) :
+    (∫r, r^2*trial r*h r ∂ray)^2 ≤
+      (29*Real.pi/192)*(∫r, r^2*(deriv h r+r/(1+r^2)*h r)^2 ∂ray) := by
+  let B := fun r : ℝ => r*(deriv h r+r/(1+r^2)*h r)
+  let L := fun r : ℝ => r^2*trial r*h r
+  let S := fun r : ℝ => H r*h r
+  have cw : ContDiff ℝ 1 W := by
+    unfold W
+    exact ((show ContDiff ℝ 1 (fun r : ℝ => 1+r^2) by fun_prop).sqrt (by intro r; positivity)).inv (by intro r; dsimp; positivity)
+  have cH : ContDiff ℝ 1 H := by unfold H; fun_prop
+  have cA : Continuous A := by unfold A; have := cw.continuous; fun_prop
+  have cT : Continuous trial := by unfold trial; have := cw.continuous; fun_prop
+  have cD := hc.continuous_deriv le_rfl
+  have cB : Continuous B := by unfold B; have := hc.continuous; fun_prop (discharger := intro; positivity)
+  have bS : HasCompactSupport B := by
+    exact (hs.deriv.add (hs.mul_left (f:=fun r : ℝ => r/(1+r^2)))).mul_left (f:=id)
+  have iB : Integrable (fun r => B r^2) ray :=
+    ((cB.pow 2).integrable_of_hasCompactSupport (by simpa only [sq,Pi.mul_apply] using bS.mul_right (f':=B))).integrableOn
+  have iL : Integrable L ray :=
+    (((continuous_id.pow 2).mul cT |>.mul hc.continuous).integrable_of_hasCompactSupport hs.mul_left).integrableOn
+  have iAB : Integrable (fun r => A r*B r) ray :=
+    ((cA.mul cB).integrable_of_hasCompactSupport bS.mul_left).integrableOn
+  have AS (r : ℝ) : A r^2=r^4*x r^3*(1-(2/3)*x r)^2 := by
+    rw [←Wsq]
+    unfold A
+    ring
+  have ia : Integrable (fun r => A r^2) ray := by
+    simp_rw [AS]
+    exact dual_integral.1
+  have aval : (∫r, A r^2 ∂ray)=29*Real.pi/192 := by
+    simpa only [AS] using dual_integral.2
+  have sj (r : ℝ) : deriv S r=L r+A r*B r := by
+    rw [show deriv S r = _ from ((Hjet r).mul ((hc.differentiable (by simp) r).hasDerivAt)).deriv]
+    dsimp [L,B,H,A,x]
+    ring
+  have sm : ContDiff ℝ 1 S := cH.mul hc
+  have ss : HasCompactSupport S := hs.mul_left
+  have zz := ss.integral_Ioi_deriv_eq sm 0
+  have sz : S 0=0 := by simp [S,H]
+  change (∫r, deriv S r ∂ray) = -(S 0) at zz
+  rw [show deriv S=(fun r => L r+A r*B r) from funext sj,sz,neg_zero,integral_add iL iAB] at zz
+  let p := ∫r, L r ∂ray
+  let c := 29*Real.pi/192
+  let q := ∫r, B r^2 ∂ray
+  have hp : 0<c := by dsimp [c]; positivity
+  have i1 := ia.const_mul (p^2)
+  have i2 := iAB.const_mul (2*p*c)
+  have i3 := iB.const_mul (c^2)
+  have isum : Integrable (fun r => p^2*A r^2+2*p*c*(A r*B r)) ray := i1.add i2
+  have non : 0 ≤ ∫r, p^2*A r^2+2*p*c*(A r*B r)+c^2*B r^2 ∂ray := by
+    apply integral_nonneg
+    intro r
+    change 0 ≤ p^2*A r^2+2*p*c*(A r*B r)+c^2*B r^2
+    nlinarith only [sq_nonneg (p*A r+c*B r)]
+  rw [integral_add isum i3,integral_add i1 i2,integral_const_mul,integral_const_mul,
+      integral_const_mul,aval] at non
+  change (∫r, L r ∂ray)+(∫r, A r*B r ∂ray)=0 at zz
+  have vz : (∫r, A r*B r ∂ray) = -p := by dsimp [p]; linarith
+  rw [vz] at non
+  change 0 ≤ p^2*c+2*p*c*(-p)+c^2*q at non
+  have est : p^2 ≤ c*q := le_of_mul_le_mul_left (a:=c) (by nlinarith only [non]) hp
+  have eq (r : ℝ) : B r^2=r^2*(deriv h r+r/(1+r^2)*h r)^2 := mul_pow _ _ _
+  simpa only [p,c,q,eq,L] using est
+
+#print axioms neutral_phase_dual
 end HBL.TypeIIDynamicSelection.HartreeNeutralMoments
 
 namespace HBL.TypeIIDynamicSelection.HartreeNeutralDirection
@@ -398,6 +482,24 @@ theorem neutral_negative :
   have k : kinetic trial=795*Real.pi/4096 := kinetic_integral.2
   have m : mass trial=101*Real.pi/4096 := mass_integral.2
   linarith
+
+/-- The compactly supported physical phase form controls the pairing with
+the same real negative direction, on every spatial support. -/
+theorem neutral_imaginary_dual {h : ℝ → ℝ} (hc : ContDiff ℝ 1 h) (hs : HasCompactSupport h) :
+    (∫r, r^2*trial r*h r ∂ray)^2 ≤ (29*Real.pi/192)*imagForm h := by
+  have c := hc.continuous
+  have d := hc.continuous_deriv le_rfl
+  have iA : Integrable (fun r : ℝ => r^2*h r^2) ray :=
+    (((continuous_id.pow 2).mul (c.pow 2)).integrable_of_hasCompactSupport
+      ((show HasCompactSupport (fun r => h r^2) by simpa only [sq,Pi.mul_apply] using hs.mul_right (f':=h)).mul_left)).integrableOn
+  have iK : Integrable (fun r : ℝ => r^2*(deriv h r)^2) ray :=
+    (((continuous_id.pow 2).mul (d.pow 2)).integrable_of_hasCompactSupport
+      ((show HasCompactSupport (fun r => (deriv h r)^2) by
+        simpa only [sq,Pi.mul_apply] using hs.deriv.mul_right (f':=deriv h)).mul_left)).integrableOn
+  rw [(HBL.TypeIIDynamicSelection.HartreePhaseForm.phase_square_identity hc iA iK).2.1]
+  exact neutral_phase_dual hc hs
+
+#print axioms neutral_imaginary_dual
 
 #print axioms neutral_negative
 end HBL.TypeIIDynamicSelection.HartreeNeutralDirection

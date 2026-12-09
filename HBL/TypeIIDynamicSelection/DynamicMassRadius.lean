@@ -34,7 +34,7 @@ private theorem norm_sq_deriv {f : ℝ → ℂ} {v : ℂ} {x : ℝ} (h : HasDeri
   change HasDerivAt (fun s => (f s).re * (f s).re + (f s).im * (f s).im) _ x at hd
   simp only [Complex.sq_norm, Complex.normSq_apply]
   apply hd.congr_deriv
-  simp [Complex.star_def, Complex.mul_re]
+  simp [Complex.mul_re]
   ring
 
 private theorem current_deriv {F : ℝ → ℝ → ℂ} {t r : ℝ} {v : ℂ}
@@ -45,13 +45,13 @@ private theorem current_deriv {F : ℝ → ℝ → ℂ} {t r : ℝ} {v : ℂ}
   have hd := Complex.imCLM.hasFDerivAt.comp_hasDerivAt r (hbar.mul h2)
   apply hd.congr_deriv
   change (star (deriv (F t) r) * deriv (F t) r + star (F t r) * v).im = _
-  simp [Complex.star_def, Complex.mul_im]
+  simp [Complex.mul_im]
   ring
 
 private theorem density_rhs (F Frr e : ℂ) (V : ℝ) :
     2 * (star F * (Complex.I * (Frr + (V:ℂ) * F) + e)).re =
       (-2) * (star F * Frr).im + 2 * (star F * e).re := by
-  simp [Complex.star_def, Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im]
+  simp [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im]
   ring
 
 /-- Local mass balance for a forced radial Schrödinger flow with a real
@@ -98,11 +98,8 @@ theorem local_mass_balance_of_equation {F e A : ℝ → ℝ → ℂ} {V : ℝ �
   have hInt := (hFt.norm.pow 2).intervalIntegrable (μ:=volume) 0 R
   have hIB : IntervalIntegrable (fun _ : ℝ => B) volume 0 R := intervalIntegrable_const
   have hd : HasDerivAt (fun s => massInside F s R) (∫ r in (0:ℝ)..R, D t r) t := by
-    first
-    | exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
         (Metric.ball_mem_nhds t hδ) hmeas hInt hmeasD hbound hIB hdiff).2
-    | exact (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-        hδ hmeas hInt hmeasD hbound hIB hdiff).2
   have ft : (∫ r in (0:ℝ)..R, J r) = current F t R - current F t 0 :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun r hr => current_deriv (hsp r hr).1 (hsp r hr).2) iJ
@@ -245,4 +242,10 @@ theorem amplitude_of_ball_mass {F u : ℝ → ℝ → ℂ} {K t R : ℝ} (hR : 0
   intro hn
   nlinarith [mul_lt_mul_of_pos_left hn (sq_pos_of_pos hR)]
 
+#print axioms local_mass_balance_of_equation
+#print axioms radial_mass_derivative
+#print axioms mass_radius_velocity
+#print axioms mass_radius_window
+#print axioms quadratic_mass_radius
+#print axioms amplitude_of_ball_mass
 end HBL.TypeIIDynamicSelection.DynamicMassRadius
