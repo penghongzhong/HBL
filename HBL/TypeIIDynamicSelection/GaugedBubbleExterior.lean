@@ -87,15 +87,25 @@ theorem outer_gradient {s r : ℝ} (hs : 0<s) (ho : 2<a s*r) :
     simpa only [Real.sin_arctan,bubble,div_eq_mul_inv] using Real.sin_le_one (Real.arctan r)
   have cube := pow_le_one₀ (mul_nonneg rp.le wb.le) unit (n:=3)
   have coef : |r^2-5|≤5*(1+r^2) := by rw [abs_le]; constructor <;> nlinarith [sq_nonneg r]
+  have hden : 0<1+r^2 := by positivity
+  have hf := (div_le_iff₀ hden).2 coef
+  have prod := mul_le_mul cube hf (div_nonneg (abs_nonneg _) hden.le) zero_le_one
+  have zr : |r*(r^2-5)/(2*(1+r^2))*bubble r^3|≤(5/2)/r^2 := by
+    apply (le_div_iff₀ (sq_pos_of_pos rp)).2
+    calc
+      _ = (r*bubble r)^3*(|r^2-5|/(1+r^2))/2 := by
+        rw [abs_mul,abs_div,abs_mul,abs_of_pos rp,abs_of_pos (mul_pos two_pos hden),
+          abs_of_pos (pow_pos wb _)]
+        ring
+      _ ≤ _ := by linarith only [prod]
   simp only [norm_mul,Complex.norm_I,one_mul,Complex.norm_real,Real.norm_eq_abs,
-    abs_mul,abs_div,abs_of_pos rp,abs_of_pos wb,abs_of_pos hs,abs_pow,abs_of_pos (by positivity : 0<(1+r^2))]
-  norm_num
-  apply (le_div_iff₀ (mul_pos hs (sq_pos_of_pos rp))).2
-  have hh : |r^2-5|/(1+r^2)≤5 := (div_le_iff₀ (by positivity)).2 coef
-  have H := mul_le_mul hh cube (by positivity : 0≤(r*bubble r)^3) (by norm_num : 0≤(5:ℝ))
-  have hpos : 0<1+r^2 := by positivity
-  field_simp at H ⊢
-  nlinarith only [H, hpos]
+    abs_of_pos (show 0<(2/3:ℝ)/s by positivity)]
+  calc
+    _ ≤ (2/3/s)*((5/2)/r^2) := mul_le_mul_of_nonneg_left zr (by positivity)
+    _ ≤ _ := by
+      apply (le_div_iff₀ (mul_pos hs (sq_pos_of_pos rp))).2
+      field_simp
+      norm_num
 
 /-- On the open core all time and space derivatives of the residual at a
 fixed positive radius agree with the original untruncated reference. -/

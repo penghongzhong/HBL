@@ -132,10 +132,10 @@ private theorem smooth_model {V : Box → ℂ} (hv : ContDiff ℝ ∞ V) : ContD
       (fun p => pow_ne_zero 2 (add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos (X_pos _))).ne')
   have cx : ContDiff ℝ ∞ (fun p : Box => (p.2.2 : ℂ)) :=
     Complex.ofRealCLM.contDiff.comp (contDiff_snd.comp contDiff_snd)
-  exact (((((hv.neg.div_const 2).add hj).const_mul Complex.I).add h2).add
+  exact (((contDiff_const.mul ((hv.neg.div_const 2).add hj)).add h2).add
     ((Complex.ofRealCLM.contDiff.comp hr).mul h1)).add
       ((Complex.ofRealCLM.contDiff.comp hc).mul hv) |>.add
-        (((hv.div_const 2).add (cx.mul h1)).const_mul (Complex.I*(2/3)))
+        (contDiff_const.mul ((hv.div_const 2).add (cx.mul h1)))
 
 theorem op_equality (V : Box → ℂ) (hv : ContDiff ℝ ∞ V) {s r : ℝ} (hs : 0<s)
     (hx : 1/2≤a s*r) :

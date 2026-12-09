@@ -57,7 +57,7 @@ private theorem mass_of_ball {R : ℝ≥0} {x : State ι} (hx : x ∈ closedBall
   calc mass x ≤ ∑ _j : ι, (R:ℝ)^2 := Finset.sum_le_sum (fun j _ =>
         pow_le_pow_left₀ (norm_nonneg _) ((norm_le_pi_norm x j).trans h) _)
        _ = _ := by simp
-private theorem norm_of_mass {M : ℝ} (hM : 0≤M) {x : State ι} (h : mass x≤M+1) :
+theorem norm_of_mass {M : ℝ} (hM : 0≤M) {x : State ι} (h : mass x≤M+1) :
     x ∈ closedBall 0 (M+2) := by
   rw [mem_closedBall,dist_zero_right,pi_norm_le_iff_of_nonneg (by linarith)]
   intro j
@@ -164,4 +164,5 @@ theorem global_trajectory {V : State ι → State ι} (smooth : ContDiff ℝ 1 V
 #print axioms global_trajectory
 #print axioms flow_on_window
 #print axioms exists_on_window
+#print axioms norm_of_mass
 end HBL.TypeIIDynamicSelection.QuadraticGalerkinODE
