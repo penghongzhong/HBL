@@ -92,7 +92,14 @@ def nl (z : ι → ℂ) (j : ι) := ∑ i, z i*(nonlinearMatrix E z i j : ℂ)
 def kinetic (z : ι → ℂ) := -(1/2:ℝ)*∑ j, (star (z j)*lin E z j).re
 def energy (z : ι → ℂ) := kinetic E z + potentialEnergy (field E z)
 
-private theorem force_work (z d : ι → ℂ) :
+theorem force_pair_integrable (z d : ι → ℂ) :
+    Integrable (fun r => r^2 * ⟪complexRadialHartreeNonlinearity (field E z) r, field E d r⟫_ℝ) rayMeasure := by
+  let R := max ‖z‖ ‖d‖
+  apply force_integrable
+  apply (env_integrable E R).mono' (half_meas (field_cont E z).measurable (field_cont E d).measurable).aestronglyMeasurable
+  exact .of_forall (half_bound (env_major E R z (le_max_left _ _)) (env_major E R d (le_max_right _ _)))
+
+theorem force_work (z d : ι → ℂ) :
     (∫ r in Ioi (0:ℝ), r^2*⟪complexRadialHartreeNonlinearity (field E z) r,field E d r⟫_ℝ) =
       ∑ j, (star (d j)*nl E z j).re := by
   let g := fun i j r => radialHartreePotential (fun y => ‖field E z y‖^4) r *
@@ -159,7 +166,7 @@ private theorem cross_symm (z d : ι → ℂ) :
     Complex.ofReal_re,Complex.ofReal_im]
   ring
 
-private theorem kinetic_jac {z : ℝ → ι → ℂ} {d : ι → ℂ} {t : ℝ} (hz : HasDerivAt z d t) :
+theorem kinetic_jac {z : ℝ → ι → ℂ} {d : ι → ℂ} {t : ℝ} (hz : HasDerivAt z d t) :
     HasDerivAt (fun s => kinetic E (z s)) (-(∑ j, (star (d j)*lin E (z t) j).re)) t := by
   have linD (j : ι) : HasDerivAt (fun s => lin E (z s) j) (lin E d j) t :=
     HasDerivAt.fun_sum (u:=Finset.univ) (fun i _ => (hasDerivAt_pi.mp hz i).mul_const _)
