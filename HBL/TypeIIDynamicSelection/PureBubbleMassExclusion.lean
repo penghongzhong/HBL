@@ -70,11 +70,11 @@ private theorem bubbleMass_upper {l r : ℝ} (hl : 0 < l) (hr : 0 < r) :
     _ ≤ 1 * _ := by simpa only [one_mul] using hdim
 
 private theorem local_decays (Y : ℝ → ℝ → RayL2) (F : ℝ → ℝ → ℂ)
-    (l : ℝ → ℝ) (p : ℝ → ℂ) (e : ℝ → RayL2) (T : ℝ)
+    (l : ℝ → ℝ) (p : ℝ → ℝ → ℂ) (e : ℝ → RayL2) (T : ℝ)
     (hY : ∀ R, 0 < R → ∀ t, ∀ᵐ r : ℝ,
       Y R t r = (window R r : ℂ)*F t r)
-    (hdec : ∀ᶠ t in 𝓝[<] T, ‖p t‖ = 1 ∧
-      ∀ᵐ r : ℝ, 0 < r → F t r = p t * (bubbleMassField (l t) r : ℂ) + energyPrimitive (e t) r)
+    (hdec : ∀ᶠ t in 𝓝[<] T, (∀ r : ℝ, 0<r → ‖p t r‖=1) ∧
+      ∀ᵐ r : ℝ, 0 < r → F t r = p t r * (bubbleMassField (l t) r : ℂ) + energyPrimitive (e t) r)
     (hl : Tendsto l (𝓝[<] T) atTop) (he : Tendsto e (𝓝[<] T) (𝓝 0)) (R : ℝ) (hR : 0 < R) :
     Tendsto (fun t => ‖Y R t‖) (𝓝[<] T) (𝓝 0) := by
   let A := fun t => (Real.sqrt (l t))⁻¹ + Real.sqrt (2*R) * ‖e t‖
@@ -91,7 +91,7 @@ private theorem local_decays (Y : ℝ → ℝ → RayL2) (F : ℝ → ℝ → �
       apply (mul_le_of_le_one_left (norm_nonneg _) (window_abs R r)).trans
       rw [hf hr.1]
       apply (norm_add_le _ _).trans
-      rw [norm_mul,hd.1,one_mul,Complex.norm_real,Real.norm_eq_abs]
+      rw [norm_mul,hd.1 r hr.1,one_mul,Complex.norm_real,Real.norm_eq_abs]
       exact add_le_add (bubbleMass_upper hlt hr.1)
         ((primitive_le (e t) hr.1.le).trans (mul_le_mul_of_nonneg_right
           (Real.sqrt_le_sqrt hr.2) (norm_nonneg _)))
@@ -111,15 +111,15 @@ identity and its uniform weighted-gradient bound are the PDE interface.
 The common physical field and actual cutoff preclude independently chosen
 local masses. -/
 private theorem exclude_with_flux_bound (Y G : ℝ → ℝ → RayL2) (F : ℝ → ℝ → ℂ)
-    (l : ℝ → ℝ) (p : ℝ → ℂ) (e : ℝ → RayL2) (t₀ T K : ℝ)
+    (l : ℝ → ℝ) (p : ℝ → ℝ → ℂ) (e : ℝ → RayL2) (t₀ T K : ℝ)
     (htT : t₀ < T) (hK : 0 ≤ K)
     (hY : ∀ R, 0 < R → ∀ t, ∀ᵐ r : ℝ, Y R t r = (window R r : ℂ)*F t r)
     (hflux : ∀ R, 0 < R → ∀ t ∈ Ico t₀ T, HasDerivAt (fun v => ‖Y R v‖^2)
       ((4/R) * (⟪Y R t, G R t⟫_ℂ).im) t)
     (hen : ∀ R, 0 < R → ∀ t ∈ Ico t₀ T, ‖G R t‖ ≤ K)
     (hl : Tendsto l (𝓝[<] T) atTop) (he : Tendsto e (𝓝[<] T) (𝓝 0)) :
-    ¬ (∀ᶠ t in 𝓝[<] T, ‖p t‖ = 1 ∧ ∀ᵐ r : ℝ, 0 < r →
-      F t r = p t * (bubbleMassField (l t) r : ℂ) + energyPrimitive (e t) r) := by
+    ¬ (∀ᶠ t in 𝓝[<] T, (∀ r : ℝ, 0<r → ‖p t r‖=1) ∧ ∀ᵐ r : ℝ, 0 < r →
+      F t r = p t r * (bubbleMassField (l t) r : ℂ) + energyPrimitive (e t) r) := by
   intro hdec
   have hlim := local_decays Y F l p e T hY hdec hl he
   have hzero (t : ℝ) (ht : t ∈ Ico t₀ T) : Y 1 t = 0 := by
@@ -165,7 +165,7 @@ private theorem exclude_with_flux_bound (Y G : ℝ → ℝ → RayL2) (F : ℝ �
   have equalN : |bubbleMassField a r| = ‖energyPrimitive (e t) r‖ := by
     have hx := eq_neg_of_add_eq_zero_left hEq.symm
     have hn := congrArg norm hx
-    simpa [hd.1, a, norm_mul, Complex.norm_real,Real.norm_eq_abs] using hn
+    simpa [hd.1 r hr0, a, norm_mul, Complex.norm_real,Real.norm_eq_abs] using hn
   have hQ := (primitive_le (e t) hr0.le).trans_lt
     (mul_lt_mul_of_pos_left ht.2.2 (Real.sqrt_pos.mpr hr0))
   rw [← equalN] at hQ
@@ -192,6 +192,27 @@ private theorem exclude_with_flux_bound (Y G : ℝ → ℝ → RayL2) (F : ℝ �
 coordinate q=(ru)'. Both Hilbert vectors in the weak flux are tied to this
 same q, the original manuscript cutoff and the same physical time. The
 only PDE input is the squared-cutoff local mass balance. -/
+theorem radial_phase_excluded_by_local_mass (Q : ℝ → RayL2) (Y G : ℝ → ℝ → RayL2)
+    (l : ℝ → ℝ) (p : ℝ → ℝ → ℂ) (e : ℝ → RayL2) (t₀ T K : ℝ)
+    (htT : t₀ < T) (hK : 0 ≤ K) (hQ : ∀ t ∈ Ico t₀ T, ‖Q t‖ ≤ K)
+    (hY : ∀ R, 0 < R → ∀ t, ∀ᵐ r : ℝ, Y R t r = (window R r : ℂ)*energyPrimitive (Q t) r)
+    (hG : ∀ R, 0 < R → ∀ t ∈ Ico t₀ T, ∀ᵐ r : ℝ,
+      G R t r = ((-deriv cutoff (r/R) : ℝ) : ℂ)*Q t r)
+    (hflux : ∀ R, 0 < R → ∀ t ∈ Ico t₀ T, HasDerivAt (fun v => ‖Y R v‖^2)
+      ((4/R) * (⟪Y R t, G R t⟫_ℂ).im) t)
+    (hl : Tendsto l (𝓝[<] T) atTop) (he : Tendsto e (𝓝[<] T) (𝓝 0)) :
+    ¬ (∀ᶠ t in 𝓝[<] T, (∀ r : ℝ, 0<r → ‖p t r‖=1) ∧ ∀ᵐ r : ℝ, 0 < r →
+      energyPrimitive (Q t) r = p t r * (bubbleMassField (l t) r : ℂ) + energyPrimitive (e t) r) := by
+  obtain ⟨C,hC,hb⟩ := exists_actual_fixed_cutoff_uniform_deriv_bound
+  apply exclude_with_flux_bound Y G (fun t => energyPrimitive (Q t)) l p e t₀ T (C*K)
+    htT (mul_nonneg hC.le hK) hY hflux _ hl he
+  intro R hR t ht
+  refine (Lp.norm_le_mul_norm_of_ae_le_mul (f := G R t) (g := Q t) (c := C) ?_).trans
+    (mul_le_mul_of_nonneg_left (hQ t ht) hC.le)
+  filter_upwards [hG R hR t ht] with r hr
+  rw [hr,norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_neg]
+  exact mul_le_mul_of_nonneg_right (hb _) (norm_nonneg _)
+
 theorem pure_bubble_excluded_by_local_mass (Q : ℝ → RayL2) (Y G : ℝ → ℝ → RayL2)
     (l : ℝ → ℝ) (p : ℝ → ℂ) (e : ℝ → RayL2) (t₀ T K : ℝ)
     (htT : t₀ < T) (hK : 0 ≤ K) (hQ : ∀ t ∈ Ico t₀ T, ‖Q t‖ ≤ K)
@@ -203,15 +224,10 @@ theorem pure_bubble_excluded_by_local_mass (Q : ℝ → RayL2) (Y G : ℝ → �
     (hl : Tendsto l (𝓝[<] T) atTop) (he : Tendsto e (𝓝[<] T) (𝓝 0)) :
     ¬ (∀ᶠ t in 𝓝[<] T, ‖p t‖ = 1 ∧ ∀ᵐ r : ℝ, 0 < r →
       energyPrimitive (Q t) r = p t * (bubbleMassField (l t) r : ℂ) + energyPrimitive (e t) r) := by
-  obtain ⟨C,hC,hb⟩ := exists_actual_fixed_cutoff_uniform_deriv_bound
-  apply exclude_with_flux_bound Y G (fun t => energyPrimitive (Q t)) l p e t₀ T (C*K)
-    htT (mul_nonneg hC.le hK) hY hflux _ hl he
-  intro R hR t ht
-  refine (Lp.norm_le_mul_norm_of_ae_le_mul (f := G R t) (g := Q t) (c := C) ?_).trans
-    (mul_le_mul_of_nonneg_left (hQ t ht) hC.le)
-  filter_upwards [hG R hR t ht] with r hr
-  rw [hr,norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_neg]
-  exact mul_le_mul_of_nonneg_right (hb _) (norm_nonneg _)
+  intro h
+  apply radial_phase_excluded_by_local_mass Q Y G l (fun t _ => p t) e t₀ T K htT hK hQ hY hG hflux hl he
+  exact h.mono (fun t ht => ⟨fun _ _ => ht.1,ht.2⟩)
 
+#print axioms radial_phase_excluded_by_local_mass
 #print axioms pure_bubble_excluded_by_local_mass
 end HBL.TypeIIDynamicSelection.TerminalMassRigidity
