@@ -11,10 +11,10 @@ open TerminalMassRigidity QuadraticGalerkinHierarchy QuadraticGalerkinTests Quad
 open QuadraticGalerkinFlow QuadraticGalerkinHartree QuadraticGalerkinSequence
 open DynamicMassRadius GalerkinMassBalance GalerkinTerminalEffectiveFlux GalerkinExactCalibration
 
-theorem energy_of_represented_pair {f g : ℝ → ℝ} (hf : Test f) (hg : Test g) (s : ℝ)
+theorem model_of_represented_pair {f g : ℝ → ℝ} (hf : Test f) (hg : Test g) (s : ℝ)
     {n : ℕ} (z : Fin (count n) → ℂ)
     (h : massField (frame n) z=scaledPair s (modelPair f g)) :
-    ‖model (frame n) z‖ ≤ |s| *(‖smoothRay f hf‖+‖smoothRay g hg‖) := by
+    model (frame n) z=(s:ℂ) • (smoothRay f hf+Complex.I • smoothRay g hg) := by
   let p := smoothRay f hf
   let q := smoothRay g hg
   have deriv_eq (r : ℝ) :
@@ -38,15 +38,23 @@ theorem energy_of_represented_pair {f g : ℝ → ℝ} (hf : Test f) (hg : Test 
     rw [hi]
     change _=(s:ℂ)*(p r+Complex.I*q r)
     rw [show p r = _ from hp,show q r = _ from hq]
-  rw [eq,norm_smul,Complex.norm_real,Real.norm_eq_abs]
+  exact eq
+
+theorem energy_of_represented_pair {f g : ℝ → ℝ} (hf : Test f) (hg : Test g) (s : ℝ)
+    {n : ℕ} (z : Fin (count n) → ℂ)
+    (h : massField (frame n) z=scaledPair s (modelPair f g)) :
+    ‖model (frame n) z‖ ≤ |s| *(‖smoothRay f hf‖+‖smoothRay g hg‖) := by
+  let p := smoothRay f hf
+  let q := smoothRay g hg
+  rw [model_of_represented_pair hf hg s z h,norm_smul,Complex.norm_real,Real.norm_eq_abs]
   apply mul_le_mul_of_nonneg_left _ (abs_nonneg s)
   exact (norm_add_le p (Complex.I • q)).trans (by rw [norm_smul,Complex.norm_I,one_mul])
 
-theorem transfer_annular_tests {f g : ℝ → ℝ} (hf : Test f) (hg : Test g)
+theorem transfer_annular_tests_around {f g : ℝ → ℝ} (hf : Test f) (hg : Test g) (u : RayL2)
     {K l B ε : ℝ} (hK : 0<K) (hl : 0<l) (he : 0<ε) (τ : ℝ)
     (mass : massInside (fun _ => modelPair f g) 0 l=K*l^2)
     (hn : transverse K (fun _ => modelPair f g) 0 l≠0)
-    (hB : ‖smoothRay f hf‖+‖smoothRay g hg‖<B) :
+    (hB : ‖smoothRay f hf+Complex.I • smoothRay g hg-u‖<B) :
     ∀ᶠ n in atTop, ∃ z : Fin (count n) → ℂ,
       let V := orbitField n τ z
       let F := modelPair f g
@@ -55,10 +63,10 @@ theorem transfer_annular_tests {f g : ℝ → ℝ} (hf : Test f) (hg : Test g)
       |effectiveFlux V (orbitResidual n τ z) τ l/transverse K V τ l-
         current (fun _ => F) 0 l/transverse K (fun _ => F) 0 l|<ε ∧
       |(∫r in (5:ℝ)..6, ‖V τ r‖^2)-(∫r in (5:ℝ)..6, ‖F r‖^2)|<ε ∧
-      ‖orbit n τ z τ‖<B := by
+      ‖orbit n τ z τ-u‖<B := by
   let F := modelPair f g
   let v₀ := current (fun _ => F) 0 l/transverse K (fun _ => F) 0 l
-  obtain ⟨i,j,M,J,D,S,EN⟩ := AnnularJetEnergyDensity.observations_with_energy hf hg K l hl
+  obtain ⟨i,j,M,J,D,S,EI,EJ⟩ := AnnularJetEnergyDensity.observations_with_strong_energy hf hg K l hl
   let P := fun n => modelPair (family (i n)) (family (j n))
   have massPositive := mul_pos hK (sq_pos_of_pos hl)
   let A := fun n => massInside (fun _ => P n) 0 l
@@ -98,11 +106,13 @@ theorem transfer_annular_tests {f g : ℝ → ℝ} (hf : Test f) (hg : Test g)
   have Rhalf : ∀ᶠ n in atTop, |current (fun _ => Q n) 0 l /
       transverse K (fun _ => Q n) 0 l-v₀|<ε/2 := by
     simpa only [Real.dist_eq,Pi.div_apply] using (Metric.tendsto_nhds.mp R (ε/2) (half_pos he))
-  have energy_conv := sconv.abs.mul EN
-  have energy_event : ∀ᶠ n in atTop, |s n| *(‖smoothRay (family (i n)) (family_test (i n))‖+
-      ‖smoothRay (family (j n)) (family_test (j n))‖)<B := by
-    have target : |(1:ℝ)| *(‖smoothRay f hf‖+‖smoothRay g hg‖)<B := by simpa using hB
-    exact energy_conv.eventually_lt_const target
+  let X := fun n => (s n:ℂ) • (smoothRay (family (i n)) (family_test (i n)) +
+    Complex.I • smoothRay (family (j n)) (family_test (j n)))
+  have hX : Tendsto X atTop (𝓝 (smoothRay f hf + Complex.I • smoothRay g hg)) := by
+    simpa only [Function.comp_apply,Complex.ofReal_one,one_smul] using
+      (((Complex.continuous_ofReal.tendsto 1).comp sconv).smul (EI.add (EJ.const_smul Complex.I)))
+  have energy_event : ∀ᶠ n in atTop, ‖X n-u‖<B :=
+    (hX.sub_const u).norm.eventually_lt_const hB
   obtain ⟨m,hm,hd,hr,hs,hnz,henergy⟩ := (mExact.and ((small dObs).and (Rhalf.and ((small sqobs).and (dne.and energy_event))))).exists
   let d := transverse K (fun _ => Q m) 0 l
   have dpos : 0 < |d| := abs_pos.mpr hnz
@@ -155,9 +165,31 @@ theorem transfer_annular_tests {f g : ℝ → ℝ} (hf : Test f) (hg : Test g)
     rw [term]; exact hs
 
 
-  · rw [orbit_start]
-    exact (energy_of_represented_pair (family_test (i m)) (family_test (j m)) (s m) z hz).trans_lt henergy
+  · rw [orbit_start,model_of_represented_pair (family_test (i m)) (family_test (j m)) (s m) z hz]
+    exact henergy
 
+theorem transfer_annular_tests {f g : ℝ → ℝ} (hf : Test f) (hg : Test g)
+    {K l B ε : ℝ} (hK : 0<K) (hl : 0<l) (he : 0<ε) (τ : ℝ)
+    (mass : massInside (fun _ => modelPair f g) 0 l=K*l^2)
+    (hn : transverse K (fun _ => modelPair f g) 0 l≠0)
+    (hB : ‖smoothRay f hf‖+‖smoothRay g hg‖<B) :
+    ∀ᶠ n in atTop, ∃ z : Fin (count n) → ℂ,
+      let V := orbitField n τ z
+      let F := modelPair f g
+      massInside V τ l=K*l^2 ∧
+      |transverse K V τ l-transverse K (fun _ => F) 0 l|<ε ∧
+      |effectiveFlux V (orbitResidual n τ z) τ l/transverse K V τ l-
+        current (fun _ => F) 0 l/transverse K (fun _ => F) 0 l|<ε ∧
+      |(∫r in (5:ℝ)..6, ‖V τ r‖^2)-(∫r in (5:ℝ)..6, ‖F r‖^2)|<ε ∧
+      ‖orbit n τ z τ‖<B := by
+  have h : ‖smoothRay f hf + Complex.I • smoothRay g hg - 0‖<B := by
+    rw [sub_zero]
+    apply (norm_add_le _ _).trans_lt
+    simpa only [norm_smul,Complex.norm_I,one_mul] using hB
+  simpa only [sub_zero] using transfer_annular_tests_around hf hg 0 hK hl he τ mass hn h
+
+#print axioms model_of_represented_pair
+#print axioms transfer_annular_tests_around
 #print axioms energy_of_represented_pair
 #print axioms transfer_annular_tests
 end HBL.TypeIIDynamicSelection.GalerkinEnergyCalibration

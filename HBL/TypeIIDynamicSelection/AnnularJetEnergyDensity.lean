@@ -70,15 +70,15 @@ private theorem pair_deriv {a b : ℝ → ℝ} {r : ℝ} (ha : DifferentiableAt 
     deriv (modelPair a b) r = ((deriv a r : ℝ):ℂ)+((deriv b r : ℝ):ℂ)*Complex.I :=
   (ha.hasDerivAt.ofReal_comp.add (hb.hasDerivAt.ofReal_comp.mul_const Complex.I)).deriv
 
-theorem observations_with_energy {a b : ℝ → ℝ} (ha : Test a) (hb : Test b) (K l : ℝ) (hl : 0<l) :
+theorem observations_with_strong_energy {a b : ℝ → ℝ} (ha : Test a) (hb : Test b) (K l : ℝ) (hl : 0<l) :
     ∃ i j : ℕ → ℕ, let P := fun n => modelPair (family (i n)) (family (j n))
       let F := modelPair a b
       Tendsto (fun n => massInside (fun _ => P n) 0 l) atTop (𝓝 (massInside (fun _ => F) 0 l)) ∧
       Tendsto (fun n => current (fun _ => P n) 0 l) atTop (𝓝 (current (fun _ => F) 0 l)) ∧
       Tendsto (fun n => transverse K (fun _ => P n) 0 l) atTop (𝓝 (transverse K (fun _ => F) 0 l)) ∧
       Tendsto (fun n => ∫r in (5:ℝ)..6, ‖P n r‖^2) atTop (𝓝 (∫r in (5:ℝ)..6, ‖F r‖^2)) ∧
-      Tendsto (fun n => ‖smoothRay (family (i n)) (family_test (i n))‖ +
-        ‖smoothRay (family (j n)) (family_test (j n))‖) atTop (𝓝 (‖smoothRay a ha‖+‖smoothRay b hb‖)) := by
+      Tendsto (fun n => smoothRay (family (i n)) (family_test (i n))) atTop (𝓝 (smoothRay a ha)) ∧
+      Tendsto (fun n => smoothRay (family (j n)) (family_test (j n))) atTop (𝓝 (smoothRay b hb)) := by
   obtain ⟨i,vi,di,bi,ei⟩ := component_sequence ha
   obtain ⟨j,vj,dj,bj,ej⟩ := component_sequence hb
   let P := fun n => modelPair (family (i n)) (family (j n))
@@ -112,10 +112,23 @@ theorem observations_with_energy {a b : ℝ → ℝ} (ha : Test a) (hb : Test b)
       exact h.trans (by linarith [bi n r,bj n r])
     · filter_upwards with r
       exact (val r).norm.pow 2
-  refine ⟨i,j,localMass 0 l hl.le,?_,?_,localMass 5 6 (by norm_num),ei.norm.add ej.norm⟩
+  refine ⟨i,j,localMass 0 l hl.le,?_,?_,localMass 5 6 (by norm_num),ei,ej⟩
   · exact Complex.continuous_im.continuousAt.tendsto.comp ((val l).star.mul jet)
   · exact tendsto_const_nhds.sub ((val l).norm.pow 2)
 
+theorem observations_with_energy {a b : ℝ → ℝ} (ha : Test a) (hb : Test b) (K l : ℝ) (hl : 0<l) :
+    ∃ i j : ℕ → ℕ, let P := fun n => modelPair (family (i n)) (family (j n))
+      let F := modelPair a b
+      Tendsto (fun n => massInside (fun _ => P n) 0 l) atTop (𝓝 (massInside (fun _ => F) 0 l)) ∧
+      Tendsto (fun n => current (fun _ => P n) 0 l) atTop (𝓝 (current (fun _ => F) 0 l)) ∧
+      Tendsto (fun n => transverse K (fun _ => P n) 0 l) atTop (𝓝 (transverse K (fun _ => F) 0 l)) ∧
+      Tendsto (fun n => ∫r in (5:ℝ)..6, ‖P n r‖^2) atTop (𝓝 (∫r in (5:ℝ)..6, ‖F r‖^2)) ∧
+      Tendsto (fun n => ‖smoothRay (family (i n)) (family_test (i n))‖ +
+        ‖smoothRay (family (j n)) (family_test (j n))‖) atTop (𝓝 (‖smoothRay a ha‖+‖smoothRay b hb‖)) := by
+  obtain ⟨i,j,M,J,D,S,A,B⟩ := observations_with_strong_energy ha hb K l hl
+  exact ⟨i,j,M,J,D,S,A.norm.add B.norm⟩
+
+#print axioms observations_with_strong_energy
 #print axioms approx_energy_jet
 #print axioms observations_with_energy
 end HBL.TypeIIDynamicSelection.AnnularJetEnergyDensity
