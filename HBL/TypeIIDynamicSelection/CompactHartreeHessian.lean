@@ -97,14 +97,12 @@ private theorem density_eq (q : RayL2) {r : ℝ} (hr : 0<r) :
   rw [← hprod,Complex.sq_norm,Complex.normSq_apply]
   field_simp [show 1+r^2≠0 by positivity]
 
-/-- The full quadratic form is bounded below by the kinetic term minus
-a local physical mass and an explicitly vanishing energy error. -/
-theorem garding (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
+theorem component_integrable (q : RayL2) :
     let f := fun r => (rayField q r).re
     let g := fun r => (rayField q r).im
-    kinetic f+kinetic g-21*localMass q R-21*‖q‖^2/(2*(1+R^2)) ≤ realForm f+imagForm g := by
+    Integrable (massDensity f) rayMeasure ∧ Integrable (massDensity g) rayMeasure := by
   intro f g
-  obtain ⟨idens,bd⟩ := density_bound q hR
+  obtain ⟨idens,_⟩ := density_bound q (R:=0) le_rfl
   have hu := (continuous_primitive q).measurable.div Complex.continuous_ofReal.measurable
   have mf : Measurable f := Complex.continuous_re.measurable.comp hu
   have mg : Measurable g := Complex.continuous_im.measurable.comp hu
@@ -123,6 +121,22 @@ theorem garding (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
     exact le_add_of_nonneg_right (by unfold massDensity; positivity)
   have hif := imass f g mf heq
   have hig := imass g f mg (by simpa only [add_comm] using heq)
+  exact ⟨hif,hig⟩
+
+/-- The full quadratic form is bounded below by the kinetic term minus
+a local physical mass and an explicitly vanishing energy error. -/
+theorem garding (q : RayL2) {R : ℝ} (hR : 0 ≤ R) :
+    let f := fun r => (rayField q r).re
+    let g := fun r => (rayField q r).im
+    kinetic f+kinetic g-21*localMass q R-21*‖q‖^2/(2*(1+R^2)) ≤ realForm f+imagForm g := by
+  intro f g
+  obtain ⟨_,bd⟩ := density_bound q hR
+  have hu := (continuous_primitive q).measurable.div Complex.continuous_ofReal.measurable
+  have mf : Measurable f := Complex.continuous_re.measurable.comp hu
+  have pos : ∀ᵐ r : ℝ ∂rayMeasure, 0<r := ae_restrict_mem measurableSet_Ioi
+  have heq : (fun r => massDensity f r+massDensity g r) =ᵐ[rayMeasure] density q :=
+    pos.mono fun _ hr => density_eq q hr
+  obtain ⟨hif,hig⟩ := component_integrable q
   have he : mass f+mass g = ∫ r, density q r ∂rayMeasure :=
     (integral_add hif hig).symm.trans (integral_congr_ae heq)
   have h := hessian_lower_bounds f g mf hif
@@ -154,5 +168,6 @@ theorem relative_garding {η : ℝ} (hη : 0<η) :
 
 #print axioms localMass_of_weak
 #print axioms relative_garding
+#print axioms component_integrable
 #print axioms garding
 end HBL.TypeIIDynamicSelection.CompactHartreeHessian
