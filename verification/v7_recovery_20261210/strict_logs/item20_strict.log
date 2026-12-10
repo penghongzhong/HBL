@@ -1,0 +1,7 @@
+'HBL.V7.Item20.original20_quantitative_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item20.normalizationFunctional_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item20.channel_solution_charge_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item20.original20_model_tail_invariance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item20.original20_model_tail_distribution_invariance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item20.original20_cutoff_invariance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item20.original20_quantitative_and_cutoff_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]

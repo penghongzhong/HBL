@@ -1,0 +1,170 @@
+{
+  "task_date_Asia_Shanghai": "2026-12-10",
+  "base_commit": "00123d64e1498f83f6e31d22bc7ef0f1633ee427",
+  "branch": "hbl-v7-replay-20261210",
+  "manuscript": {
+    "original_filename": "a=1v7.tex",
+    "original_sha256": "24f23087a88863362d75ceb8f8a361bc95ccb9c2acd24cede8aa8d0a0668c11f",
+    "denominator": 50,
+    "working_filename": "Hartree_PrescribedRate_v7_Item6_Repaired_Working_20261210.tex",
+    "working_sha256": "3f565d39a0e690b955856ead9983c2498ce082bf3b84acacce75e8310842ee1f",
+    "working_statement_changes": [
+      6
+    ]
+  },
+  "historical": {
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      19,
+      21,
+      25,
+      39,
+      43
+    ],
+    "count": 18,
+    "percent": 36
+  },
+  "unmodified_statements": {
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21,
+      25,
+      39,
+      43
+    ],
+    "count": 19,
+    "percent": 38,
+    "new": [
+      20
+    ]
+  },
+  "explicit_working_revision": {
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21,
+      25,
+      39,
+      43
+    ],
+    "count": 20,
+    "percent": 40,
+    "new_original_statement": [
+      20
+    ],
+    "new_corrected_statement": [
+      6
+    ],
+    "remaining": [
+      1,
+      8,
+      14,
+      18,
+      22,
+      23,
+      24,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+    ]
+  },
+  "whole_manuscript_verified": false,
+  "main_theorem_items": [
+    1,
+    50
+  ],
+  "main_theorem_verified": false,
+  "separate_dynamic_rate_manuscript": {
+    "historical_record": "11/13",
+    "rechecked_this_turn": false,
+    "included_in_this_count": false
+  },
+  "strict_checks": {
+    "new_complete_environments": "new_complete_environments.json",
+    "public_aggregate": {
+      "result": "strict_replay_result.json",
+      "exit_code": 0,
+      "expected_axiom_reports": 104,
+      "observed_axiom_reports": 104,
+      "axiom_whitelist_pass": true
+    },
+    "private_legacy_aggregate": {
+      "result": "private_legacy_replay.json",
+      "exit_code": 0,
+      "expected_complete_roots": 3,
+      "observed_complete_roots": 3,
+      "axiom_whitelist_pass": true
+    }
+  },
+  "axiom_whitelist": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "known_original_statement_repairs_still_required": [
+    14,
+    18,
+    35
+  ],
+  "environment_index": "original_environment_index.json"
+}

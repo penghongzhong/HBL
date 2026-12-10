@@ -1,0 +1,545 @@
+{
+  "timestamp_Asia_Shanghai": "2026-12-10T15:53:50.808294+08:00",
+  "compiler": "Lean (version 4.35.0-rc3, x86_64-unknown-linux-gnu, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)",
+  "base_commit": "00123d64e1498f83f6e31d22bc7ef0f1633ee427",
+  "all_requested_finished": true,
+  "results": [
+    {
+      "module": "HBL.V7.RecoveredBaselineAudit",
+      "command": [
+        "lean",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "HBL/V7/RecoveredBaselineAudit.lean"
+      ],
+      "source_sha256": "e700814284731f1fbc6ce7757b8c5855218f7d8f43b93eaa881ceb12b17a8fa3",
+      "log": "verification/v7_recovery_20261210/strict_logs/HBL.V7.RecoveredBaselineAudit.log",
+      "exit_code": 0,
+      "axiom_reports": {
+        "HBL.V7.Item19.weak_cartesian_of_physical": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item19.original19_weak_cartesian_real_family": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item21.affine_test_iff": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item21.original21_crossed_distributions": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item21.pairNorm_integral": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.CutoffCombined.actual_rank_one_apply": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.CutoffCombined.normalized_cutoff_combined": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.CutoffCombined.zero_outer_rank": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.Modulation.Monopole.exactWeightedGreenOperator_compact": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.Modulation.Monopole.exactWeightedGreenOperator_kernel_certificate": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Spherical.axis_norm": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Spherical.angular_distance_sq": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Spherical.explicit_angular_kernel": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Spherical.surface_mass": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Spherical.separated_distance_lower": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Spherical.angular_separated": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Spherical.separated_radii_environment": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Diagonal.gap_log_le_radial": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Diagonal.majorant_square_bound": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Diagonal.majorant_square_integrableOn": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Diagonal.majorant_integrableOn": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Diagonal.near_diagonal_environment": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.TwoRadius.fullProfile_hasSum": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.TwoRadius.signed_full_iterEuler": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.TwoRadius.full_mode_hasSum_actual": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.TwoRadius.full_mode_uniform_actual": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.KernelEuler.kernel_iterEuler_zero": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.KernelEuler.kernel_uniform_orders": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.KernelEuler.angular_uniform_orders": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.KernelEuler.reflectedRemainder_eq": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.KernelEuler.reflected_kernel_remainder_bound": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.hartreeComplexK_memLp": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.hartree_test_integrable": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.hartree_complex_pointwise": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.tensor_basis_orthonormal": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.real_kernel_HS": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.hartree_real_HS": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.angularRow_symm": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.angularRow_separated": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.separated_logarithmic_rows": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.test_memL2": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.second_direction_memL2": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.Lminus_memL2": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.Lminus_L2_inner": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.Lminus_L2_nonnegative": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original10Physical.physical_double_integral": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original10Physical.physical_form_eq": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original10Physical.item10_physical_energy_root": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original12.item12_physical_threshold_root": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.phi_over_r_limit": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.theta_over_r_limit": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.tail_slope": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.no_linear_tail_iff": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.phase_basis_zero": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.phase_basis_wronskian": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.variation_of_parameters": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.phase_tail_formula": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.Bregular_physical_gradient_not_memLp": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.scalingSource_physical": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.radial_operator_conjugation": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.Bregular_radial_equation": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.regular_forced_difference": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.physical_regular_difference": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.inverse_root_fourth_error": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.atan_linear_error": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.Qregular_far_error": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Phase.Bregular_far_expansion": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item16Reuse.original16_full_environment": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original25.original25_moving_threshold_charge": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original39.original39_slow_zero_block": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.mem_admissible_iff": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.mem_weights_iff": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.mem_representations_iff": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.representations_card_le": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.weight_injective_of_irrational": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.irrational_representations_card": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.rational_diophantine": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.group_sum": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.group_weighted_sum": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.group_operator": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.second_direction": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.laplacian_coordinates": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.direction_pair": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.laplacian_pair": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.Lminus_ground_state": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.GroundState.Lminus_nonnegative": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item19.original19_general_cutoff_weak_normalized": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.tensor_inner": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.tensor_norm": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.inner_operator": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.tensor_basis_orthonormal": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.complex_kernel_HS": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.hartreeComplexK_ae": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.hartree_complex_HS": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.ComplexKernel.hartree_complex_weak_apply": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item20.original20_quantitative_affine": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item20.normalizationFunctional_eval": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item20.channel_solution_charge_zero": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item20.original20_model_tail_invariance": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item20.original20_model_tail_distribution_invariance": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item20.original20_cutoff_invariance": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Item20.original20_quantitative_and_cutoff_invariant": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original06Corrected.cutoff_kernel_eq_composition": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "HBL.V7.Original06Corrected.original06_corrected": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      },
+      "expected_axiom_targets": 104,
+      "observed_axiom_reports": 104,
+      "strict_pass": true
+    }
+  ]
+}

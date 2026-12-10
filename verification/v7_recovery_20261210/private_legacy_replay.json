@@ -1,0 +1,68 @@
+{
+  "command": [
+    "lean",
+    "--trust=0",
+    "-DwarningAsError=true",
+    "-o",
+    "<private-output.olean>",
+    "PrivateRecoveredAudit.lean"
+  ],
+  "exit_code": 0,
+  "duration_seconds": 160.57,
+  "audit_source_sha256": "3bff3149aa6f4fb751ae4844c31a1a990f4cc2acff2223bcba0b28d734e2478a",
+  "audit_olean_sha256": "f35e77b2c41a20e5353f6dd3bada92972616da9d24ed4fcac53fa30349bef2ba",
+  "log": "strict_logs/PrivateRecoveredAudit.strict.log",
+  "log_sha256": "7d62dcd3b207f1004b4d2bbc7b66940ea8920efa3e266f66b62fe23d2ae98e8d",
+  "axioms": [
+    [
+      "HBL.V7.Item11Reuse.original11_full_environment_double",
+      "propext, Classical.choice, Quot.sound"
+    ],
+    [
+      "HBL.V7.Item16Reuse.original16_full_environment",
+      "propext, Classical.choice, Quot.sound"
+    ],
+    [
+      "HBL.V7.Item17Reuse.original17_full_environment",
+      "propext, Classical.choice, Quot.sound"
+    ]
+  ],
+  "expected_roots_exactly_matched": true,
+  "axiom_whitelist_pass": true,
+  "strict_pass": true,
+  "root_sources": {
+    "Item11Original": "ea24c1fa39c02deb0bc5f232116b3a9d439ce180406a0be88d6b68336d1469c9",
+    "Item16Original": "c1eb919a66940688c07dc55e25265eb3747c192201dd0f714abfb145724cae8f",
+    "Item17Original": "ec5b980f11d83c7c6a478f03920729132f28973cc8214b8097a6292599d2bf9a"
+  },
+  "imported_artifacts": {
+    "count": 30,
+    "source_bytes_identical": true,
+    "archive_checksums_match": true,
+    "lean_build_headers_match": true,
+    "provenance_file_sha256": "c91cafa699433f3bf0df631b8cf74aa4352a886935fbd97489ef5c6fc11558b8",
+    "archives": [
+      {
+        "filename": "HBL_V7_ITEM17_STRICT_20261206.tar.gz",
+        "sha256": "66e1a98a484035f35c5c1122bdc54ecaf77c56ca6f53e87740ee058e3eae05de"
+      },
+      {
+        "filename": "HBL_V7_ITEMS11_16_STRICT_20261206.tar.gz",
+        "sha256": "1bfa6aed5acb0f4054d34fb078aa5971faa4e01d0bdc90e28093e468ee01000a"
+      }
+    ]
+  },
+  "source_files_published": false,
+  "intermediate_source_reelaboration": {
+    "intentionally_stopped_runs": 2,
+    "exit_codes": [
+      130,
+      130
+    ],
+    "successful_dependency_compiles": [
+      "Item16ImproperLayers",
+      "Item16ExactSlice"
+    ],
+    "reason": "Reuse byte-identical historical proof objects, then recheck all imported proofs in the final trust-zero aggregate. No source was changed. Stopped runs are not reported as passes."
+  }
+}

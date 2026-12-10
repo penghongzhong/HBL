@@ -1,0 +1,3 @@
+'HBL.V7.Item11Reuse.original11_full_environment_double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item16Reuse.original16_full_environment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item17Reuse.original17_full_environment' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,2 @@
+'HBL.V7.Original06Corrected.cutoff_kernel_eq_composition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original06Corrected.original06_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]

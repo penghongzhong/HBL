@@ -1,0 +1,48 @@
+[
+  {
+    "item": 20,
+    "original_statement_unchanged": true,
+    "complete_root": "HBL.V7.Item20.original20_quantitative_and_cutoff_invariant",
+    "source": "HBL/V7/Original20QuantitativeAffine.lean",
+    "source_sha256": "326ac32261b99d140d200b5a8e0515732013f9e302c1e60253b7c70191243b65",
+    "olean_sha256": "b0911a3d8e57572f14de72d5393f3448cc0bffbcb9cc1e22cbde29bf48492457",
+    "strict_command": [
+      "lean",
+      "--trust=0",
+      "-DwarningAsError=true",
+      "-o",
+      "<output.olean>",
+      "HBL/V7/Original20QuantitativeAffine.lean"
+    ],
+    "actual_exit_code": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "log": "strict_logs/item20_strict.log"
+  },
+  {
+    "item": 6,
+    "original_statement_unchanged": false,
+    "complete_root": "HBL.V7.Original06Corrected.original06_corrected",
+    "source": "HBL/V7/Original06Corrected.lean",
+    "source_sha256": "94bd60f7d33010397ea70b272262daa4fe4f978292a4eab037c6be12d3812df5",
+    "olean_sha256": "4802626aed52edea194e95f59fdbb3cfab828808e0c7621291bce1734e23af43",
+    "strict_command": [
+      "lean",
+      "--trust=0",
+      "-DwarningAsError=true",
+      "-o",
+      "<output.olean>",
+      "HBL/V7/Original06Corrected.lean"
+    ],
+    "actual_exit_code": 0,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "log": "strict_logs/original06_corrected_strict.log"
+  }
+]
