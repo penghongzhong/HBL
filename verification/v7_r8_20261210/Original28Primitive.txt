@@ -1,0 +1,2 @@
+'HBL.V7.Item28.PL.smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.PL.free' depends on axioms: [propext, Classical.choice, Quot.sound]

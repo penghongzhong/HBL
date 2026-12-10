@@ -1,0 +1,4 @@
+'HBL.V7.Item50Mass.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Mass.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Mass.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Mass.mass' depends on axioms: [propext, Classical.choice, Quot.sound]

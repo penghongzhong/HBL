@@ -1,0 +1,5 @@
+'HBL.V7.Item50Energy.pairing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Energy.no_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Energy.mult_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Energy.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Energy.measure_limit' depends on axioms: [propext, Classical.choice, Quot.sound]

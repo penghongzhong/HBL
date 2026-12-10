@@ -1,0 +1,3 @@
+'HBL.V7.Item50Weak.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Weak.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Weak.weak' depends on axioms: [propext, Classical.choice, Quot.sound]

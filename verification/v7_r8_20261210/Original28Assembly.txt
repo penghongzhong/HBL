@@ -1,0 +1,8 @@
+'HBL.V7.Item28.w_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.PL.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.finite_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.Good.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.assemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item28.original28_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]

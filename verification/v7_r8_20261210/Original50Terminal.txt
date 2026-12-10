@@ -1,0 +1,4 @@
+'HBL.V7.Item50Terminal.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Terminal.density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Terminal.scale_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50Terminal.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
