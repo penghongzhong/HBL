@@ -1,0 +1,52 @@
+ok weight logarithmic radial variation
+ok weight logarithmic time variation
+ok velocity derivative
+ok moving second moment derivative
+ok velocity square
+ok second derivative bound identity
+ok moment integral after scaling
+ok radial velocity conjugation 0
+ok radial dilation conjugation 0
+ok radial Laplacian conjugation 0
+ok radial velocity conjugation 1
+ok radial dilation conjugation 1
+ok radial Laplacian conjugation 1
+ok kinetic radial boundary
+ok dilation kinetic boundary
+ok localized radial virial boundary
+ok kinetic and potential chain rule with flux
+ok momentum chain rule with flux
+ok second moment chain rule with flux
+ok full weighted derivative including all source signs and fluxes
+ok kinetic coefficient
+ok moment coefficient
+ok current coefficient
+ok core potential coefficient
+ok base determinant lower bound
+ok weighted determinant
+ok Bernstein conversion
+ok Bernstein coefficients 11/4 55/18 2047/972 176/81 55/36
+ok base and derivative determinant margins 23/360 7/216
+ok real radial zero-mode tail
+ok imaginary radial zero-mode tail
+ok real radial zero-mode derivative
+ok imaginary radial zero-mode derivative
+ok decay margins for mixed and pure neutral pairings 1/12 1/6
+ok decay margins for weighted bubble tails 1/4 1/4
+ok decay margins for cubic error, inner momentum and kinetic exchange 1/4 1/2 1/2
+ok moment scaling for a neutral mode
+ok momentum source scaling
+ok near-field and far-field dyadic rescaling
+ok zero-mode exponent
+ok high frequency exponent
+ok physical Laplacian correction exponent
+ok static forcing margin
+ok shooting forcing margins 17/32 19/96 5/16 7/32
+ok mixed smoothing margin (endpoint equality)
+ok high frequency margins 1/64 95/128 137/384 9/16
+ok first energy integral
+ok second energy integral
+ok second energy error integral
+ok resolvent tail integral
+ok moving lower frequency threshold
+Passed 51 exact checks.

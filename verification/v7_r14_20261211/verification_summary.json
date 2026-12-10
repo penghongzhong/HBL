@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-11",
+  "base": "dc7e6d04a72476d40dad1548008d51197b6cd775",
+  "edition": "v7 R14",
+  "lean": "leanprover/lean4:v4.35.0-rc3",
+  "mode": "Fresh imported context in Lean.Elab.process; Elab.async false; main driver uses lean -j1 --trust=0 -DwarningAsError=true. This is not a full lake rebuild.",
+  "new_theorems": 29,
+  "by_namespace": {
+    "Virial": 9,
+    "Backward": 16,
+    "Adjoint": 4
+  },
+  "theorems": [
+    "HBL.V7.Item50.Virial.weights",
+    "HBL.V7.Item50.Virial.det_bernstein",
+    "HBL.V7.Item50.Virial.det_lower",
+    "HBL.V7.Item50.Virial.kin_lower",
+    "HBL.V7.Item50.Virial.trace_bound",
+    "HBL.V7.Item50.Virial.square_bound",
+    "HBL.V7.Item50.Virial.virial_positive",
+    "HBL.V7.Item50.Virial.energy_positive",
+    "HBL.V7.Item50.Virial.weighted_im",
+    "HBL.V7.Item50.Backward.SegmentDependence.neg",
+    "HBL.V7.Item50.Backward.exit_open",
+    "HBL.V7.Item50.Backward.exit_disjoint",
+    "HBL.V7.Item50.Backward.shooting",
+    "HBL.V7.Item50.Backward.transverse",
+    "HBL.V7.Item50.Backward.increase",
+    "HBL.V7.Item50.Backward.terminal_bound",
+    "HBL.V7.Item50.Backward.absorb",
+    "HBL.V7.Item50.Backward.radiation",
+    "HBL.V7.Item50.Backward.high_frequency",
+    "HBL.V7.Item50.Backward.absolute_rate",
+    "HBL.V7.Item50.Backward.rate_gain",
+    "HBL.V7.Item50.Backward.laplacian_error",
+    "HBL.V7.Item50.Backward.transfer",
+    "HBL.V7.Item50.Adjoint.lift_iff",
+    "HBL.V7.Item50.Adjoint.lift_step",
+    "HBL.V7.Item50.Adjoint.step_budget",
+    "HBL.V7.Item50.Adjoint.dual_iteration",
+    "HBL.V7.Item50.Backward.positive_contact",
+    "HBL.V7.Item50.Backward.shoot_from_contact"
+  ],
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "sympy_checks": 51,
+  "fixed_R10_inherited": {
+    "passed": 49,
+    "total": 50,
+    "open": [
+      1
+    ],
+    "rechecked_all_in_this_run": false
+  },
+  "original_v7_inherited": {
+    "passed": 22,
+    "total": 50
+  },
+  "revised_radial_H2_theorem_formalized": false,
+  "rate_parameters": {
+    "nu": "3/2",
+    "gamma": "0",
+    "L": "(T-t)^2"
+  },
+  "sha256": {
+    "HBL/V7/Original50Virial.lean": "3cbd1a8ef30abf735a02374d3ada1b1191b01e15d380c41a1fb3625d527a2380",
+    "verification/v7_r14_20261211/Driver.lean": "f5940127bf914a599239eb9ab1a64d82d8f51c78920a3bf8becd5877736bf694",
+    "verification/v7_r14_20261211/Original50Virial.txt": "9e593a9b2051fd66399d4e5a11a0d27c12a0b241738cdd6258318fec21fc0a45",
+    "verification/v7_r14_20261211/identities.py": "104f7c77c0155104b46119132fba2ebf3fb31011536927fb36582712eef98d23",
+    "verification/v7_r14_20261211/identities.txt": "2aae4e56791fc87df80808f4b27560043dedb81694f825d17d36b69264f8c7a7",
+    "verification/v7_r14_20261211/replay.sh": "7a34a7fe8843d0f4bd6463082624698f79e8c861cbded80b15ef40590898c51c"
+  }
+}
