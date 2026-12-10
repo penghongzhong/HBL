@@ -1,0 +1,973 @@
+{
+  "task_date_Asia_Shanghai": "2026-12-10",
+  "base_commit": "9f51bb01fa1a77d5428e56780d1db93a6c1b20c1",
+  "branch": "hbl-v7-replay-20261210",
+  "manuscript": {
+    "original_filename": "a=1v7.tex",
+    "original_sha256": "24f23087a88863362d75ceb8f8a361bc95ccb9c2acd24cede8aa8d0a0668c11f",
+    "denominator": 50,
+    "working_filename": "Hartree_v7_44of50_Working_20261210.tex",
+    "working_sha256": "e4170a5cb1c0231c468b917693ea675f0a587ee67b9907d2c1a610acb08878a8",
+    "working_pdf_sha256": "35bd3224fce73ca346f5d80f82a556c396842f83a50a7236f6a130443c9d8c84",
+    "pages": 73,
+    "working_statement_changes": [
+      6,
+      14,
+      18,
+      23,
+      29,
+      30,
+      31,
+      32,
+      33,
+      35,
+      36,
+      37,
+      38,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49
+    ],
+    "notation_only_in_open_statement": [],
+    "labels_unchanged": 278
+  },
+  "baseline": "../v7_r6_20261210/verification_summary.json",
+  "unmodified_statements": {
+    "count": 22,
+    "percent": 44,
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21,
+      22,
+      25,
+      27,
+      34,
+      39,
+      43
+    ],
+    "remaining": [
+      1,
+      6,
+      8,
+      14,
+      18,
+      23,
+      24,
+      26,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      35,
+      36,
+      37,
+      38,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+    ]
+  },
+  "explicit_working_revision": {
+    "count": 44,
+    "percent": 88,
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      25,
+      27,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49
+    ],
+    "remaining": [
+      1,
+      8,
+      24,
+      26,
+      28,
+      50
+    ]
+  },
+  "new_complete_environments": {
+    "23": "HBL.V7.Item23.original23_corrected",
+    "42": "HBL.V7.Item42.original42_corrected",
+    "44": "HBL.V7.Item44.System.original44_corrected",
+    "46": "HBL.V7.Item46.original46_corrected"
+  },
+  "new_original_statement": [],
+  "new_corrected_statements": [
+    23,
+    42,
+    44,
+    46
+  ],
+  "conditional_reformulation": [
+    23,
+    42,
+    44,
+    46
+  ],
+  "partial_only_not_counted": [
+    50
+  ],
+  "whole_manuscript_verified": false,
+  "main_theorem_verified": false,
+  "main_theorem_items": [
+    1,
+    50
+  ],
+  "verification_scope": "Fixed 50 statement environments, ordered as in the supplied v7 source. Four conditional replacements. Coverage counts revised statements, not their applicability to physical solutions. Manual comparison to LaTeX. Local strict replay of 24 new modules and a joint file, with cached prior dependencies. Historical results carried over. No claim of a full rebuild or a remote CI result.",
+  "handoffs": [
+    {
+      "items": [
+        23,
+        24
+      ],
+      "proved": "Same dyadic kernel as the affine-tail code. Uniform expansion and operator and power-log estimates given a bounded map.",
+      "open": "Concrete annular Lq operator realization and Schur proof, moving cutoff."
+    },
+    {
+      "items": [
+        42,
+        44
+      ],
+      "proved": "A finite expansion at fixed r in the squared radial variable, with full moments. Shift and temporal frequency laws. Obstruction to a universal half-integral grid.",
+      "open": "Zero-frequency scalar normalization, actual moment expansions, uniform and differentiated bounds, finite set of slots."
+    },
+    {
+      "items": [
+        44,
+        46,
+        47
+      ],
+      "proved": "Triangular elimination, exact low cancellation, physical residual transfer. The exterior moment derivative and global form test imply decay estimates.",
+      "open": "Verify complete expansion, admissibility, tail and physical derivative rows, Hessian form tests and coordinate changes for the same actual profile."
+    },
+    {
+      "items": [
+        46,
+        47,
+        48,
+        49,
+        50,
+        1
+      ],
+      "proved": "An order-dependent criterion yields the coupling bound and a common late threshold. From diagonal realization and admissibility construct a unique small normalized path and the remainder equation.",
+      "open": "Meet order criterion for actual profiles, construct evolutions and verify norms, domains, source class, full physical equation, maximal time, concentration and energy."
+    }
+  ],
+  "lean": "4.35.0-rc3",
+  "mathlib": "a98628e16c11f5167f16124105ddce53efa9bfe5",
+  "axiom_reports": 102,
+  "axiom_whitelist": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "report_breakdown": {
+    "new_modules": 71,
+    "joint_first_time": 3,
+    "joint_repeated": 25,
+    "joint_previous_round": 3
+  },
+  "distinct_reported_declarations": 77,
+  "declarations": [
+    "HBL.V7.Item23.coeff_formula",
+    "HBL.V7.Item23.expansion",
+    "HBL.V7.Item23.jet_bound",
+    "HBL.V7.Item23.jet_deriv",
+    "HBL.V7.Item23.operator",
+    "HBL.V7.Item23.original23_corrected",
+    "HBL.V7.Item23.poly_deriv",
+    "HBL.V7.Item23.positive_taylor",
+    "HBL.V7.Item23.powerLog_norm",
+    "HBL.V7.Item23.powerLog_scale",
+    "HBL.V7.Item23.scaled_bubble",
+    "HBL.V7.Item23.scaled_kernel",
+    "HBL.V7.Item23.uniform",
+    "HBL.V7.Item42.Data.split",
+    "HBL.V7.Item42.Diagonal.estimate",
+    "HBL.V7.Item42.Diagonal.tail",
+    "HBL.V7.Item42.Jet.estimate",
+    "HBL.V7.Item42.Jet.shift",
+    "HBL.V7.Item42.Jet.step",
+    "HBL.V7.Item42.center",
+    "HBL.V7.Item42.combo_deriv",
+    "HBL.V7.Item42.endpoint_weight",
+    "HBL.V7.Item42.freq",
+    "HBL.V7.Item42.iterate",
+    "HBL.V7.Item42.kernel_row",
+    "HBL.V7.Item42.norm_wave",
+    "HBL.V7.Item42.original42_corrected",
+    "HBL.V7.Item42.outside_lattice",
+    "HBL.V7.Item42.principal",
+    "HBL.V7.Item42.projection",
+    "HBL.V7.Item42.split_parts",
+    "HBL.V7.Item42.vlog_deriv",
+    "HBL.V7.Item44.EulerRow.identify",
+    "HBL.V7.Item44.Hartree.less",
+    "HBL.V7.Item44.Slot.algebra_inverse",
+    "HBL.V7.Item44.Slot.invert",
+    "HBL.V7.Item44.Slot.wave_action",
+    "HBL.V7.Item44.System.cancellation",
+    "HBL.V7.Item44.System.original44_corrected",
+    "HBL.V7.Item44.System.propagate",
+    "HBL.V7.Item44.System.rhs_congr",
+    "HBL.V7.Item44.System.solved_congr",
+    "HBL.V7.Item44.System.sweep",
+    "HBL.V7.Item44.System.transfer",
+    "HBL.V7.Item44.System.unique",
+    "HBL.V7.Item44.coord_deriv",
+    "HBL.V7.Item44.endpoint_frequency",
+    "HBL.V7.Item44.endpoint_lower",
+    "HBL.V7.Item44.inverse_spec",
+    "HBL.V7.Item44.primitive_zero",
+    "HBL.V7.Item44.seven_physical",
+    "HBL.V7.Item44.shift_strict",
+    "HBL.V7.Item44.time_clock",
+    "HBL.V7.Item46.Exterior.late",
+    "HBL.V7.Item46.Exterior.slow",
+    "HBL.V7.Item46.Exterior.square",
+    "HBL.V7.Item46.Hessian.decay",
+    "HBL.V7.Item46.Hessian.late",
+    "HBL.V7.Item46.Jet.rate",
+    "HBL.V7.Item46.ShortTest.estimate",
+    "HBL.V7.Item46.SplitTests.estimate",
+    "HBL.V7.Item46.Test.bound",
+    "HBL.V7.Item46.Test.finite",
+    "HBL.V7.Item46.coupling",
+    "HBL.V7.Item46.of_tests",
+    "HBL.V7.Item46.original46_corrected",
+    "HBL.V7.Item46.threshold",
+    "HBL.V7.Item47.original47_corrected",
+    "HBL.V7.Item48.split_of_trichotomy",
+    "HBL.V7.Item49.Model.original49_corrected",
+    "HBL.V7.Item50.at_order",
+    "HBL.V7.Item50.many_orders",
+    "HBL.V7.Item50.normalized_at_order",
+    "HBL.V7.Item50.order_iff",
+    "HBL.V7.endpoint_off_grid",
+    "HBL.V7.same_dyadic_kernel",
+    "HBL.V7.same_endpoint_weight"
+  ],
+  "strict_checks": [
+    {
+      "source": "HBL/V7/Original42Osc.lean",
+      "source_sha256": "1aceab45c11b54a67f0a1e26e6bfb951efb40bca41dd944475bb42ccbb940bd9",
+      "role": "new",
+      "module": "Original42Osc",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original42Osc.olean",
+        "HBL/V7/Original42Osc.lean"
+      ],
+      "log": "Original42Osc.txt",
+      "log_sha256": "d2afbc27ac88861b8c1a40799d5abd118ea3fddb7148e76e62a143f613e95c7a",
+      "olean_sha256": "4d705484f8eebce9832654d7d4b2f5ed3820a5e9c27c171f66903c73440a9e0d",
+      "seconds": 13.37,
+      "declarations": [
+        "HBL.V7.Item42.norm_wave",
+        "HBL.V7.Item42.Jet.step",
+        "HBL.V7.Item42.Jet.shift",
+        "HBL.V7.Item42.Jet.estimate"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original42Frequency.lean",
+      "source_sha256": "c90dcfd00e67038f6a9ed454991b4551b419dde2c37c49efc63283f569e82e98",
+      "role": "new",
+      "module": "Original42Frequency",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original42Frequency.olean",
+        "HBL/V7/Original42Frequency.lean"
+      ],
+      "log": "Original42Frequency.txt",
+      "log_sha256": "b89896efc8ba626427054534c2d9f81c0821835102eedadc5a2e03148ef5f959",
+      "olean_sha256": "d71dd43ab76463048d1f1fbb867dba00c0c0e9fc5fd5e6aee98a6009808b9e2b",
+      "seconds": 10.21,
+      "declarations": [
+        "HBL.V7.Item42.freq",
+        "HBL.V7.Item42.split_parts"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original44Euler.lean",
+      "source_sha256": "b615fcf5dc917811634deb9f5ad90483b1ce62570b2b7849087532a7682019b2",
+      "role": "new",
+      "module": "Original44Euler",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original44Euler.olean",
+        "HBL/V7/Original44Euler.lean"
+      ],
+      "log": "Original44Euler.txt",
+      "log_sha256": "8f100c98fc31aa85c947234be1fe72e20069f7c061c279c6ed01b5207125dad4",
+      "olean_sha256": "3eabfa503acd7704ae7b36bd16ec82e06d94abd12f8ff9f7d5dd209646f346eb",
+      "seconds": 4.94,
+      "declarations": [
+        "HBL.V7.Item44.coord_deriv",
+        "HBL.V7.Item44.primitive_zero",
+        "HBL.V7.Item44.inverse_spec",
+        "HBL.V7.Item44.EulerRow.identify"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original44Phase.lean",
+      "source_sha256": "10866907c3fd43587f0af2b680ba86561dcbf82a464cdcd3ad2e9766463ee9fb",
+      "role": "new",
+      "module": "Original44Phase",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original44Phase.olean",
+        "HBL/V7/Original44Phase.lean"
+      ],
+      "log": "Original44Phase.txt",
+      "log_sha256": "9664efea8eec6b9b1b5a7310412019ed55df724cd683874ba96cf5ff0c7c0b8f",
+      "olean_sha256": "14601543c523d3c3af4c5a37330a4cf7642a703c6eab53b47c28db38ead7ca35",
+      "seconds": 2.68,
+      "declarations": [
+        "HBL.V7.Item44.Slot.wave_action"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original44Diagonal.lean",
+      "source_sha256": "455f8d298144223557014c53ce412e2a789c53bcb4027ebb44a71769181c11e8",
+      "role": "new",
+      "module": "Original44Diagonal",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original44Diagonal.olean",
+        "HBL/V7/Original44Diagonal.lean"
+      ],
+      "log": "Original44Diagonal.txt",
+      "log_sha256": "83bf761eba3a58207f447929ba7c13e2bd57e1b4c0c2535bd27a549ed5af3479",
+      "olean_sha256": "530ec8f2d9d78b5fd4e2b52bb8abfcbdf785c48ac452d2cd8925f66c893718f4",
+      "seconds": 1.96,
+      "declarations": [
+        "HBL.V7.Item44.Slot.algebra_inverse",
+        "HBL.V7.Item44.Slot.invert"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original44Sources.lean",
+      "source_sha256": "e6a2ff1006190962d41d60ae3442e448aaa44daa05953df48afa60a56ddb6a20",
+      "role": "new",
+      "module": "Original44Sources",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original44Sources.olean",
+        "HBL/V7/Original44Sources.lean"
+      ],
+      "log": "Original44Sources.txt",
+      "log_sha256": "127d55e88415f53147ba9ee71f8fc89f09ca96f433c9389bb1e0754a6cab52e7",
+      "olean_sha256": "6781fd2b2c819ceafbe688c7c10fe9edfa3bb45dc0d0346d49eeb3fda9cda42c",
+      "seconds": 3.54,
+      "declarations": [
+        "HBL.V7.Item44.Hartree.less",
+        "HBL.V7.Item44.System.rhs_congr",
+        "HBL.V7.Item44.System.solved_congr"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original44Recursion.lean",
+      "source_sha256": "64f8d0157ec5fdc6e8742f8e9ab64c06f1be45846cf467a399cefcf0eb6eb00f",
+      "role": "new",
+      "module": "Original44Recursion",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original44Recursion.olean",
+        "HBL/V7/Original44Recursion.lean"
+      ],
+      "log": "Original44Recursion.txt",
+      "log_sha256": "b69d47ce849d0179dc6f67bb1a78e1a686da2d53f73dabb826953ac8deca9cd9",
+      "olean_sha256": "0c5db814afc5bb0fa32208ccb04695943f585dcf145b5fbe22f4169adcf20611",
+      "seconds": 6.04,
+      "declarations": [
+        "HBL.V7.Item44.System.sweep",
+        "HBL.V7.Item44.System.unique",
+        "HBL.V7.Item44.System.cancellation",
+        "HBL.V7.Item44.System.original44_corrected"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original46Tests.lean",
+      "source_sha256": "53090717e21e257c4b8cf05ace7c4ecfbe282f2efb99058e6350d46adbee331b",
+      "role": "new",
+      "module": "Original46Tests",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original46Tests.olean",
+        "HBL/V7/Original46Tests.lean"
+      ],
+      "log": "Original46Tests.txt",
+      "log_sha256": "642ccbb3a08065bc2c54ba7d983a1cf9849d37131a6e1e1bd1f953a047486878",
+      "olean_sha256": "1711ea4f9d2fa7d6015fcda8820bc5ce3da7034d724cb9883808c94fe389f712",
+      "seconds": 11.25,
+      "declarations": [
+        "HBL.V7.Item46.Test.bound",
+        "HBL.V7.Item46.Test.finite",
+        "HBL.V7.Item46.of_tests",
+        "HBL.V7.Item46.SplitTests.estimate"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original46Mass.lean",
+      "source_sha256": "3bc80e45a698ddf98338484c8ec6cbba31768a429c7ef14110dba912c492d06c",
+      "role": "new",
+      "module": "Original46Mass",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original46Mass.olean",
+        "HBL/V7/Original46Mass.lean"
+      ],
+      "log": "Original46Mass.txt",
+      "log_sha256": "fad53f6e57c0be568c1acc5ada9099427742d0186ec0b393605c3d76df6e0022",
+      "olean_sha256": "7b14279b606a4288bd469eff1fdeba83f8d0ac3d031fd338d390870694d511c8",
+      "seconds": 19.3,
+      "declarations": [
+        "HBL.V7.Item46.Jet.rate",
+        "HBL.V7.Item46.Exterior.slow",
+        "HBL.V7.Item46.Exterior.square"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original46Operator.lean",
+      "source_sha256": "a8c6eebfb63aa063a00a7ddc87758f8be0120aecd22e6ec9504a97bfd396a295",
+      "role": "new",
+      "module": "Original46Operator",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original46Operator.olean",
+        "HBL/V7/Original46Operator.lean"
+      ],
+      "log": "Original46Operator.txt",
+      "log_sha256": "e543c1bf7b5b0d224aa7bec8f7afa4633ca7a5a0e74c6080aaceed8093c39fa3",
+      "olean_sha256": "15ccffa84a28c267268e75ec264c3ba3286013ac78c9bef7d55d99f3e1f4b6a2",
+      "seconds": 203.29,
+      "declarations": [
+        "HBL.V7.Item46.ShortTest.estimate",
+        "HBL.V7.Item46.Hessian.decay"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original46Coupling.lean",
+      "source_sha256": "b1f9f69831f5dd7cd5adfd14d5442a8ca2272f03d429081ebd342b3217215e5b",
+      "role": "new",
+      "module": "Original46Coupling",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original46Coupling.olean",
+        "HBL/V7/Original46Coupling.lean"
+      ],
+      "log": "Original46Coupling.txt",
+      "log_sha256": "011b04cfe10c5e9fe13681f09404ee9a79fcd0f34128584a37e9c66ba32ebde6",
+      "olean_sha256": "b259b657ede056765e259807e805dd3ae8ee9d819282510bca3981124e63a552",
+      "seconds": 66.42,
+      "declarations": [
+        "HBL.V7.Item46.Exterior.late",
+        "HBL.V7.Item46.Hessian.late",
+        "HBL.V7.Item46.coupling"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original42Iterate.lean",
+      "source_sha256": "ee4470a21a90af81f2dbc902add0ed86049715a10e44f225711a4592fdfc7cfb",
+      "role": "new",
+      "module": "Original42Iterate",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original42Iterate.olean",
+        "HBL/V7/Original42Iterate.lean"
+      ],
+      "log": "Original42Iterate.txt",
+      "log_sha256": "e4b79da18b5b3895eb9d5d9447a2c23e76133513af2e5a993649cbb8236ebf70",
+      "olean_sha256": "d2f7c019c7c6cf77a5e54285d253b5cd58e7ee373b0ffe6da26ec822107aab63",
+      "seconds": 18.65,
+      "declarations": [
+        "HBL.V7.Item42.iterate"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original42Pole.lean",
+      "source_sha256": "fd7297114594749083e9d9c8363ffb1ae65f814811096373d3d8bacc867bc113",
+      "role": "new",
+      "module": "Original42Pole",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original42Pole.olean",
+        "HBL/V7/Original42Pole.lean"
+      ],
+      "log": "Original42Pole.txt",
+      "log_sha256": "12d3d67ff1c289ec14153475ceaff108855f70986a35faa0d4b63f9210a1ab23",
+      "olean_sha256": "9f09baca161bcfe6dd8c85c4b1303593c7d4126fddd486e03531c1b48ed31243",
+      "seconds": 4.39,
+      "declarations": [
+        "HBL.V7.Item42.vlog_deriv",
+        "HBL.V7.Item42.combo_deriv",
+        "HBL.V7.Item42.projection"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original42Diagonal.lean",
+      "source_sha256": "67b53b99765a9be735ef3f7906db425d8435c3cb800977166214219f2b5dc81b",
+      "role": "new",
+      "module": "Original42Diagonal",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original42Diagonal.olean",
+        "HBL/V7/Original42Diagonal.lean"
+      ],
+      "log": "Original42Diagonal.txt",
+      "log_sha256": "a3d4186f83edeaca3a3146064631c8c8a0a388a924bb3a44c80e693a7e4d6d07",
+      "olean_sha256": "be21a9a12535788053a1d20612ec3d7534669865d2b0df91a2787d78cd8ceb40",
+      "seconds": 5.01,
+      "declarations": [
+        "HBL.V7.Item42.Diagonal.tail",
+        "HBL.V7.Item42.Diagonal.estimate"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original42Radial.lean",
+      "source_sha256": "58e01286a5d8901ba12d84ed916d9f39385036c339be7d8c95d421bc6693e4a2",
+      "role": "new",
+      "module": "Original42Radial",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original42Radial.olean",
+        "HBL/V7/Original42Radial.lean"
+      ],
+      "log": "Original42Radial.txt",
+      "log_sha256": "b5aeef1deffa766e84f72aaab05656f774e7c1a53e952b3defbf8db375aace40",
+      "olean_sha256": "0ac51ceefce6d5914ef525df81bdcd88662959e2dc84e284b4e51bee498f01ed",
+      "seconds": 3.0,
+      "declarations": [
+        "HBL.V7.Item42.kernel_row",
+        "HBL.V7.Item42.center",
+        "HBL.V7.Item42.Data.split"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original44Physical.lean",
+      "source_sha256": "fee78bfc1ebdc981248c5cdc72f60485ad5edcf66d39d21663b351d6c7750da5",
+      "role": "new",
+      "module": "Original44Physical",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original44Physical.olean",
+        "HBL/V7/Original44Physical.lean"
+      ],
+      "log": "Original44Physical.txt",
+      "log_sha256": "88a91da759e59450fd6e987ff4200db71c4fcc36e9f6892231396fc89ab31680",
+      "olean_sha256": "777eb53bea4140335e036141fa396f97089161b867d7da0d33a88a96c1dcc6f7",
+      "seconds": 3.36,
+      "declarations": [
+        "HBL.V7.Item44.seven_physical",
+        "HBL.V7.Item44.time_clock",
+        "HBL.V7.Item44.System.propagate",
+        "HBL.V7.Item44.System.transfer"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original46Package.lean",
+      "source_sha256": "a6e3616b3a6187c50418fcc0d7f97acaf33081d40d275b3872ddd069d4957dc5",
+      "role": "new",
+      "module": "Original46Package",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original46Package.olean",
+        "HBL/V7/Original46Package.lean"
+      ],
+      "log": "Original46Package.txt",
+      "log_sha256": "dcb1f1f7413c07c1efaff1bedef9ee2d3120f5df07a875168d72fea060379b08",
+      "olean_sha256": "c27b5558b81970f9e83bded6d4e37bcea8b456af58d51164e1cd133a39b36733",
+      "seconds": 5.02,
+      "declarations": [
+        "HBL.V7.Item46.threshold",
+        "HBL.V7.Item46.original46_corrected"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original23Taylor.lean",
+      "source_sha256": "2d7aa17bd9f9adaee1786cf6dd1ec4fea9511af3f59cec9da7a2b63e310bb6d9",
+      "role": "new",
+      "module": "Original23Taylor",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original23Taylor.olean",
+        "HBL/V7/Original23Taylor.lean"
+      ],
+      "log": "Original23Taylor.txt",
+      "log_sha256": "b62a154da0394c0b2f7853c65f33c67d8f93efd5aaa184748967e1954e3da573",
+      "olean_sha256": "cfc57d53777e4e1828bb88966d219f86854208d452b489cde2106a91014ce80d",
+      "seconds": 2.75,
+      "declarations": [
+        "HBL.V7.Item23.poly_deriv",
+        "HBL.V7.Item23.positive_taylor",
+        "HBL.V7.Item23.jet_deriv",
+        "HBL.V7.Item23.jet_bound",
+        "HBL.V7.Item23.expansion"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original23Kernel.lean",
+      "source_sha256": "ac53195461ed7b55591fd78f1d8601aa9709dda3b28e69e8111cc13c503c863a",
+      "role": "new",
+      "module": "Original23Kernel",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original23Kernel.olean",
+        "HBL/V7/Original23Kernel.lean"
+      ],
+      "log": "Original23Kernel.txt",
+      "log_sha256": "ce1a61ec119380049943d500fa01ecd852deea28aca3f6ad8b78683b127eaab3",
+      "olean_sha256": "0604dd5fbb9e28673598bfcfa738ad00f4942bc0279936b157c78915bc6236d8",
+      "seconds": 3.9,
+      "declarations": [
+        "HBL.V7.Item23.coeff_formula",
+        "HBL.V7.Item23.scaled_bubble",
+        "HBL.V7.Item23.scaled_kernel"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original23Op.lean",
+      "source_sha256": "d496c6548cb51dbb9927a31ad358cc4b9f672db4fcb323a7d2f12cf5f62ef36d",
+      "role": "new",
+      "module": "Original23Op",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original23Op.olean",
+        "HBL/V7/Original23Op.lean"
+      ],
+      "log": "Original23Op.txt",
+      "log_sha256": "975627a64c69879f35a799e227427821f69412805887b9af766796763b713b6e",
+      "olean_sha256": "b193f43e027739091c78455ea679dc7da5383903f60ea4cd95778d81b44ca2c6",
+      "seconds": 3.3,
+      "declarations": [
+        "HBL.V7.Item23.powerLog_scale",
+        "HBL.V7.Item23.powerLog_norm",
+        "HBL.V7.Item23.original23_corrected",
+        "HBL.V7.Item23.uniform",
+        "HBL.V7.Item23.operator"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original42Result.lean",
+      "source_sha256": "5612b4b14d830b6db3eef3606baac6cecf3b16e4c0824e974b2cb1111c57c922",
+      "role": "new",
+      "module": "Original42Result",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original42Result.olean",
+        "HBL/V7/Original42Result.lean"
+      ],
+      "log": "Original42Result.txt",
+      "log_sha256": "078d638a62e8554cdee0eb5c238c8a89c3a2be94ca9ba290c2d572feacd387a7",
+      "olean_sha256": "e17413036a2e43114c755076e162f44330797c575f2d5c98ffcd47404af07a40",
+      "seconds": 2.62,
+      "declarations": [
+        "HBL.V7.Item42.original42_corrected",
+        "HBL.V7.Item42.principal",
+        "HBL.V7.Item42.endpoint_weight",
+        "HBL.V7.Item42.outside_lattice"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original50Order.lean",
+      "source_sha256": "c01e752810acf2a70b72c81d107945230cc054a380f477016558c1f5b28838ab",
+      "role": "new",
+      "module": "Original50Order",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original50Order.olean",
+        "HBL/V7/Original50Order.lean"
+      ],
+      "log": "Original50Order.txt",
+      "log_sha256": "0b48623b6dcf3401eab9edd379c3888773d9850c196eff779d4c877aa6b57451",
+      "olean_sha256": "5896d8bdba2722f07cc2e2c24bf9d181d23601c9bfe47bc6bafe8faa261cc696",
+      "seconds": 2.41,
+      "declarations": [
+        "HBL.V7.Item50.order_iff",
+        "HBL.V7.Item50.many_orders",
+        "HBL.V7.Item50.at_order"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original44Endpoint.lean",
+      "source_sha256": "982bd28d72cbc31bf0c4d0fe0eb44c0f2f1baa75bedad5d1954232456d79bc8b",
+      "role": "new",
+      "module": "Original44Endpoint",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original44Endpoint.olean",
+        "HBL/V7/Original44Endpoint.lean"
+      ],
+      "log": "Original44Endpoint.txt",
+      "log_sha256": "ad22128ad62e915a9a01f399c3205616b11b90024d22a0622851226a8e2df7b6",
+      "olean_sha256": "3a9c4024c53a5c777bc3f6229d0ee8ca00f4352b3199c95e0a67951a74bf5a06",
+      "seconds": 2.02,
+      "declarations": [
+        "HBL.V7.Item44.endpoint_frequency",
+        "HBL.V7.Item44.shift_strict",
+        "HBL.V7.Item44.endpoint_lower"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original50Normalized.lean",
+      "source_sha256": "b1ec50a6f2111e755dbc346251f35185103285e31c91f71f976ab75573611177",
+      "role": "new",
+      "module": "Original50Normalized",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original50Normalized.olean",
+        "HBL/V7/Original50Normalized.lean"
+      ],
+      "log": "Original50Normalized.txt",
+      "log_sha256": "8e7b976ab0187d2c3e775fd944762a481f9fba6d33b317217b75f39557a743af",
+      "olean_sha256": "8a6f87e440693e1ca1b7a853ccd4f1b474cf477dce06f9bfaf4d1f4d4739b801",
+      "seconds": 2.48,
+      "declarations": [
+        "HBL.V7.Item50.normalized_at_order"
+      ]
+    },
+    {
+      "source": "verification/v7_r7_20261210/Joint.lean",
+      "source_sha256": "f444efb1ef028db2756b73996657b454063d0d8429e721c6828d10226f6dbb10",
+      "role": "joint",
+      "module": "Joint",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j1",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "verification/v7_r7_20261210/Joint.olean",
+        "verification/v7_r7_20261210/Joint.lean"
+      ],
+      "log": "Joint.txt",
+      "log_sha256": "a7a340dfe12435da554be85c97cf77d9772d1518391252f2773bfde3cdbe25ad",
+      "olean_sha256": "984f2abf385d3c7728424c41e938609e18f74b7ee70937c15e98d5788276f40e",
+      "seconds": 38.46,
+      "declarations": [
+        "HBL.V7.same_dyadic_kernel",
+        "HBL.V7.same_endpoint_weight",
+        "HBL.V7.endpoint_off_grid",
+        "HBL.V7.Item23.scaled_kernel",
+        "HBL.V7.Item23.coeff_formula",
+        "HBL.V7.Item23.operator",
+        "HBL.V7.Item23.original23_corrected",
+        "HBL.V7.Item42.kernel_row",
+        "HBL.V7.Item42.projection",
+        "HBL.V7.Item42.Diagonal.estimate",
+        "HBL.V7.Item42.original42_corrected",
+        "HBL.V7.Item42.principal",
+        "HBL.V7.Item44.endpoint_frequency",
+        "HBL.V7.Item44.endpoint_lower",
+        "HBL.V7.Item44.Slot.wave_action",
+        "HBL.V7.Item44.Slot.invert",
+        "HBL.V7.Item44.System.original44_corrected",
+        "HBL.V7.Item44.seven_physical",
+        "HBL.V7.Item44.time_clock",
+        "HBL.V7.Item44.System.transfer",
+        "HBL.V7.Item46.Jet.rate",
+        "HBL.V7.Item46.Hessian.decay",
+        "HBL.V7.Item46.original46_corrected",
+        "HBL.V7.Item46.threshold",
+        "HBL.V7.Item47.original47_corrected",
+        "HBL.V7.Item48.split_of_trichotomy",
+        "HBL.V7.Item49.Model.original49_corrected",
+        "HBL.V7.Item50.order_iff",
+        "HBL.V7.Item50.many_orders",
+        "HBL.V7.Item50.at_order",
+        "HBL.V7.Item50.normalized_at_order"
+      ]
+    }
+  ]
+}

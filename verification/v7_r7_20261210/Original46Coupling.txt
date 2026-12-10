@@ -1,0 +1,3 @@
+'HBL.V7.Item46.Exterior.late' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item46.Hessian.late' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item46.coupling' depends on axioms: [propext, Classical.choice, Quot.sound]

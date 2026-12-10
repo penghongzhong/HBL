@@ -1,0 +1,3 @@
+'HBL.V7.Item44.endpoint_frequency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.shift_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.endpoint_lower' depends on axioms: [propext, Classical.choice, Quot.sound]

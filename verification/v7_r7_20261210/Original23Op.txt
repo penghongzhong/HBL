@@ -1,0 +1,5 @@
+'HBL.V7.Item23.powerLog_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.powerLog_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.original23_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.operator' depends on axioms: [propext, Classical.choice, Quot.sound]

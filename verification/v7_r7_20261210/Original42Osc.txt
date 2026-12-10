@@ -1,0 +1,4 @@
+'HBL.V7.Item42.norm_wave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item42.Jet.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item42.Jet.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item42.Jet.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]

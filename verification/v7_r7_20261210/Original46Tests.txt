@@ -1,0 +1,4 @@
+'HBL.V7.Item46.Test.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item46.Test.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item46.of_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item46.SplitTests.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]

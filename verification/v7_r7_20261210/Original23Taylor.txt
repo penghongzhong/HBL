@@ -1,0 +1,5 @@
+'HBL.V7.Item23.poly_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.positive_taylor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.jet_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.jet_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item23.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]

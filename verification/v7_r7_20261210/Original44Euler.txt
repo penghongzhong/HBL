@@ -1,0 +1,4 @@
+'HBL.V7.Item44.coord_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.primitive_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.inverse_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.EulerRow.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
