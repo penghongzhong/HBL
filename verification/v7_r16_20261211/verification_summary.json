@@ -1,0 +1,33 @@
+{
+  "project": "3D energy-critical Hartree v7",
+  "round": "R16",
+  "date": "2026-12-11",
+  "branch": "hbl-v7-replay-20261210",
+  "base_commit": "a84dc0a653beb9254a0b3a62fba32fc842ccb15c",
+  "revised_R10_count_inherited": 49,
+  "denominator": 50,
+  "unchanged_original_count_inherited": 22,
+  "new_counted_env": 0,
+  "verified_lean_new_this_turn": false,
+  "new_paper_lemmas": [
+    "exact localized Hartree virial symmetrization",
+    "nonpositive cutoff kernel and M^-2 truncation bound",
+    "critical L6 HLS tail bound",
+    "exact ground state M^-2 constant",
+    "real linearized Hartree quadratic form continuity in L6"
+  ],
+  "sympy_exact_checks": 21,
+  "axiom_audit_new_this_turn": null,
+  "main_existence_verified": false,
+  "unproved_dependencies": [
+    "full PDE linearized derivative identity to energy budget",
+    "neutral and hyperbolic channel shell bounds",
+    "actual profile residual estimates",
+    "compactness and shooting with PDE"
+  ],
+  "files": {
+    "Hartree_v7_R16_Nonlocal_Virial_CN_20261211.md": "9ccd8fade3c78e29c6b35224796945a85aa9a722842da1aed31238fe59b85dd8",
+    "Hartree_v7_R16_nonlocal_virial_check.py": "201f871fd78b28166589e9eddad5f3051701e79d3c9458d0f6daee6e63482244",
+    "Hartree_v7_R16_nonlocal_virial_check.txt": "7f262506a3f10958378fbda5b08c58a751e1295986c91794b65b4f6526c32d19"
+  }
+}

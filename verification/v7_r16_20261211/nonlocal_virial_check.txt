@@ -1,0 +1,23 @@
+ok: quartic density derivative
+ok: Hartree derivative scalar identity
+ok: cutoff radial derivative
+ok: localized vector-field divergence
+ok: local virial defect polynomial
+ok: quadratic defect majorant
+ok: cutoff distance to unity
+ok: radial Jacobian eigenvalue
+ok: unit Jacobian deficit
+ok: ground W6 integral
+ok: ground second moment W6
+ok: ground total nonlinear virial
+ok: ground interaction J0
+ok: ground weighted interaction J2
+ok: generic J2 error coefficient
+ok: sharp ground error coefficient
+ok: ground asymptotic integrand
+ok: unit-radius nonlinear virial exact
+ok: unit-radius localization defect
+ok: complex-real first variation
+ok: two-point Hartree second variation
+R16 algebra and integrals: PASS 21 exact checks
+No PDE existence or Lean kernel verification is claimed.
