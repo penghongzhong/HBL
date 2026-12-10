@@ -1,0 +1,15 @@
+ok ground equation
+ok Hminus B
+ok B offset
+ok B drift constant
+ok free pair
+ok quadratic
+ok quartic
+ok quartic real
+ok quartic imaginary
+ok quartic transport
+ok C3 leading sign
+ok fifth Laplacian
+ok fifth bi-Laplacian
+ok log transport polynomial
+ok leading logarithm at matching scale

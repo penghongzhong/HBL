@@ -1,0 +1,47 @@
+{
+  "task_date_Asia_Shanghai": "2026-12-10",
+  "base_commit": "62fe0085d3025772636eb0eabfa2759154370229",
+  "branch": "hbl-v7-replay-20261210",
+  "toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "command": "lean -j1 --trust=0 -DwarningAsError=true driver12.lean",
+  "driver": "Lean.Elab.process, Elab.async=false, fresh environment from imports Lean.Elab.Frontend and HBL.V7.Original50Splice; no independent .olean build claimed",
+  "input": "allaudit10",
+  "input_sha256": "68ef1a3ab84aacf262c760af2d0ec0c7b453285cacdeb7ebcd8b1f6cba7d167d",
+  "sha256": {
+    "HBL/V7/Original50Moving.lean": "75e42302506049a92d1150bbd06a1beb00342af69b1ff84d1691a71fe94f38a2",
+    "verification/v7_r12_20261210/Original50Moving.txt": "2bba299313ded6530e9eacccee17ecb08bc277e1c2cd4490ea582bd4a675149f",
+    "verification/v7_r12_20261210/Driver.lean": "f6c580f6d579a314798ec68895f3c615843727ff506eda4c167f5c7ab608e179",
+    "verification/v7_r12_20261210/replay.sh": "ea020cd361572dfe38f826e6112be3957123ff5c1c2a98b007d5ffaa849aef5b",
+    "HBL/V7/Original50Splice.lean": "8e8c7fa93dcec355a196e9c3d604ae88e79d0456703474d6c79e9920b5bf01a7",
+    "verification/v7_r12_20261210/identities.py": "a4942da699db75b82f01c8f6e0ab6ffcda8b8d1a2bb1a1e0fe3e5ddee1b2383b",
+    "verification/v7_r12_20261210/identities.txt": "be33b47b642faef5c1e92a8f714a7f8d0b9db0a6dd5f2f06795fcb78e7b23a07"
+  },
+  "new_module_theorems": 82,
+  "printed_declarations": 82,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "warnings": 0,
+  "errors": 0,
+  "added_axioms": 0,
+  "placeholders": 0,
+  "positive_existence_proof": false,
+  "counters_inherited_from_R11": {
+    "original_unchanged": 22,
+    "revised_R9": 48,
+    "revised_R10": 49,
+    "R11_implications": 50,
+    "denominator": 50,
+    "positive_new_slots": 0
+  },
+  "scope": "The limiting identities require a trace decomposition. The obstruction requires projected estimates and a differential local mass bound. The paper's residual estimates are not kernel checked.",
+  "driver_exit_status": 0,
+  "algebra": {
+    "sympy": "1.14.0",
+    "identities": 15,
+    "passed": 15
+  },
+  "paper_notes_sha256": "ceb67647f9ac17f2d324f02ea50a32631dc5aa599880e6691dd526e1bb158a72"
+}
