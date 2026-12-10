@@ -1,0 +1,42 @@
+{
+  "task_date_Asia_Shanghai": "2026-12-10",
+  "base_commit": "cd9f5402807e63f43802bc551cf6c39331d42d96",
+  "branch": "hbl-v7-replay-20261210",
+  "toolchain": "leanprover/lean4:v4.35.0-rc3",
+  "command": "lean -j1 --trust=0 -DwarningAsError=true driver13.lean",
+  "driver": "Lean.Elab.process, Elab.async=false, fresh environment from imports Lean.Elab.Frontend and HBL.V7.Original50Splice, replaying R12 then R13 in sequence. No independent .olean build claimed.",
+  "input": "allaudit9",
+  "R12_printed_declarations": 82,
+  "R12_matches_recorded_log": true,
+  "input_sha256": "62bf523700194953b1a60640654ba529ddc6ff17c885fb56ca132672a53519c9",
+  "sha256": {
+    "HBL/V7/Original50Endpoint.lean": "1e5d02b3911c184333f8fbe2f9f8e6a15bca9916b83efa82e45c38d3cfaf3dd2",
+    "verification/v7_r13_20261210/identities.py": "a508cefedaa3e7fac9a44ea6cda4d94c45ccdabdaa080fac26cfed1b3465c5d2",
+    "verification/v7_r13_20261210/identities.txt": "55cd4646ca627c76c7d5a9405ed3ad3bbe2651a7070301b58768950bce32c7b1",
+    "verification/v7_r13_20261210/Original50Endpoint.txt": "c5002d4fc9a8f66a5ad0d62ff79b5267b8dd49fe38e42ae4941ea0c0cad4206a",
+    "verification/v7_r13_20261210/Driver.lean": "db35158e971238e4daf3d6a051675d3e2224d1efd033bf5b9f028b991423749c",
+    "verification/v7_r13_20261210/replay.sh": "81d527057071ea52c0b84a075707b326848d54d831702fc59c583eaa1da6bad7",
+    "HBL/V7/Original50Moving.lean": "75e42302506049a92d1150bbd06a1beb00342af69b1ff84d1691a71fe94f38a2"
+  },
+  "new_module_theorems": 40,
+  "printed_declarations": 40,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "warnings": 0,
+  "errors": 0,
+  "added_axioms": 0,
+  "placeholders": 0,
+  "positive_existence_proof": false,
+  "counters_inherited_from_R11": {
+    "original_unchanged": 22,
+    "revised_R9": 48,
+    "revised_R10": 49,
+    "R11_implications": 50,
+    "denominator": 50,
+    "positive_new_slots": 0
+  },
+  "scope": "Conditional endpoint criterion on the actual nonlinear source family, diagonalization, interpolation and scalar tail estimates. Concrete spatial realization, trace inputs and a bounded linearized solution operator with the required regularity remain to be supplied. The spatial residual estimates in the paper are not kernel checked."
+}

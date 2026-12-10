@@ -1,0 +1,40 @@
+ok bubble equation
+ok quartic concentration mass
+ok squared Laplacian norm
+ok Laplacian norm
+ok imaginary direction B
+ok B offset
+ok B drift
+ok A tail source
+ok C3 tail source
+ok free leading pair
+ok quadratic pair
+ok quartic triple
+ok remote phase current
+ok weighted phase current
+ok P homogeneous
+ok G forcing
+ok logarithmic transport
+ok S primitive
+ok variation of constants
+ok Fresnel primitive
+ok b_in residual
+ok b_out residual
+ok outer slow truncation
+ok inner cubic remainder
+ok outer inverse tail
+ok transition commutator
+ok U5 physical match
+ok U3 physical match
+ok U1 physical match
+ok Q leading coefficient
+ok outer Laplacian
+ok transition matching
+ok inner inverse tail
+ok outer inverse match
+ok physical scaling
+ok linear M plus N
+ok outer singular cancellation
+ok leading cubic expansion
+ok physical cancellation
+Passed 39 exact checks.
