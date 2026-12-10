@@ -1,0 +1,6 @@
+'HBL.V7.Item36.endpoint_of_osc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item36.after_subtraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item36.one_term_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item36.endpoint_of_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item36.one_term_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item36.one_term_to_filtration' depends on axioms: [propext, Classical.choice, Quot.sound]

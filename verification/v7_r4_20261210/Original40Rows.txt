@@ -1,0 +1,4 @@
+'HBL.V7.Item40.System.finite_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item40.System.correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item40.System.unique_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item40.System.coefficient_elimination' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,3 @@
+'HBL.V7.Item40.control_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item40.System.original40_staged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item40.System.core_for_assembly' depends on axioms: [propext, Classical.choice, Quot.sound]

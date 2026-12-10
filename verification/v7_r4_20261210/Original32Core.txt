@@ -1,0 +1,7 @@
+'HBL.V7.Original32.radial_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original32.moment_shift_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original32.remainder_iterated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original32.remainder_hasDerivAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original32.jet_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original32.origin_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original32.remote_to_inner_core' depends on axioms: [propext, Classical.choice, Quot.sound]

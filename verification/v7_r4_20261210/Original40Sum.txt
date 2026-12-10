@@ -1,0 +1,3 @@
+'HBL.V7.Item40.valid_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item40.controlled_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item40.inner_control' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,2 @@
+'HBL.V7.Original27.local_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original27.localized_subtraction' depends on axioms: [propext, Classical.choice, Quot.sound]

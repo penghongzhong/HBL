@@ -1,0 +1,6 @@
+'HBL.V7.PhysicalReturn.scaling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.PhysicalReturn.transient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.PhysicalReturn.transient_vanishes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.PhysicalReturn.inner_rates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.PhysicalReturn.inner_vanishes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.PhysicalReturn.first_inner_vanishes' depends on axioms: [propext, Classical.choice, Quot.sound]

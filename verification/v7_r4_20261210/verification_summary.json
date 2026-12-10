@@ -1,0 +1,830 @@
+{
+  "task_date_Asia_Shanghai": "2026-12-10",
+  "base_commit": "7218a9b9c9d104cb118f2e22d670222f1c19bab5",
+  "branch": "hbl-v7-replay-20261210",
+  "manuscript": {
+    "original_filename": "a=1v7.tex",
+    "original_sha256": "24f23087a88863362d75ceb8f8a361bc95ccb9c2acd24cede8aa8d0a0668c11f",
+    "denominator": 50,
+    "working_filename": "Hartree_v7_30of50_Working_20261210.tex",
+    "working_sha256": "eb26cc25189816d5c385bc59f8f292649130f6b38ba32025a50b683dc6ffc9c1",
+    "working_statement_changes": [
+      6,
+      14,
+      18,
+      32,
+      35,
+      36,
+      38,
+      40
+    ],
+    "working_pdf_sha256": "3a0e0ba53713ca5965b78dc14fe0fabcd16d1fd810db0dbbbbef546fa5f36524",
+    "notation_only_in_open_statement": [
+      46
+    ]
+  },
+  "baseline": "../v7_r3_20261210/verification_summary.json",
+  "unmodified_statements": {
+    "count": 22,
+    "percent": 44,
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21,
+      22,
+      25,
+      27,
+      34,
+      39,
+      43
+    ],
+    "remaining": [
+      1,
+      6,
+      8,
+      14,
+      18,
+      23,
+      24,
+      26,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      35,
+      36,
+      37,
+      38,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+    ]
+  },
+  "explicit_working_revision": {
+    "count": 30,
+    "percent": 60,
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      25,
+      27,
+      32,
+      34,
+      35,
+      36,
+      38,
+      39,
+      40,
+      43
+    ],
+    "remaining": [
+      1,
+      8,
+      23,
+      24,
+      26,
+      28,
+      29,
+      30,
+      31,
+      33,
+      37,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+    ]
+  },
+  "new_complete_environments": {
+    "27": "HBL.V7.Original27.original27_powerlog",
+    "36": "HBL.V7.Item36.original36_corrected",
+    "38": "HBL.V7.Original38.original38_exterior_monopole",
+    "40": "HBL.V7.Item40.System.coefficient_elimination"
+  },
+  "new_original_statement": [
+    27
+  ],
+  "new_corrected_statements": [
+    36,
+    38,
+    40
+  ],
+  "conditional_reformulation": [
+    40
+  ],
+  "whole_manuscript_verified": false,
+  "main_theorem_verified": false,
+  "main_theorem_items": [
+    1,
+    50
+  ],
+  "verification_scope": "Fixed 50 environments. Cumulative local verification. Paper-to-Lean correspondence is manually reviewed. Recompiled 5 previous module sources, 14 new module sources, and 1 joint audit. Remaining prior claims use the baseline records. Other dependencies use cached build products. Each -o path is relative to a separate output root prepended to LEAN_PATH.",
+  "handoffs": [
+    {
+      "items": [
+        22,
+        27,
+        29
+      ],
+      "proved": "Same radial operator, power-log solutions, finite resonant subtraction, localized commutator and reconstruction.",
+      "open": "Outgoing normalization and differentiated estimates at infinity for item 29."
+    },
+    {
+      "items": [
+        35,
+        36,
+        40,
+        47
+      ],
+      "proved": "Common radial densities, time derivatives, finite sum bound and conditional elimination in a finitely staged rule system. Two physical-return limits under profile hypotheses.",
+      "open": "Exhibit the Hartree inverse catalogue, check phase and endpoint bounds and identify every residual coefficient, including the remaining gluing terms."
+    },
+    {
+      "items": [
+        32,
+        38,
+        39,
+        46
+      ],
+      "proved": "Bare coefficient from the radial log kernel enters the equation with one kappa. Moving scalar C2 envelope assuming a uniform second moment.",
+      "open": "Moment assumptions for the actual profile, operator estimates and time derivatives."
+    }
+  ],
+  "partial_only_not_counted": [
+    29,
+    46,
+    47
+  ],
+  "lean": "4.35.0-rc3",
+  "mathlib": "a98628e16c11f5167f16124105ddce53efa9bfe5",
+  "strict_checks": [
+    {
+      "source": "HBL/V7/Original22Frobenius.lean",
+      "source_sha256": "066af025e909d4192bbb89c593d7a7be999efdc099d5f878e5ab6655cb2a99a1",
+      "role": "prior_dependency",
+      "module": "Original22Frobenius",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original22Frobenius.olean",
+        "HBL/V7/Original22Frobenius.lean"
+      ],
+      "log": "Original22Frobenius.txt",
+      "log_sha256": "992601cf9f7442f3ab38610743a085f8a3d8145c5750255826e1c62192c5018c",
+      "olean_sha256": "0ac429816adfc36a354762102727bfc56d8db404d267737aceffc5458fd0425f",
+      "seconds": 13.05,
+      "declarations": [
+        "HBL.V7.Original22.original22_frobenius"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original32Core.lean",
+      "source_sha256": "7a4edf3cd5862b5a3240fa7bec8ed519bac8f8a6ab586a87eae9d9bfbcb2b20c",
+      "role": "prior_dependency",
+      "module": "Original32Core",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original32Core.olean",
+        "HBL/V7/Original32Core.lean"
+      ],
+      "log": "Original32Core.txt",
+      "log_sha256": "aaf4ca6ad9430f54483d875c42cc8c0b8b0950a01c1c505b1ed4965ce248a217",
+      "olean_sha256": "597be3fae78cc98d388b37f542f5407a64850a19717a2606207094d7a2697c5b",
+      "seconds": 36.83,
+      "declarations": [
+        "HBL.V7.Original32.radial_series",
+        "HBL.V7.Original32.moment_shift_bound",
+        "HBL.V7.Original32.remainder_iterated",
+        "HBL.V7.Original32.remainder_hasDerivAt",
+        "HBL.V7.Original32.jet_bound",
+        "HBL.V7.Original32.origin_value",
+        "HBL.V7.Original32.remote_to_inner_core"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original32LogKernel.lean",
+      "source_sha256": "7b42340ac45c82817f1aa537f0c5b773f0ed92146ec4494ac882bbead529d06a",
+      "role": "prior_dependency",
+      "module": "Original32LogKernel",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original32LogKernel.olean",
+        "HBL/V7/Original32LogKernel.lean"
+      ],
+      "log": "Original32LogKernel.txt",
+      "log_sha256": "d9d04405610349656a35e7b151b54ca2d02b9daa335555a018b8633fd790c998",
+      "olean_sha256": "fd277da2fe70f62cb97cf11ad474a0f4c76912ceb66ae6ac283643d6e7853fc1",
+      "seconds": 3.57,
+      "declarations": [
+        "HBL.V7.Original32.logKernel_standard",
+        "HBL.V7.Original32.logKernel_zero",
+        "HBL.V7.Original32.logKernel_series",
+        "HBL.V7.Original32.log_remote_to_inner"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original35Corrected.lean",
+      "source_sha256": "f950302e015879d0887b2b494b96a6458aeb88ac600fb9ab6fdf58b663559b2d",
+      "role": "prior_dependency",
+      "module": "Original35Corrected",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original35Corrected.olean",
+        "HBL/V7/Original35Corrected.lean"
+      ],
+      "log": "Original35Corrected.txt",
+      "log_sha256": "753c3e4db4a4571d706a745d5fb58eb0b0c45fa22b383b8252c7fca6a4aaff00",
+      "olean_sha256": "f4533dc4ff05bad6ad79558772f0d9aabdcff7d3503d74f77c3157ace67055e9",
+      "seconds": 11.88,
+      "declarations": [
+        "HBL.V7.Item35.eulerCut_regular",
+        "HBL.V7.Item35.profile_euler_deriv",
+        "HBL.V7.Item35.absorb_log",
+        "HBL.V7.Item35.log_integral_bound",
+        "HBL.V7.Item35.spatial",
+        "HBL.V7.Item35.temporal",
+        "HBL.V7.Item35.integrated_density",
+        "HBL.V7.Item35.uniform_bound",
+        "HBL.V7.Item35.xNorm_bound",
+        "HBL.V7.Item35.original35_corrected"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original39SlowZeroBlock.lean",
+      "source_sha256": "4090109df7535071f0dcd352e506f8e4e3fcd89bbb7694ac1a1e1003c49b6b4c",
+      "role": "prior_dependency",
+      "module": "Original39SlowZeroBlock",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original39SlowZeroBlock.olean",
+        "HBL/V7/Original39SlowZeroBlock.lean"
+      ],
+      "log": "Original39SlowZeroBlock.txt",
+      "log_sha256": "351f4fdf28ff774fc7789dbdeb2a64d61e0da4cfd5b3b50f8720edcc586ffec5",
+      "olean_sha256": "e5cb0b15e5d332d4d17283b2d7a2a3572be2d937e82992d50115bc58e2b9f434",
+      "seconds": 11.7,
+      "declarations": [
+        "HBL.V7.Original39.original39_slow_zero_block"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original27Bounds.lean",
+      "source_sha256": "18052593c3072cbb43fcdb8d125669ce1cce4125e9b598ca0714c840d164e531",
+      "role": "new",
+      "module": "Original27Bounds",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original27Bounds.olean",
+        "HBL/V7/Original27Bounds.lean"
+      ],
+      "log": "Original27Bounds.txt",
+      "log_sha256": "ab0cde12958ead968cc9d18a3d8f37cbe403d89cce397b96044059a73767aff3",
+      "olean_sha256": "c98eab9289db07dbecef090cd0ee561e41a9a6532dce358c1ed6eba9c1057a7a",
+      "seconds": 3.94,
+      "declarations": [
+        "HBL.V7.Original27.G_param"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original27PowerLog.lean",
+      "source_sha256": "10f052cc563c72a8907b965414fc538ef2ff06553a8c1c5108d8938a14276a28",
+      "role": "new",
+      "module": "Original27PowerLog",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original27PowerLog.olean",
+        "HBL/V7/Original27PowerLog.lean"
+      ],
+      "log": "Original27PowerLog.txt",
+      "log_sha256": "54fd2d970772b7fc49b0b8b9eaddab113fa325639e4b38bf7872680f771f8917",
+      "olean_sha256": "9fb8f4cf3585a4422dbfb8dfdd7a3de3bdfdaa128c68b3ff678d84dc950411d5",
+      "seconds": 12.39,
+      "declarations": [
+        "HBL.V7.Original27.original27_powerlog"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original27Resonance.lean",
+      "source_sha256": "c45d247d8e4912389959c2b9f6f26815d7692b75c30bce70530db8e0b5e04456",
+      "role": "new",
+      "module": "Original27Resonance",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original27Resonance.olean",
+        "HBL/V7/Original27Resonance.lean"
+      ],
+      "log": "Original27Resonance.txt",
+      "log_sha256": "b98c40130239955395759cdb5a3189e19b02b1c32a57a08eeca1610a00920ba5",
+      "olean_sha256": "f0751fced7e08f8c17e4d0fb6e230dae14eb6054332934bd4f3fb5022c07e924",
+      "seconds": 6.82,
+      "declarations": [
+        "HBL.V7.Original27.finite_subtraction"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original36Kummer.lean",
+      "source_sha256": "71fd45c8214937a795b8f463deacd08d71115df04dcabf09b0903c0a36052e93",
+      "role": "new",
+      "module": "Original36Kummer",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original36Kummer.olean",
+        "HBL/V7/Original36Kummer.lean"
+      ],
+      "log": "Original36Kummer.txt",
+      "log_sha256": "94c5f8683421ddb9d62f8577265cf525593a86a65e42d337c0d84b9dc15f3200",
+      "olean_sha256": "fd25c53485963e17a0efe77abf98a1b773f14d55c721321efb0e9e4d9f9d0798",
+      "seconds": 4.2,
+      "declarations": [
+        "HBL.V7.Item36.of_symbol",
+        "HBL.V7.Item36.mix_symbol",
+        "HBL.V7.Item36.dilation_derivs",
+        "HBL.V7.Item36.dilation_energy",
+        "HBL.V7.Item36.scale_norm",
+        "HBL.V7.Item36.profile_bound",
+        "HBL.V7.Item36.euler_time",
+        "HBL.V7.Item36.time_diff",
+        "HBL.V7.Item36.for_filtration",
+        "HBL.V7.Item36.stationary_term",
+        "HBL.V7.Item36.original36_corrected"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original36Endpoint.lean",
+      "source_sha256": "0bfc5557e4569f291f82cbd736ef82f4b299a84d5067c0c98dd05b928999da16",
+      "role": "new",
+      "module": "Original36Endpoint",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original36Endpoint.olean",
+        "HBL/V7/Original36Endpoint.lean"
+      ],
+      "log": "Original36Endpoint.txt",
+      "log_sha256": "7cec7c26a8e52cb5d8c17f5c5ad77c74db08b78876039494e61c9391a791e98a",
+      "olean_sha256": "dd3585c5e0e2a3ba35b6b3f6b7dd6b6976717ba2bac16a10c92b09353bbd20ab",
+      "seconds": 2.91,
+      "declarations": [
+        "HBL.V7.Item36.endpoint_of_osc",
+        "HBL.V7.Item36.after_subtraction",
+        "HBL.V7.Item36.one_term_sufficient",
+        "HBL.V7.Item36.endpoint_of_log",
+        "HBL.V7.Item36.one_term_log",
+        "HBL.V7.Item36.one_term_to_filtration"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original38Monopole.lean",
+      "source_sha256": "a225e7b20847a189b739537af55528279255ed927c9e1e6450d5c3fa406c3083",
+      "role": "new",
+      "module": "Original38Monopole",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original38Monopole.olean",
+        "HBL/V7/Original38Monopole.lean"
+      ],
+      "log": "Original38Monopole.txt",
+      "log_sha256": "c03b036501184835c3235816bf4ed646546444928477d031f06194a6b7944605",
+      "olean_sha256": "9c8f6b07181106f286898135483be278394580352a2be1bc82636dbb57af232f",
+      "seconds": 6.71,
+      "declarations": [
+        "HBL.V7.Original38.scaling0",
+        "HBL.V7.Original38.scaling2",
+        "HBL.V7.Original38.exterior_moments",
+        "HBL.V7.Original38.exterior_expansion",
+        "HBL.V7.Original38.physical_scale",
+        "HBL.V7.Original38.slow_lower",
+        "HBL.V7.Original38.slow_upper",
+        "HBL.V7.Original38.split_derivative",
+        "HBL.V7.Original38.separated_radii",
+        "HBL.V7.Original38.cut_moments",
+        "HBL.V7.Original38.cut_power_loss",
+        "HBL.V7.Original38.exact_loss_scale",
+        "HBL.V7.Original38.loss_integrable",
+        "HBL.V7.Original38.cut_coefficient_difference",
+        "HBL.V7.Original38.coefficient_derivative",
+        "HBL.V7.Original38.original38_exterior_monopole"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original38Decay.lean",
+      "source_sha256": "f0f6dfcdad4c4f4a2f07fe96c9b20deeb95a0349d4f57f763e178ac7d18583bf",
+      "role": "new",
+      "module": "Original38Decay",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original38Decay.olean",
+        "HBL/V7/Original38Decay.lean"
+      ],
+      "log": "Original38Decay.txt",
+      "log_sha256": "90af86ecef3422865f269cf344102226a005acc3ad1a58676e31f51ef064defa",
+      "olean_sha256": "4c82750cb284a9c117b30e43f8bad070b57b1bbd31115a38408b06137e8582fe",
+      "seconds": 2.04,
+      "declarations": [
+        "HBL.V7.Original38.moving_loss",
+        "HBL.V7.Original38.moving_envelope"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original38Rotation.lean",
+      "source_sha256": "60dafd84f6faf27b845407eadceb54349675861fe6bc2956239192a54f5137d9",
+      "role": "new",
+      "module": "Original38Rotation",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original38Rotation.olean",
+        "HBL/V7/Original38Rotation.lean"
+      ],
+      "log": "Original38Rotation.txt",
+      "log_sha256": "720d7e7c56773183fc7197c65da06c5cab45762869bf66fab4e2e09310f6f562",
+      "olean_sha256": "73c5f74a438f56a3983220419a4eaf6765c0a1d898591d76f52161900ac6a31d",
+      "seconds": 11.06,
+      "declarations": [
+        "HBL.V7.Original38.late_continuous",
+        "HBL.V7.Original38.monopole_rotation"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original40Stages.lean",
+      "source_sha256": "d9ac017f9de093bc9c720d76332844f27265a0d7bd27661828c81347076d945f",
+      "role": "new",
+      "module": "Original40Stages",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original40Stages.olean",
+        "HBL/V7/Original40Stages.lean"
+      ],
+      "log": "Original40Stages.txt",
+      "log_sha256": "95f2bc4269b9e4b00ef047d09fac099124d00014ffbeb67eb0c27b95b599a0a5",
+      "olean_sha256": "1ce963a7a042421619fcbfd8ffafebf03acf3711a08b042f3cfc8688e98d4b55",
+      "seconds": 4.34,
+      "declarations": [
+        "HBL.V7.Item40.inner_product",
+        "HBL.V7.Item40.nonlinear_gain",
+        "HBL.V7.Item40.System.finite_step",
+        "HBL.V7.Item40.System.edge",
+        "HBL.V7.Item40.System.finite_low",
+        "HBL.V7.Item40.System.finite_frontier",
+        "HBL.V7.Item40.System.frontier_high",
+        "HBL.V7.Item40.System.sweep",
+        "HBL.V7.Item40.System.terminate"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original40Sum.lean",
+      "source_sha256": "a3d55be3056fa0c9d7eca6a4f819f9e0620735ca7ad9425410581c63e31caa2e",
+      "role": "new",
+      "module": "Original40Sum",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original40Sum.olean",
+        "HBL/V7/Original40Sum.lean"
+      ],
+      "log": "Original40Sum.txt",
+      "log_sha256": "9206183d913a192fe86c79ba77afa1b5fb455d3dc3e6f45db6ed2ec5e4e9447e",
+      "olean_sha256": "041ba74589742b989b34cab6fd6896d433e962c3839db5ac002a2bc3892f926c",
+      "seconds": 4.05,
+      "declarations": [
+        "HBL.V7.Item40.valid_add",
+        "HBL.V7.Item40.controlled_sum",
+        "HBL.V7.Item40.inner_control"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original40Filtration.lean",
+      "source_sha256": "f69fec0d037b4c372504a10e1ebcdac4a4039a6cf596776c52b455a906884c9b",
+      "role": "new",
+      "module": "Original40Filtration",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original40Filtration.olean",
+        "HBL/V7/Original40Filtration.lean"
+      ],
+      "log": "Original40Filtration.txt",
+      "log_sha256": "6b37870afb0fcefb62a303f88ca3c3145642b6a2b5525a390bc0d5c70a9dc995",
+      "olean_sha256": "25b319069c02af951e6448c46f33cad2418e4264e6e9b4d6c54e038e821fcaa5",
+      "seconds": 2.36,
+      "declarations": [
+        "HBL.V7.Item40.control_term",
+        "HBL.V7.Item40.System.original40_staged",
+        "HBL.V7.Item40.System.core_for_assembly"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original40Rows.lean",
+      "source_sha256": "4d777d4fc0cf3398bc457f15645562dccf0e77fc917740f08bf6e5af92f60f82",
+      "role": "new",
+      "module": "Original40Rows",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original40Rows.olean",
+        "HBL/V7/Original40Rows.lean"
+      ],
+      "log": "Original40Rows.txt",
+      "log_sha256": "2e6a4f354e6769a7c4a3941ca939f6056807b1127eff19ad637537c575607019",
+      "olean_sha256": "6f39c14fd25c84a69dcf8d9452968d5fdbfa18170c4f702dde48229102771bd4",
+      "seconds": 2.54,
+      "declarations": [
+        "HBL.V7.Item40.System.finite_rows",
+        "HBL.V7.Item40.System.correction",
+        "HBL.V7.Item40.System.unique_low",
+        "HBL.V7.Item40.System.coefficient_elimination"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original27Localized.lean",
+      "source_sha256": "6b6d87ac17efa403eb839f32370050eed0f2ae7d6107d4eb854727ee870f6df0",
+      "role": "new",
+      "module": "Original27Localized",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original27Localized.olean",
+        "HBL/V7/Original27Localized.lean"
+      ],
+      "log": "Original27Localized.txt",
+      "log_sha256": "4506e071fde06ed1c3f286185c062d46b132b7acadfa68abb0f25ec4197b14df",
+      "olean_sha256": "eeb679753896ef9d9c619d746deda9654b55c2664f89ab4d8c65302d3a3b48f2",
+      "seconds": 2.37,
+      "declarations": [
+        "HBL.V7.Original27.local_product",
+        "HBL.V7.Original27.localized_subtraction"
+      ]
+    },
+    {
+      "source": "HBL/V7/Original47PhysicalReturn.lean",
+      "source_sha256": "cf8402dd649ceed80892d5fd9d30444ee683ce23c996d576c85d417b6ac88f79",
+      "role": "new",
+      "module": "Original47PhysicalReturn",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "HBL/V7/Original47PhysicalReturn.olean",
+        "HBL/V7/Original47PhysicalReturn.lean"
+      ],
+      "log": "Original47PhysicalReturn.txt",
+      "log_sha256": "b9b33aec12c5203657e7ccd0a6d0355da8f09c03f9855d9c6f6efb7ae49ca116",
+      "olean_sha256": "0a5ab9056ba2adeaa87e620faa3451facefd9c95454e663b03b1a1c1a5257baa",
+      "seconds": 2.79,
+      "declarations": [
+        "HBL.V7.PhysicalReturn.scaling",
+        "HBL.V7.PhysicalReturn.transient",
+        "HBL.V7.PhysicalReturn.transient_vanishes",
+        "HBL.V7.PhysicalReturn.inner_rates",
+        "HBL.V7.PhysicalReturn.inner_vanishes",
+        "HBL.V7.PhysicalReturn.first_inner_vanishes"
+      ]
+    },
+    {
+      "source": "verification/v7_r4_20261210/Joint.lean",
+      "source_sha256": "332be7859f2122a8fec7f5f0f2ec564f54c7ced8a7930dafc7ae2be2c8174f1a",
+      "role": "joint",
+      "module": "Joint",
+      "exit_code": 0,
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "verification/v7_r4_20261210/Joint.olean",
+        "verification/v7_r4_20261210/Joint.lean"
+      ],
+      "log": "Joint.txt",
+      "log_sha256": "6074876b0a2fdee2ff32e734a04b1355461d422841b50312a34bb6ba93d9478d",
+      "olean_sha256": "0d28f886234e58a68a92356e03d086ec240d074b02f54929bdd12467ff8aecf4",
+      "seconds": 11.2,
+      "declarations": [
+        "HBL.V7.Original27.original27_powerlog",
+        "HBL.V7.Original27.finite_subtraction",
+        "HBL.V7.Original27.localized_subtraction",
+        "HBL.V7.Item36.original36_corrected",
+        "HBL.V7.Item36.one_term_to_filtration",
+        "HBL.V7.Original38.original38_exterior_monopole",
+        "HBL.V7.Original38.moving_envelope",
+        "HBL.V7.Original38.monopole_rotation",
+        "HBL.V7.Item40.nonlinear_gain",
+        "HBL.V7.Item40.System.coefficient_elimination",
+        "HBL.V7.Item40.System.core_for_assembly",
+        "HBL.V7.PhysicalReturn.transient_vanishes",
+        "HBL.V7.PhysicalReturn.first_inner_vanishes"
+      ]
+    }
+  ],
+  "axiom_reports": 103,
+  "axiom_whitelist": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "declarations": [
+    "HBL.V7.Original27.G_param",
+    "HBL.V7.Original27.original27_powerlog",
+    "HBL.V7.Original27.finite_subtraction",
+    "HBL.V7.Item36.of_symbol",
+    "HBL.V7.Item36.mix_symbol",
+    "HBL.V7.Item36.dilation_derivs",
+    "HBL.V7.Item36.dilation_energy",
+    "HBL.V7.Item36.scale_norm",
+    "HBL.V7.Item36.profile_bound",
+    "HBL.V7.Item36.euler_time",
+    "HBL.V7.Item36.time_diff",
+    "HBL.V7.Item36.for_filtration",
+    "HBL.V7.Item36.stationary_term",
+    "HBL.V7.Item36.original36_corrected",
+    "HBL.V7.Item36.endpoint_of_osc",
+    "HBL.V7.Item36.after_subtraction",
+    "HBL.V7.Item36.one_term_sufficient",
+    "HBL.V7.Item36.endpoint_of_log",
+    "HBL.V7.Item36.one_term_log",
+    "HBL.V7.Item36.one_term_to_filtration",
+    "HBL.V7.Original38.scaling0",
+    "HBL.V7.Original38.scaling2",
+    "HBL.V7.Original38.exterior_moments",
+    "HBL.V7.Original38.exterior_expansion",
+    "HBL.V7.Original38.physical_scale",
+    "HBL.V7.Original38.slow_lower",
+    "HBL.V7.Original38.slow_upper",
+    "HBL.V7.Original38.split_derivative",
+    "HBL.V7.Original38.separated_radii",
+    "HBL.V7.Original38.cut_moments",
+    "HBL.V7.Original38.cut_power_loss",
+    "HBL.V7.Original38.exact_loss_scale",
+    "HBL.V7.Original38.loss_integrable",
+    "HBL.V7.Original38.cut_coefficient_difference",
+    "HBL.V7.Original38.coefficient_derivative",
+    "HBL.V7.Original38.original38_exterior_monopole",
+    "HBL.V7.Original38.moving_loss",
+    "HBL.V7.Original38.moving_envelope",
+    "HBL.V7.Original38.late_continuous",
+    "HBL.V7.Original38.monopole_rotation",
+    "HBL.V7.Item40.inner_product",
+    "HBL.V7.Item40.nonlinear_gain",
+    "HBL.V7.Item40.System.finite_step",
+    "HBL.V7.Item40.System.edge",
+    "HBL.V7.Item40.System.finite_low",
+    "HBL.V7.Item40.System.finite_frontier",
+    "HBL.V7.Item40.System.frontier_high",
+    "HBL.V7.Item40.System.sweep",
+    "HBL.V7.Item40.System.terminate",
+    "HBL.V7.Item40.valid_add",
+    "HBL.V7.Item40.controlled_sum",
+    "HBL.V7.Item40.inner_control",
+    "HBL.V7.Item40.control_term",
+    "HBL.V7.Item40.System.original40_staged",
+    "HBL.V7.Item40.System.core_for_assembly",
+    "HBL.V7.Item40.System.finite_rows",
+    "HBL.V7.Item40.System.correction",
+    "HBL.V7.Item40.System.unique_low",
+    "HBL.V7.Item40.System.coefficient_elimination",
+    "HBL.V7.Original27.local_product",
+    "HBL.V7.Original27.localized_subtraction",
+    "HBL.V7.PhysicalReturn.scaling",
+    "HBL.V7.PhysicalReturn.transient",
+    "HBL.V7.PhysicalReturn.transient_vanishes",
+    "HBL.V7.PhysicalReturn.inner_rates",
+    "HBL.V7.PhysicalReturn.inner_vanishes",
+    "HBL.V7.PhysicalReturn.first_inner_vanishes"
+  ],
+  "report_breakdown": {
+    "prior_dependency": 23,
+    "new": 67,
+    "joint_repeated": 13
+  }
+}
