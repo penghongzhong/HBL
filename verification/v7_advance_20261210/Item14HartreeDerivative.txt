@@ -1,0 +1,3 @@
+'HBL.V7.Item14.densityRow_direction_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item14.potential_direction_differentiable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item14.hartree_direction_differentiableAt' depends on axioms: [propext, Classical.choice, Quot.sound]

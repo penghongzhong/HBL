@@ -1,0 +1,3 @@
+'HBL.V7.Original34TerminalCutoff.atom_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original34TerminalCutoff.terminal_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original34TerminalCutoff.original34_terminal_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]

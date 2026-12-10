@@ -1,0 +1,5 @@
+'HBL.V7.Item14.ground_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item14.ground_row_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item14.ground_stationary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item14.ground_timed_forcing_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item14.ground_threshold_forcing' depends on axioms: [propext, Classical.choice, Quot.sound]

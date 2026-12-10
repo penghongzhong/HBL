@@ -1,0 +1,10 @@
+'HBL.V7.Original40CutoffObstruction.moving_transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original40CutoffObstruction.repeated_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original40CutoffObstruction.distinct_decorations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original40CutoffObstruction.distinct_on_every_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original40CutoffObstruction.no_local_finiteness_under_unbounded_cutoff_closure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'HBL.V7.Original40CutoffObstruction.finite_at_bounded_cutoff_depth' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

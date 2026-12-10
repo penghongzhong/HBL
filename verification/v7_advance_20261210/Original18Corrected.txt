@@ -1,0 +1,6 @@
+'HBL.V7.Original18Corrected.weightedNonlocal_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original18Corrected.weightedPotential_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original18Corrected.exactGreen_physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original18Corrected.greenPotential_physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original18Corrected.greenPotential_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original18Corrected.original18_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,437 @@
+{
+  "task_date_Asia_Shanghai": "2026-12-10",
+  "base_commit": "a9c951aeeedf60bb12ba63f54471ea5e9d7645d7",
+  "branch": "hbl-v7-replay-20261210",
+  "manuscript": {
+    "original_filename": "a=1v7.tex",
+    "original_sha256": "24f23087a88863362d75ceb8f8a361bc95ccb9c2acd24cede8aa8d0a0668c11f",
+    "denominator": 50,
+    "working_filename": "Hartree_v7_23of50_Working_20261210.tex",
+    "working_sha256": "6f0c6b405b72a82d212d0f4129ac094b2b41ef259e91dc3f666b181e4ae54882",
+    "working_statement_changes": [
+      6,
+      14,
+      18
+    ],
+    "proof_only_change_this_round": [
+      34
+    ]
+  },
+  "baseline": "../v7_recovery_20261210/verification_summary.json",
+  "unmodified_statements": {
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21,
+      25,
+      34,
+      39,
+      43
+    ],
+    "count": 20,
+    "percent": 40,
+    "remaining": [
+      1,
+      6,
+      8,
+      14,
+      18,
+      22,
+      23,
+      24,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      35,
+      36,
+      37,
+      38,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+    ]
+  },
+  "explicit_working_revision": {
+    "accepted": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      25,
+      34,
+      39,
+      43
+    ],
+    "count": 23,
+    "percent": 46,
+    "remaining": [
+      1,
+      8,
+      22,
+      23,
+      24,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      35,
+      36,
+      37,
+      38,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+    ]
+  },
+  "new_complete_environments": {
+    "14": "HBL.V7.Item14.original14_corrected",
+    "18": "HBL.V7.Original18Corrected.original18_corrected",
+    "34": "HBL.V7.Original34TerminalCutoff.original34_terminal_cutoff"
+  },
+  "new_original_statement": [
+    34
+  ],
+  "new_corrected_statements": [
+    14,
+    18
+  ],
+  "obstruction_not_counted": [
+    40
+  ],
+  "main_theorem_items": [
+    1,
+    50
+  ],
+  "main_theorem_verified": false,
+  "whole_manuscript_verified": false,
+  "lean": "4.35.0-rc3",
+  "mathlib": "a98628e16c11f5167f16124105ddce53efa9bfe5",
+  "axiom_whitelist": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "strict_source_checks": [
+    {
+      "module": "Item14CartesianScaling",
+      "source": "HBL/V7/Item14CartesianScaling.lean",
+      "source_sha256": "ecbd84d9722b10e406231b15c90a33df98c0a4c6806e3a53931f77e855e86998",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Item14CartesianScaling.olean",
+        "HBL/V7/Item14CartesianScaling.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 4.99,
+      "log": "Item14CartesianScaling.txt",
+      "olean_sha256": "2aded774694c7b6415c3eb98f7b5274941ce2f9eedae9209fa7db58f66a62c73",
+      "declarations": [
+        "HBL.V7.Item14.hartree_scale",
+        "HBL.V7.Item14.lap_scale",
+        "HBL.V7.Item14.clock_jets"
+      ],
+      "log_sha256": "76df92d9c84966b3d0b27582950c50979fcc0ac7ac83bfbca349ec690cfcc778",
+      "status": "support"
+    },
+    {
+      "module": "Item14TimePullback",
+      "source": "HBL/V7/Item14TimePullback.lean",
+      "source_sha256": "59d6a87fcfb62da096c7f464e2d79d154dd67be89aa8a76f1a067780585a48e0",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Item14TimePullback.olean",
+        "HBL/V7/Item14TimePullback.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 4.88,
+      "log": "Item14TimePullback.txt",
+      "olean_sha256": "ccbd87361158099c53202fe9c84a9a1416326fa3489a178419c2fd3df7b9f349",
+      "declarations": [
+        "HBL.V7.Item14.joint_chain",
+        "HBL.V7.Item14.time_pullback",
+        "HBL.V7.Item14.residual_identity",
+        "HBL.V7.Item14.physical_iff_normalized"
+      ],
+      "log_sha256": "76f95ae0bd98d244ab07ff6c7acddca3b6469b645568131d06ac9cc09f61976a",
+      "status": "support"
+    },
+    {
+      "module": "Item14GroundThreshold",
+      "source": "HBL/V7/Item14GroundThreshold.lean",
+      "source_sha256": "d42d212c94ee0960893b5bca97375ed12eba929251a6714896f5f48312715710",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Item14GroundThreshold.olean",
+        "HBL/V7/Item14GroundThreshold.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 5.25,
+      "log": "Item14GroundThreshold.txt",
+      "olean_sha256": "26c1e16eca6d9e3efaffe886a993d285dffd96ab36a1501ea772a196624ac64f",
+      "declarations": [
+        "HBL.V7.Item14.ground_smooth",
+        "HBL.V7.Item14.ground_row_integrable",
+        "HBL.V7.Item14.ground_stationary",
+        "HBL.V7.Item14.ground_timed_forcing_limits",
+        "HBL.V7.Item14.ground_threshold_forcing"
+      ],
+      "log_sha256": "6e64955efb024f3c984c43807792890c9c1f2483441009f806089e8503904f12",
+      "status": "support"
+    },
+    {
+      "module": "Item14GroundOrigin",
+      "source": "HBL/V7/Item14GroundOrigin.lean",
+      "source_sha256": "5ada0e76b76601d445301bc6dc805cc7511a96e5ffa1b2c4357e610ec69f4bda",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Item14GroundOrigin.olean",
+        "HBL/V7/Item14GroundOrigin.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 4.79,
+      "log": "Item14GroundOrigin.txt",
+      "olean_sha256": "b5e52fcd18b4c12e980d504522689c8a1a3fe498f642743abda5707d88229c08",
+      "declarations": [
+        "HBL.V7.Item14.ground_origin_row",
+        "HBL.V7.Item14.ground_row_integrable_all",
+        "HBL.V7.Item14.ground_stationary_all"
+      ],
+      "log_sha256": "df8d0c645e1ad7761cfcdd98cc7919446111c27d01ebef81ef42ef5459391c1a",
+      "status": "support"
+    },
+    {
+      "module": "Item14HartreeDerivative",
+      "source": "HBL/V7/Item14HartreeDerivative.lean",
+      "source_sha256": "8c8359c7030838cff7c5beac000bddd6d9270e7147dbc2dc6e07e9ff92e48b8d",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Item14HartreeDerivative.olean",
+        "HBL/V7/Item14HartreeDerivative.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 5.23,
+      "log": "Item14HartreeDerivative.txt",
+      "olean_sha256": "cdaf66a193bd29c484fb9a46f6e52bc15b30a472a2b6ba343109f5b4ddcc39f4",
+      "declarations": [
+        "HBL.V7.Item14.densityRow_direction_integrable",
+        "HBL.V7.Item14.potential_direction_differentiable",
+        "HBL.V7.Item14.hartree_direction_differentiableAt"
+      ],
+      "log_sha256": "bf305f59c6f03f673a0642f9e508e71baf322b6a623ab04a8bfd8c0a7e9b5da1",
+      "status": "support"
+    },
+    {
+      "module": "Item14Perturbation",
+      "source": "HBL/V7/Item14Perturbation.lean",
+      "source_sha256": "eae7a38e70fba02d03ebc7b42cf3c83b5708023f0957c74ea951048cd102be82",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Item14Perturbation.olean",
+        "HBL/V7/Item14Perturbation.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 4.07,
+      "log": "Item14Perturbation.txt",
+      "olean_sha256": "1ed73b2b0474732e309a1b4640af568f96546d72b04c41cfe0baae8c09a2b99f",
+      "declarations": [
+        "HBL.V7.Item14.time_interval_iff",
+        "HBL.V7.Item14.perturbation_identity",
+        "HBL.V7.Item14.actual_linearization"
+      ],
+      "log_sha256": "8eac9b4bcec5f1b069242f550d5f8b52f212e0ec000a172a71dc9960e285dd2c",
+      "status": "support"
+    },
+    {
+      "module": "Original14Corrected",
+      "source": "HBL/V7/Original14Corrected.lean",
+      "source_sha256": "149c4e5a291d179059eb1e88e699e7ed102647ca7fc46abf87d79d3893cf5ba4",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Original14Corrected.olean",
+        "HBL/V7/Original14Corrected.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 3.42,
+      "log": "Original14Corrected.txt",
+      "olean_sha256": "e28dfa21fee27d887ba7ac63716a87fce90efae542c6e5a1d2932c2c25f5bd8a",
+      "declarations": [
+        "HBL.V7.Item14.hartree_scale",
+        "HBL.V7.Item14.lap_scale",
+        "HBL.V7.Item14.clock_jets",
+        "HBL.V7.Item14.residual_identity",
+        "HBL.V7.Item14.time_interval_iff",
+        "HBL.V7.Item14.ground_row_integrable_all",
+        "HBL.V7.Item14.ground_stationary_all",
+        "HBL.V7.Item14.hartree_direction_differentiableAt",
+        "HBL.V7.Item14.actual_perturbation_equation",
+        "HBL.V7.Item14.physical_iff_perturbation",
+        "HBL.V7.Item14.threshold_conclusion",
+        "HBL.V7.Item14.original14_corrected"
+      ],
+      "log_sha256": "18203d585bad45f1ce4ebfbfe543a88306d782a95b6222dc1243587e39a314d4",
+      "status": "complete"
+    },
+    {
+      "module": "Original18Corrected",
+      "source": "HBL/V7/Original18Corrected.lean",
+      "source_sha256": "da1d5273b7d60e4c0d50b7d56b617d4828c3e961bc0bd4aac73565d7ef634bb4",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Original18Corrected.olean",
+        "HBL/V7/Original18Corrected.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 5.21,
+      "log": "Original18Corrected.txt",
+      "olean_sha256": "a6d51b30100239005fb47b8d2ff39b1a555e57ee5f6ea8d821cfafa4f3ce0738",
+      "declarations": [
+        "HBL.V7.Original18Corrected.weightedNonlocal_compact",
+        "HBL.V7.Original18Corrected.weightedPotential_bound",
+        "HBL.V7.Original18Corrected.exactGreen_physical",
+        "HBL.V7.Original18Corrected.greenPotential_physical",
+        "HBL.V7.Original18Corrected.greenPotential_compact",
+        "HBL.V7.Original18Corrected.original18_corrected"
+      ],
+      "log_sha256": "b083f1e9951869c0dd674cd05c3fcf86db0c53394447c4877c53dca26764d204",
+      "status": "complete"
+    },
+    {
+      "module": "Original34TerminalCutoff",
+      "source": "HBL/V7/Original34TerminalCutoff.lean",
+      "source_sha256": "c5d94fd5ea3b526022e19db2129fb28d35af2fbc8567ba4bca3092efb0cc83bd",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Original34TerminalCutoff.olean",
+        "HBL/V7/Original34TerminalCutoff.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 7.58,
+      "log": "Original34TerminalCutoff.txt",
+      "olean_sha256": "dff164c1dcfeed66a00d6ce051eec3cc3ab34e8a8b3b09532583bcf57bdd95a0",
+      "declarations": [
+        "HBL.V7.Original34TerminalCutoff.atom_scale",
+        "HBL.V7.Original34TerminalCutoff.terminal_formula",
+        "HBL.V7.Original34TerminalCutoff.original34_terminal_cutoff"
+      ],
+      "log_sha256": "19655da0a4bfecd144102d7a6843db326e9c438608577e1eef0ef5e921f16c5b",
+      "status": "complete"
+    },
+    {
+      "module": "Original40CutoffObstruction",
+      "source": "HBL/V7/Original40CutoffObstruction.lean",
+      "source_sha256": "df3aa72f7cfa0cc989a68a13419dc0e092efe45e164e08453ffc4aa78f42ee45",
+      "command": [
+        "lean",
+        "-j2",
+        "--trust=0",
+        "-DwarningAsError=true",
+        "-o",
+        "Original40CutoffObstruction.olean",
+        "HBL/V7/Original40CutoffObstruction.lean"
+      ],
+      "exit_code": 0,
+      "seconds": 33.64,
+      "log": "Original40CutoffObstruction.txt",
+      "olean_sha256": "94052f436461c6e8866d0f87b7c7ff668b2fcd8c7c57d51eb87f142817f29f7a",
+      "declarations": [
+        "HBL.V7.Original40CutoffObstruction.moving_transition",
+        "HBL.V7.Original40CutoffObstruction.repeated_cutoff",
+        "HBL.V7.Original40CutoffObstruction.distinct_decorations",
+        "HBL.V7.Original40CutoffObstruction.distinct_on_every_tail",
+        "HBL.V7.Original40CutoffObstruction.no_local_finiteness_under_unbounded_cutoff_closure",
+        "HBL.V7.Original40CutoffObstruction.finite_at_bounded_cutoff_depth"
+      ],
+      "log_sha256": "7121fdeae349006fabc07e119d83ce9dd32f3fd2b0743f71a0ace1dc5737ee7d",
+      "status": "obstruction_only_not_counted"
+    }
+  ],
+  "axiom_reports": 48,
+  "unique_declarations": 40
+}
