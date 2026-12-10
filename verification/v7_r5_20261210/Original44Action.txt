@@ -1,0 +1,6 @@
+'HBL.V7.Item44.atom_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.atom_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.remote_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.channels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item44.generic_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]

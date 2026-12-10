@@ -1,0 +1,2 @@
+'HBL.V7.Item41.lift_bilinear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item41.lift_integral' depends on axioms: [propext, Classical.choice, Quot.sound]

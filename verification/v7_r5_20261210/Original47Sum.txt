@@ -1,0 +1,3 @@
+'HBL.V7.Item47.decays_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item47.phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item47.Transient.decays' depends on axioms: [propext, Classical.choice, Quot.sound]

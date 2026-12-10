@@ -1,0 +1,5 @@
+'HBL.V7.Item41.Spatial.row_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item41.Spatial.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item41.Spatial.physical_nonlinearity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item41.Spatial.derivative_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item41.Spatial.original41_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,3 @@
+'HBL.V7.Item46.transport_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item46.pull_rates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item46.residual' depends on axioms: [propext, Classical.choice, Quot.sound]

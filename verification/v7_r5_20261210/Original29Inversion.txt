@@ -1,0 +1,2 @@
+'HBL.V7.Original29.original29_green' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original29.finite_green' depends on axioms: [propext, Classical.choice, Quot.sound]

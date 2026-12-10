@@ -1,0 +1,2 @@
+'HBL.V7.Item47.terminal_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item47.assembly_handoff' depends on axioms: [propext, Classical.choice, Quot.sound]

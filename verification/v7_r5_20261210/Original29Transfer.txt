@@ -1,0 +1,3 @@
+'HBL.V7.Original29.kernel_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original29.output_symbol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original29.original29_to_36' depends on axioms: [propext, Classical.choice, Quot.sound]

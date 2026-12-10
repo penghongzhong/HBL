@@ -1,0 +1,2 @@
+'HBL.V7.Original29.Pair.green_solves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original29.Pair.green_normal' depends on axioms: [propext, Classical.choice, Quot.sound]

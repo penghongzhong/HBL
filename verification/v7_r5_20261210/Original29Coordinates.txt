@@ -1,0 +1,2 @@
+'HBL.V7.Original29.W_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Original29.Pair.unique' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,4 @@
+'HBL.V7.Item45.Factor.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item45.CompactRows.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item45.Piece.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item45.original45_gluing' depends on axioms: [propext, Classical.choice, Quot.sound]

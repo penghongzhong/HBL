@@ -1,0 +1,5 @@
+'HBL.V7.Item45.Envelopes.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item45.scaled_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item45.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item45.uniform_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item45.scale_pair' depends on axioms: [propext, Classical.choice, Quot.sound]

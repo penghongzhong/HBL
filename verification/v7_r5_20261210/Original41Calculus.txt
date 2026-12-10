@@ -1,0 +1,3 @@
+'HBL.V7.Item41.Controlled.prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item41.Controlled.post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item41.Controlled.remainder_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]

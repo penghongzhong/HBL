@@ -1,0 +1,6 @@
+'HBL.V7.Item33.exact_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item33.frame_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item33.original33_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item33.fixed_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item33.scale_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item33.enough_depth' depends on axioms: [propext, Classical.choice, Quot.sound]

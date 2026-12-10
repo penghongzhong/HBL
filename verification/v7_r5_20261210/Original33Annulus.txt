@@ -1,0 +1,3 @@
+'HBL.V7.Item33.energy_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item33.annulus_symbol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item33.annulus_energy' depends on axioms: [propext, Classical.choice, Quot.sound]

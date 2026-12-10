@@ -1,0 +1,2 @@
+'HBL.V7.Item50.ball_contraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50.weighted_fixed_point' depends on axioms: [propext, Classical.choice, Quot.sound]
