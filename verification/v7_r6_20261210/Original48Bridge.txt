@@ -1,0 +1,1 @@
+'HBL.V7.Item48.split_of_trichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,4 @@
+'HBL.V7.Item48.ell_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.threshold_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.zeroCost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.threshold_rates' depends on axioms: [propext, Classical.choice, Quot.sound]

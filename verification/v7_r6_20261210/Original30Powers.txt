@@ -1,0 +1,7 @@
+'HBL.V7.Item30.near_lp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item30.far_lp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item30.translated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item30.potential_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item30.Input.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item30.Input.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item30.Input.original30_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]

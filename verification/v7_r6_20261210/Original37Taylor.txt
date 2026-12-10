@@ -1,0 +1,8 @@
+'HBL.V7.Item37.sharp_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item37.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item37.flat_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item37.taylor_forces_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item37.ScaleSpace.sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item37.monomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item37.terminal_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item37.original37_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]

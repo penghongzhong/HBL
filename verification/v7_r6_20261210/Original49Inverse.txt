@@ -1,0 +1,7 @@
+'HBL.V7.Item49.Model.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.original49_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.toGreen' depends on axioms: [propext, Classical.choice, Quot.sound]

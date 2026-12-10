@@ -1,0 +1,3 @@
+'HBL.V7.Item48.cost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.quadratic_rates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.channel_rates' depends on axioms: [propext, Classical.choice, Quot.sound]

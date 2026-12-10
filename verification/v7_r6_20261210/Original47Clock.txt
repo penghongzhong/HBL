@@ -1,0 +1,4 @@
+'HBL.V7.Item47.physical_clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item47.clock_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item47.whole_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item47.source_order' depends on axioms: [propext, Classical.choice, Quot.sound]

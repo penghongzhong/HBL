@@ -1,0 +1,2 @@
+'HBL.V7.Item49.Split.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Split.diag_sub' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,5 @@
+'HBL.V7.Item49.exp_to_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.kernel_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.weight_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.future' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.past' depends on axioms: [propext, Classical.choice, Quot.sound]

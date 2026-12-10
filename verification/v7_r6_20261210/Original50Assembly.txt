@@ -1,0 +1,3 @@
+'HBL.V7.Item50.parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50.assembly_to_ball' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item50.correction_limit' depends on axioms: [propext, Classical.choice, Quot.sound]

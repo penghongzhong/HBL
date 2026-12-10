@@ -1,0 +1,2 @@
+'HBL.V7.Item48.work_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.center_rates' depends on axioms: [propext, Classical.choice, Quot.sound]

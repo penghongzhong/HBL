@@ -1,0 +1,2 @@
+'HBL.V7.Item30.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item30.hartree_row' depends on axioms: [propext, Classical.choice, Quot.sound]

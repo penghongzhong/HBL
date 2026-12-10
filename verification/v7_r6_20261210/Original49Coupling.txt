@@ -1,0 +1,7 @@
+'HBL.V7.Item49.Model.gain_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.lift_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.step_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.coupling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.step_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item49.Model.contracts' depends on axioms: [propext, Classical.choice, Quot.sound]

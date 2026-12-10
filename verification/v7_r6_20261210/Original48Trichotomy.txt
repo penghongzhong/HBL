@@ -1,0 +1,2 @@
+'HBL.V7.Item48.original48_corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.rotation_factor' depends on axioms: [propext, Classical.choice, Quot.sound]

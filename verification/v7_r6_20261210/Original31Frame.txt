@@ -1,0 +1,5 @@
+'HBL.V7.Item31.Frame.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item31.Frame.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item31.Frame.energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item31.Frame.continuous_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item31.Frame.deriv_solution' depends on axioms: [propext, Classical.choice, Quot.sound]

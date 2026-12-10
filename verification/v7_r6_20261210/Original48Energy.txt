@@ -1,0 +1,3 @@
+'HBL.V7.Item48.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item48.energy_rates' depends on axioms: [propext, Classical.choice, Quot.sound]

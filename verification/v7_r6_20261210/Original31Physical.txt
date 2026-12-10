@@ -1,0 +1,3 @@
+'HBL.V7.Item31.Frame.rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item31.Frame.duhamel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HBL.V7.Item31.Frame.physical_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
