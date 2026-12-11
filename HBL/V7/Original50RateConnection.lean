@@ -101,7 +101,9 @@ theorem connect_prescribed_rate
       have hs : S ≤ s := by have h := hc t ht; dsimp [s]; linarith
       have hk : 0 < k := by
         obtain ⟨hpos,he⟩ := scale_formula hν ht.2
-        exact he.symm ▸ inv_pos.mpr hpos
+        change 0 < freq T (3/2) t
+        rw [he]
+        exact inv_pos.mpr hpos
       have hr : ContDiff ℝ 2 (M.field a) := by
         change ContDiff ℝ 2 (corrected M V (Paths.ev S m) x s)
         rw [path_add, Pi.add_apply]
