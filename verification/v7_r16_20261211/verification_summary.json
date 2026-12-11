@@ -8,7 +8,7 @@
   "denominator": 50,
   "unchanged_original_count_inherited": 22,
   "new_counted_env": 0,
-  "verified_lean_new_this_turn": false,
+  "verified_lean_new_this_turn": true,
   "new_paper_lemmas": [
     "exact localized Hartree virial symmetrization",
     "nonpositive cutoff kernel and M^-2 truncation bound",
@@ -26,8 +26,18 @@
     "compactness and shooting with PDE"
   ],
   "files": {
-    "Hartree_v7_R16_Nonlocal_Virial_CN_20261211.md": "9ccd8fade3c78e29c6b35224796945a85aa9a722842da1aed31238fe59b85dd8",
+    "Hartree_v7_R16_Nonlocal_Virial_CN_20261211.md": "1f0304999d7e0efa3f0affd589674910353ffb04a446b1a4b69069e60ea02be0",
     "Hartree_v7_R16_nonlocal_virial_check.py": "201f871fd78b28166589e9eddad5f3051701e79d3c9458d0f6daee6e63482244",
-    "Hartree_v7_R16_nonlocal_virial_check.txt": "7f262506a3f10958378fbda5b08c58a751e1295986c91794b65b4f6526c32d19"
-  }
+    "Hartree_v7_R16_nonlocal_virial_check.txt": "7f262506a3f10958378fbda5b08c58a751e1295986c91794b65b4f6526c32d19",
+    "Hartree_v7_R16_Lean_UniformVirial.lean": "e8ac7d3d9b97d4dcc5318fd77931aee59ee4f0e879b8b26febd1635054403831"
+  },
+  "lean_verified_helper_theorems": [
+    "HBL.V7.R16.uniform_det",
+    "HBL.V7.R16.uniform_coercivity"
+  ],
+  "lean_toolchain": "4.35.0-rc3",
+  "remote_ci_run_id": 48678576273,
+  "remote_ci_conclusion": "success",
+  "remote_ci_url": "https://github.com/penghongzhong/HBL/actions/runs/48678576273",
+  "whole_manuscript_verified": false
 }
