@@ -1688,9 +1688,7 @@ theorem r45_filter_integrable (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
     IntegrableOn (r45Filter k a) (Ioi (0:ℝ)) := by
   rcases ha.eq_or_lt with h|h
   · subst a
-    simpa [r45Filter] using
-      (integrable_zero (α := ℝ) (β := ℝ)
-        (μ := volume.restrict (Ioi (0:ℝ))))
+    simp [r45Filter,IntegrableOn]
   · by_contra hn
     have he := r45_filter_integral k a ha
     rw [integral_undef hn] at he
