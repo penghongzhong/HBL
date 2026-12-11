@@ -357,3 +357,38 @@ theorem no_strong_gradient_from_masks {ι : Type*} {l : Filter ι} [l.NeBot]
 
 end HBL.V7.Item50
 end
+
+
+/-! R35: revised weights for the original environment 50 high-frequency
+bootstrap. The mixed Y bound is an analytic lemma, not an axiom of this
+numerical certificate. The finite-terminal route, unlike the previous
+single-profile abstract contraction, allows the high-frequency exponent
+to be below one. -/
+namespace HBL.V7.Item50
+
+theorem r35_mixed_high_frequency_budget :
+    let p : ℝ := 33/32
+    let m : ℝ := 63/64
+    let eta : ℝ := 3/32
+    let a : ℝ := 25/32
+    let beta : ℝ := 2/3
+    let k : ℝ := 14
+    m = p-eta/2 ∧ a = p-1/4 ∧ p > 1 ∧
+      (p+m)/2-1 = 1/128 ∧
+      25/12-1-m = 19/192 ∧
+      5/4+a-1-m = 3/64 ∧
+      5/4-1 = (1/4:ℝ) ∧
+      a+eta*(k-1/2)-1-m = 1/16 ∧
+      p+eta/2-m = 3/32 ∧
+      m-beta = 61/192 ∧
+      a-beta = 11/96 ∧
+      beta+a-5/4 = 19/96 ∧
+      2*a-5/4 = 5/16 ∧
+      1+a-5/4 = 17/32 ∧
+      25/12-1-p = 5/96 ∧
+      5/4-p = 7/32 ∧
+      2*m = 2*p-eta := by
+  norm_num
+
+#print axioms r35_mixed_high_frequency_budget
+end HBL.V7.Item50
