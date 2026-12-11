@@ -1466,7 +1466,8 @@ theorem r43_compact_positive_crossing {E : Type*} [NormedAddCommGroup E]
   have he := ((hk w hw).hasEigenvalue_iff_mem_spectrum (by norm_num : (1:ℝ) ≠ 0)).mpr hs
   obtain ⟨z,hz,hne⟩ := he.exists_hasEigenvector
   refine ⟨w,hw,hlo.trans_le hw.1,z,hne,?_⟩
-  simpa only [Module.End.mem_genEigenspace_one,one_smul] using hz
+  simp only [Module.End.mem_genEigenspace_one,one_smul] at hz
+  exact hz
 
 #print axioms r43_positive_norm_in_spectrum
 #print axioms r43_compact_positive_crossing
