@@ -2282,7 +2282,7 @@ theorem r52_outer_primitive_bound {E : Type*} [NormedAddCommGroup E]
         intervalIntegral.integral_mono_on ht hi.norm hpow hb
       _ = _ := by
         rw [intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_rpow (Or.inl hp),
+          integral_rpow (Or.inl hp),
           Real.zero_rpow (by linarith : p+1 ≠ 0),sub_zero]
   unfold r52OuterPrimitive
   exact (J.le_opNorm _).trans (mul_le_mul_of_nonneg_left hnorm (norm_nonneg _))
