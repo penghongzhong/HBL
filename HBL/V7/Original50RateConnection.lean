@@ -263,7 +263,9 @@ theorem finite_terminal_rate_bound
       simpa only [mul_comm] using h)
   have hcore (t : ℝ) (ht : t ∈ Ico 0 T) :
       (T-t)^2 * ‖B t‖ = R28.rateConstant := by
-    have hp : 0 < freq T (3/2) t := by rw [freq_fixed T t ht.2]; positivity
+    have hp : 0 < freq T (3/2) t := by
+      rw [freq_fixed T t ht.2]
+      exact inv_pos.mpr (sq_pos_of_pos (sub_pos.mpr ht.2))
     obtain ⟨C,hC,hCn⟩ := wave_lap_norm Item14.ground Item14.ground_smooth
       G₀ hG (freq T (3/2) t) (0*Real.log (T-t)) hp
     have he : B t = C := by
