@@ -57,5 +57,79 @@ theorem uniform_det (β t : ℝ)
   linarith
 
 #print axioms uniform_det
+private theorem e_lower (β t : ℝ)
+    (hβ0 : 1/2 ≤ β) (hβ1 : β ≤ 3/4) (ht0 : 0 ≤ t) :
+    9/8 ≤ e β t := by
+  have hβ : 0 ≤ β := by linarith
+  have hq : 0 ≤ (t-1/2)^2*(4*t+1) := by positivity
+  have hsum : 0 ≤ t^2*(4*t-3)+1/4 := by nlinarith [hq]
+  have hp := mul_nonneg (show (0:ℝ) ≤ 2*β by positivity) hsum
+  unfold e
+  nlinarith [hp]
+
+private theorem e_upper (β t : ℝ)
+    (hβ0 : 1/2 ≤ β) (hβ1 : β ≤ 3/4)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) : e β t ≤ 3 := by
+  have hβ : 0 ≤ β := by linarith
+  have hp : 0 ≤ (1-t)*(4*t^2+t+1) := by positivity
+  have hq : t^2*(4*t-3) ≤ 1 := by nlinarith [hp]
+  have hz := mul_le_mul_of_nonneg_left hq (show 0 ≤ 2*β by positivity)
+  unfold e
+  linarith
+
+private theorem j_upper (β t : ℝ)
+    (hβ0 : 1/2 ≤ β) (hβ1 : β ≤ 3/4)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) : j β t ≤ 5/2 := by
+  have hz0 : 0 ≤ 4*β-2 := by linarith
+  have hz1 : 4*β-2 ≤ 1 := by linarith
+  have hu := mul_le_mul_of_nonneg_left ht1 hz0
+  unfold j
+  linarith
+
+private theorem trace_upper (β t : ℝ)
+    (hβ0 : 1/2 ≤ β) (hβ1 : β ≤ 3/4)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    e β t + (11/36)*j β t ≤ 271/72 := by
+  have he := e_upper β t hβ0 hβ1 ht0 ht1
+  have hj := j_upper β t hβ0 hβ1 ht0 ht1
+  have hm := mul_le_mul_of_nonneg_left hj
+    (by norm_num : (0:ℝ) ≤ 11/36)
+  linarith
+
+private theorem det_shift (β t : ℝ)
+    (hβ0 : 1/2 ≤ β) (hβ1 : β ≤ 3/4)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    (t*p β t)^2 ≤
+      4*(e β t-1/24)*((11/36)*j β t-1/24) := by
+  have hD := uniform_det β t hβ0 hβ1 ht0 ht1
+  have htr := trace_upper β t hβ0 hβ1 ht0 ht1
+  have hdet : 0 ≤ disc β t -1/6*(e β t+(11/36)*j β t)+1/144 := by
+    linarith
+  have hident : 4*(e β t-1/24)*((11/36)*j β t-1/24)-(t*p β t)^2 =
+      disc β t -1/6*(e β t+(11/36)*j β t)+1/144 := by
+    unfold disc
+    ring
+  linarith
+
+private theorem square_bound (e j p c x y : ℝ) (he : c < e)
+    (hd : p^2 ≤ 4*(e-c)*(j-c)) :
+    c*(x^2+y^2) ≤ e*x^2+j*y^2-p*x*y := by
+  apply le_of_mul_le_mul_left _ (sub_pos.mpr he)
+  linarith only [sq_nonneg (2*(e-c)*x-p*y),
+    mul_le_mul_of_nonneg_right hd (sq_nonneg y)]
+
+/-- The complete R15 virial quadratic form is coercive for all ν>1. -/
+theorem uniform_coercivity (β t x y : ℝ)
+    (hβ0 : 1/2 ≤ β) (hβ1 : β ≤ 3/4)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    1/24*(x^2+y^2) ≤
+      e β t*x^2+(11/36)*j β t*y^2-t*p β t*x*y := by
+  have he := e_lower β t hβ0 hβ1 ht0
+  exact square_bound (e β t) ((11/36)*j β t) (t*p β t) (1/24) x y
+    (by linarith) (det_shift β t hβ0 hβ1 ht0 ht1)
+
+#print axioms uniform_coercivity
+
+
 end
 end HBL.V7.R16
