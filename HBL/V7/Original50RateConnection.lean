@@ -545,3 +545,102 @@ theorem r36_neutral_margins :
 
 end HBL.V7.Item50
 end
+
+
+/-! R37: centered physical Hartree kernel for the R14 approximate
+profile residual. Pairing y with -y removes the entire first-order
+term before integration. No expansion at the singular diagonal is used. -/
+noncomputable section
+open scoped RealInnerProductSpace
+namespace HBL.V7.Item50
+
+private theorem centered_inverse_scalar (a b : ℝ)
+    (ha : 0 ≤ a) (ha' : a ≤ 1/4) (hb : b^2 ≤ 4*a) :
+    |((1+a-b)⁻¹+(1+a+b)⁻¹)/2-1| ≤ 6*a := by
+  have hd : (1/2:ℝ) ≤ (1+a)^2-b^2 := by
+    nlinarith [sq_nonneg a]
+  have hp : 0 < (1+a)^2-b^2 := by linarith
+  have h1 : 1+a-b ≠ 0 := by
+    intro h
+    have hh : (1+a)^2-b^2 = (1+a-b)*(1+a+b) := by ring
+    rw [hh,h,zero_mul] at hp
+    exact (lt_irrefl _ hp)
+  have h2 : 1+a+b ≠ 0 := by
+    intro h
+    have hh : (1+a)^2-b^2 = (1+a-b)*(1+a+b) := by ring
+    rw [hh,h,mul_zero] at hp
+    exact (lt_irrefl _ hp)
+  have he : ((1+a-b)⁻¹+(1+a+b)⁻¹)/2-1 =
+      (b^2-a-a^2)/((1+a)^2-b^2) := by
+    field_simp [h1,h2,hp.ne']
+    all_goals ring
+  rw [he,abs_div,abs_of_pos hp]
+  apply (div_le_iff₀ hp).2
+  have hn : |b^2-a-a^2| ≤ 3*a := by
+    apply abs_le.mpr
+    constructor
+    · nlinarith [sq_nonneg b,mul_nonneg ha (sub_nonneg.mpr ha')]
+    · nlinarith [sq_nonneg a]
+  exact hn.trans (by
+    have hh := mul_le_mul_of_nonneg_left hd (show 0 ≤ 6*a by positivity)
+    linarith)
+
+/-- Actual inverse-square kernel, expressed in the Euclidean metric.
+The gain is quadratic in the observation radius and fourth order in
+the source radius. This is the far-source part of the center calibration. -/
+theorem centered_physical_kernel (x y : Item14.X)
+    (hy : y ≠ 0) (hxy : 2*‖x‖ ≤ ‖y‖) :
+    |(((‖x-y‖^2)⁻¹+(‖x+y‖^2)⁻¹)/2) - (‖y‖^2)⁻¹| ≤
+      6*‖x‖^2/‖y‖^4 := by
+  let T : ℝ := ‖y‖^2
+  let a : ℝ := ‖x‖^2/T
+  let b : ℝ := 2*inner ℝ x y/T
+  have ht : 0 < T := sq_pos_of_pos (norm_pos_iff.mpr hy)
+  have ha : 0 ≤ a := by dsimp [a]; positivity
+  have ha' : a ≤ 1/4 := by
+    apply (div_le_iff₀ ht).2
+    dsimp [T]
+    have hs := mul_nonneg (sub_nonneg.mpr hxy)
+      (show 0 ≤ ‖y‖+2*‖x‖ by positivity)
+    nlinarith
+  have hb : b^2 ≤ 4*a := by
+    dsimp [b,a]
+    rw [div_pow]
+    apply (div_le_iff₀ (sq_pos_of_pos ht)).2
+    have hh := pow_le_pow_left₀ (abs_nonneg (inner ℝ x y))
+      (abs_real_inner_le_norm x y) 2
+    rw [sq_abs,mul_pow] at hh
+    have he : 4*(‖x‖^2/T)*T^2 = 4*‖x‖^2*T := by
+      field_simp [ht.ne']
+    rw [he]
+    dsimp [T]
+    nlinarith
+  have hsub : ‖x-y‖^2 = T*(1+a-b) := by
+    rw [norm_sub_sq_real]
+    dsimp [a,b,T]
+    have hy' : ‖y‖^2 ≠ 0 := ht.ne'
+    field_simp [hy']
+    all_goals ring
+  have hadd : ‖x+y‖^2 = T*(1+a+b) := by
+    rw [norm_add_sq_real]
+    dsimp [a,b,T]
+    have hy' : ‖y‖^2 ≠ 0 := ht.ne'
+    field_simp [hy']
+    all_goals ring
+  have h := centered_inverse_scalar a b ha ha' hb
+  rw [hsub,hadd,mul_inv,mul_inv]
+  have he : (T⁻¹*(1+a-b)⁻¹+T⁻¹*(1+a+b)⁻¹)/2-T⁻¹ =
+      T⁻¹*(((1+a-b)⁻¹+(1+a+b)⁻¹)/2-1) := by ring
+  change |(T⁻¹*(1+a-b)⁻¹+T⁻¹*(1+a+b)⁻¹)/2-T⁻¹| ≤ _
+  rw [he,abs_mul,abs_of_pos (inv_pos.mpr ht)]
+  calc
+    _ ≤ T⁻¹*(6*a) := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr ht.le)
+    _ = _ := by
+      dsimp [a,T]
+      rw [show ‖y‖^4 = (‖y‖^2)^2 by ring]
+      field_simp [show ‖y‖^2 ≠ 0 from ht.ne']
+      all_goals ring
+
+#print axioms centered_physical_kernel
+end HBL.V7.Item50
+end
