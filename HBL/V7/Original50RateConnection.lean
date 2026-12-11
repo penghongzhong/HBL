@@ -1692,7 +1692,7 @@ theorem r45_filter_integrable (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
       funext t
       simp [r45Filter]
     rw [he]
-    exact integrable_zero _
+    exact integrable_zero (ε' := ℝ) (volume.restrict (Ioi (0:ℝ)))
   · by_contra hn
     have he := r45_filter_integral k a ha
     rw [integral_undef hn] at he
@@ -1765,6 +1765,7 @@ For resolvents the multiplication is composition of bounded maps. -/
 def r46Resolvent (T₀ B : R) : R :=
   T₀ * Ring.inverse (1-B*T₀)
 
+omit [NormedAlgebra ℝ R] in
 theorem r46_inverse_norm (X : R) (hX : ‖X‖ ≤ 1/2) :
     ‖Ring.inverse (1-X)‖ ≤ 2 := by
   have hlt : ‖X‖ < 1 := by linarith
@@ -1797,6 +1798,7 @@ private theorem r46_inverse_hasDerivAt (F : ℝ → R) (dF : R) (s : ℝ)
 /-- The true derivative of the bounded perturbative resolvent. Only
 B is differentiated; the free resolvent is fixed. No differentiation
 of the unbounded free generator is used. -/
+omit [NormOneClass R] in
 theorem r46_resolvent_derivative (T₀ : R) (B : ℝ → R) (dB : R) (s : ℝ)
     (hB : HasDerivAt B dB s) (hsmall : ‖B s*T₀‖ < 1) :
     HasDerivAt (fun t => r46Resolvent T₀ (B t))
