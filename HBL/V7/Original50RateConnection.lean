@@ -203,24 +203,25 @@ open scoped Topology RealInnerProductSpace
 
 namespace HBL.V7.Item50
 open Item50Energy (H)
+open Item50Terminal
 
 /-- The closed-ball part of weak compactness, using the limit itself
 as the test vector. The ambient scalar product is the real one, also
 when the fields are complex. -/
 theorem weak_bound_from_tests {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (v : ℕ → E) (v∞ : E) (C : ℝ) (hC : 0 ≤ C)
-    (hweak : ∀ w : E, Tendsto (fun n => inner ℝ w (v n)) atTop (𝓝 (inner ℝ w v∞)))
+    [InnerProductSpace ℝ E] (v : ℕ → E) (vlim : E) (C : ℝ) (hC : 0 ≤ C)
+    (hweak : ∀ w : E, Tendsto (fun n => inner ℝ w (v n)) atTop (𝓝 (inner ℝ w vlim)))
     (hb : ∀ᶠ n in atTop, ‖v n‖ ≤ C) :
-    ‖v∞‖ ≤ C := by
-  have hlim := hweak v∞
+    ‖vlim‖ ≤ C := by
+  have hlim := hweak vlim
   rw [real_inner_self_eq_norm_sq] at hlim
-  have he : ∀ᶠ n in atTop, inner ℝ v∞ (v n) ≤ ‖v∞‖*C :=
+  have he : ∀ᶠ n in atTop, inner ℝ vlim (v n) ≤ ‖vlim‖*C :=
     hb.mono fun n hn => (real_inner_le_norm _ _).trans
       (mul_le_mul_of_nonneg_left hn (norm_nonneg _))
   have h := le_of_tendsto hlim he
-  by_cases hz : ‖v∞‖ = 0
+  by_cases hz : ‖vlim‖ = 0
   · rw [hz]; exact hC
-  · have hp : 0 < ‖v∞‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hz)
+  · have hp : 0 < ‖vlim‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hz)
     exact (mul_le_mul_iff_of_pos_left hp).mp (by simpa only [pow_two] using h)
 
 /-- Once a finite-terminal sequence has weak limits at each physical
