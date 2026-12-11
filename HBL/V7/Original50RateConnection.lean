@@ -2291,3 +2291,130 @@ theorem r52_outer_primitive_bound {E : Type*} [NormedAddCommGroup E]
 #print axioms r52_outer_primitive_bound
 end HBL.V7.Item50
 end
+
+
+/-! R53: replace exact center fixed-point selection by three actual
+evaluations of the center density integral. The resulting O(tau^7)
+defect is sufficient for the retained residual budget. The analytic
+estimates on the actual profile are not replaced by axioms. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+/-- Polar integration at the actual Cartesian origin, for a signed
+radial density (including the subtracted quartic density). -/
+theorem r53_origin_density (n : ℝ → ℝ)
+    (hn : IntegrableOn n (Ioi (0:ℝ))) :
+    Integrable (fun x : Item14.X => physicalHartreeKernel x*n ‖x‖) ∧
+      hartreeKappa*(∫ x : Item14.X, physicalHartreeKernel x*n ‖x‖) =
+        4*Real.pi*hartreeKappa*∫ r in Ioi (0:ℝ), n r := by
+  let N : ℝ → ℝ := fun r => (r^2)⁻¹*n r
+  have he : (fun r : ℝ => r^2*N r) =ᵐ[volume.restrict (Ioi (0:ℝ))] n := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+    have hp : 0 < r := hr
+    unfold N
+    rw [← mul_assoc,mul_inv_cancel₀ (pow_ne_zero 2 hp.ne'),one_mul]
+  change Integrable (fun x : Item14.X => N ‖x‖) ∧
+    hartreeKappa*(∫ x : Item14.X, N ‖x‖) = _
+  constructor
+  · have hd : Module.finrank ℝ Item14.X = 3 := by simp [Item14.X]
+    apply (integrable_fun_norm_addHaar (volume : Measure Item14.X)).2
+    simp only [hd,Nat.reduceSub,smul_eq_mul]
+    exact hn.congr he.symm
+  · rw [physicalRadial3_integral N,integral_congr_ae he]
+    ring
+
+/-- Exactly the subtracted center density of the R14 ansatz.
+Here A and A2 are the radial static profiles, V is the actual
+normalized ansatz as a function of the real calibration parameter. -/
+def r53CenterDensity (L : ℝ) (A A₂ : ℝ → ℝ)
+    (V : ℝ → ℝ → ℂ) (z r : ℝ) : ℝ :=
+  ‖V z r‖^4-bubble r^4-
+    4*bubble r^3*(L*z*A r+(L*z)^2*A₂ r)-
+    6*(L*z)^2*bubble r^2*(A r)^2
+
+def r53CenterMap (L : ℝ) (A A₂ : ℝ → ℝ)
+    (V : ℝ → ℝ → ℂ) (z : ℝ) : ℝ :=
+  (4*Real.pi*hartreeKappa*∫ r in Ioi (0:ℝ),
+    r53CenterDensity L A A₂ V z r)/L
+
+/-- Three explicit evaluations, not a chosen solution of an implicit
+equation. This requires no fixed-point theorem or inverse. -/
+def r53Three (F : ℝ → ℝ) (m : ℝ) : ℝ := F (F (F m))
+
+theorem r53_three_step (F : ℝ → ℝ) (m a k : ℝ)
+    (ha : 0 ≤ a) (ha1 : a ≤ 1/2)
+    (hk : 0 ≤ k) (hk1 : k ≤ 1/2)
+    (hinit : |F m-m| ≤ a)
+    (hlip : ∀ x y : ℝ, |x-m| ≤ 1 → |y-m| ≤ 1 →
+      |F x-F y| ≤ k*|x-y|) :
+    |r53Three F m-m| ≤ 2*a ∧
+      |F (r53Three F m)-r53Three F m| ≤ k^3*a := by
+  have hm : |m-m| ≤ (1:ℝ) := by simp
+  have him : |F m-m| ≤ 1 := hinit.trans (by linarith)
+  have hs (x : ℝ) (hx : |x-m| ≤ 2*a) : |F x-m| ≤ 2*a := by
+    have hx1 : |x-m| ≤ 1 := hx.trans (by linarith)
+    have ht := hlip x m hx1 hm
+    calc
+      _ = |(F x-F m)+(F m-m)| := by rw [show F x-m=(F x-F m)+(F m-m) by ring]
+      _ ≤ |F x-F m|+|F m-m| := abs_add_le _ _
+      _ ≤ k*(2*a)+a := by
+        exact add_le_add (ht.trans (mul_le_mul_of_nonneg_left hx hk)) hinit
+      _ ≤ 2*a := by nlinarith [mul_nonneg ha (sub_nonneg.mpr hk1)]
+  have h2 : |F (F m)-m| ≤ 2*a := hs (F m) (hinit.trans (by linarith))
+  have h3 : |F (F (F m))-m| ≤ 2*a := hs _ h2
+  have h21 := (hlip (F m) m him hm).trans (mul_le_mul_of_nonneg_left hinit hk)
+  have h31 := (hlip (F (F m)) (F m) (h2.trans (by linarith)) him).trans
+    (mul_le_mul_of_nonneg_left h21 hk)
+  have h41 := (hlip (F (F (F m))) (F (F m)) (h3.trans (by linarith))
+    (h2.trans (by linarith))).trans (mul_le_mul_of_nonneg_left h31 hk)
+  refine ⟨h3,?_⟩
+  unfold r53Three
+  convert h41 using 1
+  ring
+
+/-- The finite calibration error in the actual physical inverse-square
+center integral. The two scalar hypotheses are exactly the leading
+center expansion estimates to prove for the concrete ansatz. -/
+theorem r53_actual_center_defect (tau C m : ℝ) (A A₂ : ℝ → ℝ)
+    (V : ℝ → ℝ → ℂ) (ht : 0 < tau) (hC : 0 ≤ C)
+    (ha : C*tau^2 ≤ 1/2) (hk : C*tau ≤ 1/2)
+    (hinit : |r53CenterMap (tau^2) A A₂ V m-m| ≤ C*tau^2)
+    (hlip : ∀ x y : ℝ, |x-m| ≤ 1 → |y-m| ≤ 1 →
+      |r53CenterMap (tau^2) A A₂ V x-r53CenterMap (tau^2) A A₂ V y| ≤
+        (C*tau)*|x-y|)
+    (hn : ∀ z, |z-m| ≤ 1 →
+      IntegrableOn (r53CenterDensity (tau^2) A A₂ V z) (Ioi (0:ℝ))) :
+    let z := r53Three (r53CenterMap (tau^2) A A₂ V) m
+    |z-m| ≤ 2*C*tau^2 ∧
+      Integrable (fun x : Item14.X =>
+        physicalHartreeKernel x*r53CenterDensity (tau^2) A A₂ V z ‖x‖) ∧
+      |hartreeKappa*(∫ x : Item14.X,
+        physicalHartreeKernel x*r53CenterDensity (tau^2) A A₂ V z ‖x‖)
+        -tau^2*z| ≤ C^4*tau^7 := by
+  let F := r53CenterMap (tau^2) A A₂ V
+  let z := r53Three F m
+  obtain ⟨hz,hd⟩ := r53_three_step F m (C*tau^2) (C*tau)
+    (by positivity) ha (mul_nonneg hC ht.le) hk hinit hlip
+  change |z-m| ≤ 2*(C*tau^2) at hz
+  change |F z-z| ≤ (C*tau)^3*(C*tau^2) at hd
+  obtain ⟨hi,he⟩ := r53_origin_density _ (hn z (hz.trans (by linarith)))
+  change |z-m| ≤ 2*C*tau^2 ∧ _ ∧ _
+  refine ⟨by simpa only [mul_assoc] using hz,hi,?_⟩
+  have hF : tau^2*F z =
+      4*Real.pi*hartreeKappa*∫ r in Ioi (0:ℝ),
+        r53CenterDensity (tau^2) A A₂ V z r := by
+    unfold F r53CenterMap
+    field_simp [ht.ne']
+  rw [he,← hF,← mul_sub,abs_mul,abs_of_nonneg (sq_nonneg tau)]
+  calc
+    _ ≤ tau^2*((C*tau)^3*(C*tau^2)) :=
+      mul_le_mul_of_nonneg_left hd (sq_nonneg tau)
+    _ = _ := by ring
+
+#print axioms r53_origin_density
+#print axioms r53_three_step
+#print axioms r53_actual_center_defect
+end HBL.V7.Item50
+end
