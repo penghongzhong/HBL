@@ -2196,3 +2196,37 @@ theorem r50_split_residual_budget (s C g d : ℝ) (hs : 1 ≤ s)
 #print axioms r50_split_residual_budget
 end HBL.V7.Item50
 end
+
+
+/-! R51: cancel the compactly supported leading forcing directly in
+the relative energy instead of constructing a static elliptic inverse
+for that forcing. The exact cancellation is in a real Hilbert space;
+the physical source envelopes and actual path must still be supplied. -/
+noncomputable section
+open scoped RealInnerProductSpace
+namespace HBL.V7.Item50
+
+/-- The core forcing is removed from the energy derivative by adding
+its linear pairing with the solution. In the moving spatial
+coordinates the differentiated core forcing includes the dual
+dilation derivative. No inverse of the Hessian is used. -/
+theorem r51_cancel_core_forcing {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (J : E →ₗ[ℝ] E)
+    (hJ : ∀ x y : E, inner ℝ x (J y) = -inner ℝ y (J x))
+    (energy : ℝ → ℝ) (q fc : ℝ → E) (G fr dc : E)
+    (s e : ℝ)
+    (hE : HasDerivAt energy (e-inner ℝ G (J (fc s+fr))) s)
+    (hq : HasDerivAt q (-J (G+fc s+fr)) s)
+    (hc : HasDerivAt fc dc s) :
+    HasDerivAt (fun t => energy t+inner ℝ (fc t) (q t))
+      (e-inner ℝ G (J fr)+inner ℝ dc (q s)-inner ℝ (fc s) (J fr)) s := by
+  have hself : inner ℝ (fc s) (J (fc s)) = 0 := by
+    linarith only [hJ (fc s) (fc s)]
+  have hd := hE.fun_add (hc.inner ℝ hq)
+  convert hd using 1
+  simp only [map_add,inner_add_right,inner_neg_right,hself,hJ (fc s) G]
+  ring
+
+#print axioms r51_cancel_core_forcing
+end HBL.V7.Item50
+end
