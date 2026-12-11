@@ -2268,7 +2268,7 @@ logarithms may first be bounded by an arbitrarily small power loss. -/
 theorem r52_outer_primitive_bound {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E]
     (J : E →L[ℝ] E) (h : ℝ → E) (t p C : ℝ)
-    (ht : 0 ≤ t) (hp : -1 < p) (hC : 0 ≤ C)
+    (ht : 0 ≤ t) (hp : -1 < p)
     (hi : IntervalIntegrable h volume 0 t)
     (hb : ∀ r ∈ Icc 0 t, ‖h r‖ ≤ C*r^p) :
     ‖r52OuterPrimitive J h t‖ ≤ ‖J‖*(C*(t^(p+1)/(p+1))) := by
