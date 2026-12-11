@@ -38,12 +38,28 @@ jobs:
           lake update
           lake exe cache get
           test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
+      - name: Restore project dependency objects
+        id: project-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: hbl-r31-deps-v1-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json','lakefile.lean','lakefile.toml','HBL/**/*.lean','!HBL/V7/Original50RateConnection.lean') }}
+      - name: Rebuild the pinned historical dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build HBL.V7.Original50Criterion HBL.V7.R28SixModuleLedger
+      - name: Save project dependency objects
+        if: steps.project-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: ${{ steps.project-cache.outputs.cache-primary-key }}
       - name: Strict kernel verification
         shell: bash
         run: |
           set -euo pipefail
           lean --version
-          lake build HBL.V7.Original50Criterion HBL.V7.R28SixModuleLedger
           lake env lean -j1 --trust=0 -DwarningAsError=true HBL/V7/Original50RateConnection.lean | tee r31.log
           ! grep -E 'sorryAx|error:' r31.log
 

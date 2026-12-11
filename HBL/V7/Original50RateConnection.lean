@@ -305,3 +305,52 @@ theorem finite_terminal_rate_bound
 
 end HBL.V7.Item50
 end
+
+
+/-! R34: the critical energy cannot have a strong terminal limit if
+each fixed shrinking-mask test detects a common positive mass. This
+consumes the actual physical vector-valued L2 realization, not an
+assumed strong radiation trace. The concentration lower bound for the
+PDE follows on paper from the normalized Laplacian estimate and the
+usual homogeneous Sobolev inequality. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology RealInnerProductSpace
+
+namespace HBL.V7.Item50
+open Item50Energy (H)
+
+/-- Positive concentration in all sufficiently small neighborhoods of
+the origin prevents strong convergence of the actual gradient field. -/
+theorem no_strong_gradient_from_masks {ι : Type*} {l : Filter ι} [l.NeBot]
+    (U : ι → H) {c : ℝ} (hc : 0 < c)
+    (hconc : ∀ n : ℕ, ∀ᶠ t in l,
+      c ≤ ∫ y : Item50Energy.X, (1-Item50Weak.mask n y)*‖U t y‖^2) :
+    ∀ g : H, ¬ Tendsto U l (𝓝 g) := by
+  intro g hg
+  have hineq (n : ℕ) :
+      c ≤ ∫ y : Item50Energy.X, (1-Item50Weak.mask n y)*‖g y‖^2 := by
+    let φ : Item50Energy.X → ℝ := fun y => 1-Item50Weak.mask n y
+    have hφ : Continuous φ := continuous_const.sub (Item50Weak.mask_cont n)
+    have hb : ∀ y, |φ y| ≤ (1:ℝ) := by
+      intro y
+      change |1-Item50Weak.mask n y| ≤ 1
+      rw [abs_of_nonneg (sub_nonneg.mpr (Item50Weak.mask_range n y).2)]
+      exact sub_le_self _ (Item50Weak.mask_range n y).1
+    have hi : Tendsto (fun t => inner ℝ (Item50Energy.mult hφ hb (U t)) (U t)) l
+        (𝓝 (inner ℝ (Item50Energy.mult hφ hb g) g)) :=
+      (Item50Energy.mult_cont hφ hb hg).inner hg
+    have hd : Tendsto (fun t => ∫ y : Item50Energy.X,
+        (1-Item50Weak.mask n y)*‖U t y‖^2) l
+        (𝓝 (∫ y : Item50Energy.X, (1-Item50Weak.mask n y)*‖g y‖^2)) := by
+      simpa only [Item50Energy.diag hφ hb, φ] using hi
+    by_contra! hn
+    obtain ⟨t, ht⟩ := ((hconc n).and (hd.eventually (gt_mem_nhds hn))).exists
+    exact (not_lt_of_ge ht.1) ht.2
+  obtain ⟨n,hn⟩ := ((Item50Weak.vanish g).eventually (gt_mem_nhds hc)).exists
+  exact (not_lt_of_ge (hineq n)) hn
+
+#print axioms no_strong_gradient_from_masks
+
+end HBL.V7.Item50
+end
