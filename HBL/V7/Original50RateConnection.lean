@@ -1,6 +1,7 @@
 import HBL.V7.Original50Criterion
 import HBL.V7.R28SixModuleLedger
 import HBL.V7.Original50Virial
+import HBL.WeightedVolterraAMinus
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -1190,7 +1191,9 @@ theorem r41_plus_improves {t ω : ℝ} (hω : 0 < ω) (y : ℝ → ℝ)
       exact h
     have hgap' := mul_lt_mul_of_pos_left hgap hω
     refine ⟨(-(ω+b)*y r+e)*y r+y r*(-(ω+b)*y r+e),?_,?_⟩
-    · simpa only [pow_two,Pi.mul_apply] using hy.mul hy
+    · have hder := hy.fun_pow' 2
+      norm_num [Finset.sum_range_succ] at hder
+      convert hder using 1 <;> ring
     · nlinarith only [hgap',he',mul_nonneg hb (sq_nonneg (y r))]
   intro r hr
   by_contra! h
@@ -1272,7 +1275,7 @@ open scoped RealInnerProductSpace
 
 namespace HBL.V7.Item50
 open HBL.L2Kernel HBL.Modulation.AffineTail HBL.Modulation.Monopole
-local notation "Xr" => FullRadialEnergyL2
+local notation "Xr" => RealL2 halfLineMeasure
 
 /-- Actual two-channel Hessian in the historical physical-energy
 coordinates. The common factor 4π is restored by the physical form

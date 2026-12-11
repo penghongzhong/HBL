@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build HBL.V7.Original50Criterion HBL.V7.R28SixModuleLedger HBL.V7.Original50Virial
+          lake build HBL.V7.Original50Criterion HBL.V7.R28SixModuleLedger HBL.V7.Original50Virial HBL.WeightedVolterraAMinus
       - name: Save project dependency objects
         if: steps.project-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
