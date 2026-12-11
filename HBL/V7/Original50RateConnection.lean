@@ -392,3 +392,147 @@ theorem r35_mixed_high_frequency_budget :
 
 #print axioms r35_mixed_high_frequency_budget
 end HBL.V7.Item50
+
+
+/-! R36: the actual weighted three-dimensional ground-state Hartree row.
+The second moment is integrable, and the exact Cartesian convolution
+gives the full M^-2 gain for the pure neutral-mode cutoff term. This
+does not claim the remaining nonlinear mixed-background HLS proof or
+the PDE evolution as formalized. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+def virialGround (x : Item14.X) : ℝ := bubble ‖x‖
+
+def virialCutoff (M : ℝ) (x : Item14.X) : ℝ :=
+  min 1 (‖x‖^2 / M^2)
+
+def virialMoment (x : Item14.X) : ℝ :=
+  ‖x‖^2 * virialGround x ^ 6
+
+/-- The integrand is the actual inverse-square kernel, not a supplied
+abstract bilinear-form estimate. The coefficient is the normalized κ. -/
+def virialGroundRow (M : ℝ) (z : Item14.X × Item14.X) : ℝ :=
+  (virialCutoff M z.1 * virialGround z.1^4 * hartreeKappa) *
+    (physicalHartreeKernel (z.2-z.1) * virialGround z.2^4)
+
+theorem virialMoment_integrable : Integrable virialMoment := by
+  have hi := integrable_rpow_neg_one_add_norm_sq
+    (μ := (volume : Measure Item14.X)) (r := 4) (by norm_num [Item14.X])
+  have hc : Continuous virialMoment := by
+    unfold virialMoment virialGround
+    exact (continuous_norm.pow 2).mul ((bubble_contDiff_infty.continuous.comp continuous_norm).pow 6)
+  apply hi.mono' hc.aestronglyMeasurable
+  filter_upwards with x
+  have hp : 0 < 1+‖x‖^2 := by positivity
+  have hW : virialGround x^6 = ((1+‖x‖^2)^3)⁻¹ := by
+    rw [show virialGround x^6 = (virialGround x^2)^3 by ring,
+      virialGround, bubble_sq, inv_pow]
+  rw [Real.norm_of_nonneg (by unfold virialMoment; positivity),virialMoment,hW,
+    show -(4:ℝ)/2 = -(2:ℝ) by norm_num,
+    Real.rpow_neg hp.le, Real.rpow_two]
+  rw [← div_eq_mul_inv]
+  calc
+    _ ≤ (1+‖x‖^2)/(1+‖x‖^2)^3 :=
+      div_le_div_of_nonneg_right (by linarith) (by positivity)
+    _ = _ := by field_simp [hp.ne']
+
+private theorem virialCutoff_nonneg (M : ℝ) (x : Item14.X) :
+    0 ≤ virialCutoff M x := by
+  unfold virialCutoff
+  positivity
+
+private theorem virial_cutoff_moment_le (M : ℝ) (x : Item14.X) :
+    virialCutoff M x * virialGround x^6 ≤ (M^2)⁻¹ * virialMoment x := by
+  unfold virialCutoff virialMoment
+  calc
+    _ ≤ (‖x‖^2/M^2)*virialGround x^6 :=
+      mul_le_mul_of_nonneg_right (min_le_right _ _) (by positivity)
+    _ = _ := by ring
+
+private theorem virial_cutoff_moment_integrable (M : ℝ) :
+    Integrable (fun x : Item14.X => virialCutoff M x * virialGround x^6) := by
+  have hc : Continuous (fun x : Item14.X => virialCutoff M x * virialGround x^6) := by
+    unfold virialCutoff virialGround
+    exact (continuous_const.min ((continuous_norm.pow 2).div_const (M^2))).mul
+      ((bubble_contDiff_infty.continuous.comp continuous_norm).pow 6)
+  apply (virialMoment_integrable.const_mul ((M^2)⁻¹)).mono' hc.aestronglyMeasurable
+  filter_upwards with x
+  rw [Real.norm_of_nonneg (mul_nonneg (virialCutoff_nonneg M x) (by positivity))]
+  exact virial_cutoff_moment_le M x
+
+theorem virial_ground_row_exact (M : ℝ) (x : Item14.X) (hx : x ≠ 0) :
+    (∫ y : Item14.X, virialGroundRow M (x,y)) =
+      3 * (virialCutoff M x * virialGround x^6) := by
+  obtain ⟨_, h⟩ := Item19PhysicalRieszRow.physical_bubble_four_row x hx
+  unfold virialGroundRow virialGround
+  rw [integral_const_mul]
+  calc
+    _ = (virialCutoff M x * bubble ‖x‖^4) *
+        (hartreeKappa * ∫ y : Item14.X, physicalHartreeKernel (y-x) * bubble ‖y‖^4) := by ring
+    _ = _ := by rw [h]; ring
+
+private theorem virial_ground_row_nonneg (M : ℝ) (z : Item14.X × Item14.X) :
+    0 ≤ virialGroundRow M z := by
+  have h := virialCutoff_nonneg M z.1
+  unfold virialGroundRow physicalHartreeKernel hartreeKappa
+  positivity
+
+theorem virial_ground_row_integrable (M : ℝ) :
+    Integrable (virialGroundRow M) ((volume : Measure Item14.X).prod volume) := by
+  have hm : Measurable (virialGroundRow M) := by
+    unfold virialGroundRow virialCutoff virialGround physicalHartreeKernel
+    fun_prop
+  apply (integrable_prod_iff hm.aestronglyMeasurable).mpr
+  constructor
+  · filter_upwards [Measure.ae_ne (volume : Measure Item14.X) 0] with x hx
+    exact ((Item19PhysicalRieszRow.physical_bubble_four_row x hx).1.const_mul
+      (virialCutoff M x * virialGround x^4 * hartreeKappa))
+  · apply ((virial_cutoff_moment_integrable M).const_mul 3).congr
+    filter_upwards [Measure.ae_ne (volume : Measure Item14.X) 0] with x hx
+    rw [show (fun y : Item14.X => ‖virialGroundRow M (x,y)‖) =
+      (fun y : Item14.X => virialGroundRow M (x,y)) from
+        funext (fun y => Real.norm_of_nonneg (virial_ground_row_nonneg M (x,y)))]
+    exact (virial_ground_row_exact M x hx).symm
+
+/-- Uniform M^-2 bound for the actual six-ground-state/two-neutral-mode
+dominating kernel. The constant is a finite physical second moment. -/
+theorem virial_ground_row_bound (M : ℝ) :
+    (∫ z, virialGroundRow M z ∂((volume : Measure Item14.X).prod volume)) ≤
+      (3*(M^2)⁻¹) * ∫ x : Item14.X, virialMoment x := by
+  rw [integral_prod _ (virial_ground_row_integrable M)]
+  calc
+    _ = ∫ x : Item14.X, 3 * (virialCutoff M x * virialGround x^6) := by
+      apply integral_congr_ae
+      filter_upwards [Measure.ae_ne (volume : Measure Item14.X) 0] with x hx
+      exact virial_ground_row_exact M x hx
+    _ ≤ ∫ x : Item14.X, (3*(M^2)⁻¹) * virialMoment x := by
+      apply integral_mono ((virial_cutoff_moment_integrable M).const_mul 3)
+        (virialMoment_integrable.const_mul _)
+      intro x
+      calc
+        _ ≤ 3 * ((M^2)⁻¹ * virialMoment x) :=
+          mul_le_mul_of_nonneg_left (virial_cutoff_moment_le M x) (by norm_num)
+        _ = _ := by ring
+    _ = _ := by rw [integral_const_mul]
+
+theorem r36_neutral_margins :
+    (1/48:ℝ)+5/16=1/3 ∧
+    (1/5:ℝ)+3/10=1/2 ∧
+    (2/3:ℝ)*(7/16)-1/4=1/24 ∧
+    (2/3:ℝ)*(9/10)-1/2=1/10 ∧
+    (1/2:ℝ)-1/4=1/4 ∧
+    (1:ℝ)-1/2=1/2 := by norm_num
+
+#print axioms virialMoment_integrable
+#print axioms virial_ground_row_exact
+#print axioms virial_ground_row_integrable
+#print axioms virial_ground_row_bound
+#print axioms r36_neutral_margins
+
+end HBL.V7.Item50
+end
