@@ -1,0 +1,49 @@
+name: Hartree v7 R31 original final environment connection
+
+on:
+  push:
+    branches: [hbl-v7-r31-final-connection]
+    paths:
+      - 'HBL/V7/Original50RateConnection.lean'
+      - '.github/workflows/v7-r31-final-connection.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .lake/packages
+            ~/.cache/mathlib
+          key: hbl-r16-${{ runner.os }}-${{ hashFiles('lean-toolchain','lake-manifest.json') }}
+          restore-keys: |
+            hbl-r16-${{ runner.os }}-
+      - name: Resolve pinned mathlib and its binary cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake update
+          lake exe cache get
+          test "$(git -C .lake/packages/mathlib rev-parse HEAD)" = a98628e16c11f5167f16124105ddce53efa9bfe5
+      - name: Strict kernel verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lake build HBL.V7.Original50Criterion HBL.V7.R28SixModuleLedger
+          lake env lean -j1 --trust=0 -DwarningAsError=true HBL/V7/Original50RateConnection.lean | tee r31.log
+          ! grep -E 'sorryAx|error:' r31.log
+
