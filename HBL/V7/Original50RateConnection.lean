@@ -1631,8 +1631,8 @@ namespace HBL.V7.Item50
 
 def r45Base (k : ℕ) (t : ℝ) : ℝ := ((1+t^2)⁻¹)^(k+1)
 
-def r45Filter (k : ℕ) (a λ : ℝ) : ℝ :=
-  (a^2/(λ^2+a^2))^(k+1)
+def r45Filter (k : ℕ) (a lam : ℝ) : ℝ :=
+  (a^2/(lam^2+a^2))^(k+1)
 
 def r45Constant (k : ℕ) : ℝ :=
   ∫ t in Ioi (0:ℝ), r45Base k t
@@ -1663,19 +1663,19 @@ theorem r45_constant_positive (k : ℕ) : 0 < r45Constant k := by
   rw [h,Measure.restrict_apply MeasurableSet.univ,univ_inter,Real.volume_Ioi]
   simp
 
-private theorem r45_filter_scale (k : ℕ) (a : ℝ) (ha : 0 < a) (λ : ℝ) :
-    r45Filter k a λ = r45Base k (a⁻¹*λ) := by
+private theorem r45_filter_scale (k : ℕ) (a : ℝ) (ha : 0 < a) (lam : ℝ) :
+    r45Filter k a lam = r45Base k (a⁻¹*lam) := by
   unfold r45Filter r45Base
   congr 1
-  have h1 : λ^2+a^2 ≠ 0 := by positivity
-  have h2 : 1+(a⁻¹*λ)^2 ≠ 0 := by positivity
+  have h1 : lam^2+a^2 ≠ 0 := by positivity
+  have h2 : 1+(a⁻¹*lam)^2 ≠ 0 := by positivity
   field_simp [ha.ne',h1,h2]
   ring
 
 /-- Exact positive frequency integral, including the zero frequency.
 The constant need not be evaluated. -/
 theorem r45_filter_integral (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
-    (∫ λ in Ioi (0:ℝ), r45Filter k a λ) = a*r45Constant k := by
+    (∫ lam in Ioi (0:ℝ), r45Filter k a lam) = a*r45Constant k := by
   rcases ha.eq_or_lt with h|h
   · subst a
     simp [r45Filter]
@@ -1708,7 +1708,7 @@ theorem r45_integrated_filter {X : Type*} [MeasurableSpace X]
     (hi : Integrable (fun x => w x*a x) μ) :
     Integrable (fun z : X × ℝ => w z.1*r45Filter k (a z.1) z.2)
       (μ.prod (volume.restrict (Ioi (0:ℝ)))) ∧
-    (∫ λ in Ioi (0:ℝ), ∫ x, w x*r45Filter k (a x) λ ∂μ) =
+    (∫ lam in Ioi (0:ℝ), ∫ x, w x*r45Filter k (a x) lam ∂μ) =
       r45Constant k * ∫ x, w x*a x ∂μ := by
   let ν := (volume : Measure ℝ).restrict (Ioi (0:ℝ))
   let f : X × ℝ → ℝ := fun z => w z.1*r45Filter k (a z.1) z.2
