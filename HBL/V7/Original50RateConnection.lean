@@ -1472,3 +1472,142 @@ theorem r43_compact_positive_crossing {E : Type*} [NormedAddCommGroup E]
 #print axioms r43_compact_positive_crossing
 end HBL.V7.Item50
 end
+
+
+/-! R44: use the actual historical Volterra kernel to control the
+exterior derivative coordinate in the localized first-order energy.
+The tail estimate is on the real kernel L2 space. It is not a
+postulated compactness or a new positive-slice axiom. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped RealInnerProductSpace Topology
+
+namespace HBL.V7.Item50
+open HBL.L2Kernel HBL.Modulation.AffineTail HBL.Modulation.Monopole
+
+def r44TailKernel (R r t : ℝ) : ℝ :=
+  if R < r then weightedVolterraKernel r t else 0
+
+private theorem r44TailKernel_meas (R : ℝ) :
+    Measurable (Function.uncurry (r44TailKernel R)) := by
+  unfold r44TailKernel Function.uncurry
+  exact Measurable.ite (measurableSet_lt measurable_const measurable_fst)
+    weightedVolterraKernel_measurable measurable_const
+
+theorem r44TailKernel_memLp (R : ℝ) :
+    MemLp (Function.uncurry (r44TailKernel R)) 2
+      (halfLineMeasure.prod halfLineMeasure) := by
+  apply weightedVolterraKernel_memLp.mono'
+    (r44TailKernel_meas R).aestronglyMeasurable
+  filter_upwards with z
+  rw [Real.norm_eq_abs]
+  change |r44TailKernel R z.1 z.2| ≤ weightedVolterraKernel z.1 z.2
+  by_cases h : R < z.1
+  · simp [r44TailKernel,h,abs_of_nonneg (weightedVolterraKernel_nonneg z.1 z.2)]
+  · simp [r44TailKernel,h,weightedVolterraKernel_nonneg z.1 z.2]
+
+private theorem r44_tail_row (R r : ℝ) (hr : 0 < r) :
+    (∫ t : ℝ, r44TailKernel R r t ^ 2 ∂halfLineMeasure) =
+      if R < r then freeGreenMajorant r else 0 := by
+  by_cases h : R < r
+  · simp only [r44TailKernel,h,ite_true,pow_two]
+    rw [weightedVolterraKernel_overlap r r hr hr]
+    unfold weightedFreeGreen freeGreenMajorant
+    rw [min_self,abs_of_pos hr]
+    ring
+  · simp [r44TailKernel,h]
+
+/-- The squared Hilbert--Schmidt mass of the actual exterior-output
+Volterra kernel is bounded by the integral of r^(-3) on (R,∞). -/
+theorem r44_tail_kernel_norm_sq (R : ℝ) (hR : 0 < R) :
+    ‖(r44TailKernel_memLp R).toLp (Function.uncurry (r44TailKernel R))‖^2 ≤
+      1/(2*R^2) := by
+  let μ := halfLineMeasure
+  let k := (r44TailKernel_memLp R).toLp (Function.uncurry (r44TailKernel R))
+  have hi : Integrable (fun z : ℝ × ℝ => r44TailKernel R z.1 z.2 ^ 2)
+      (μ.prod μ) :=
+    (memLp_two_iff_integrable_sq (r44TailKernel_meas R).aestronglyMeasurable).mp
+      (r44TailKernel_memLp R)
+  have hnorm : ‖k‖^2 =
+      ∫ z : ℝ × ℝ, r44TailKernel R z.1 z.2 ^ 2 ∂(μ.prod μ) := by
+    rw [← real_inner_self_eq_norm_sq k,L2.inner_def]
+    apply integral_congr_ae
+    filter_upwards [(r44TailKernel_memLp R).coeFn_toLp] with z hz
+    change inner ℝ (k z) (k z) = r44TailKernel R z.1 z.2 ^ 2
+    rw [hz]
+    simp [Function.uncurry,real_inner_self_eq_norm_sq,Real.norm_eq_abs,sq_abs]
+  change ‖k‖^2 ≤ _
+  rw [hnorm,integral_prod _ hi]
+  have he : (fun r : ℝ => ∫ t : ℝ, r44TailKernel R r t ^ 2 ∂μ) =ᵐ[μ]
+      (Ioi R).indicator freeGreenMajorant := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+    rw [r44_tail_row R r hr]
+    by_cases h : R < r <;> simp [Set.indicator,Set.mem_Ioi,h]
+  rw [integral_congr_ae he,integral_indicator measurableSet_Ioi]
+  change (∫ r in Ioi R, freeGreenMajorant r
+    ∂(volume.restrict (Ioi (0:ℝ)))) ≤ _
+  rw [Measure.restrict_restrict_of_subset (Ioi_subset_Ioi hR.le)]
+  have hg : IntegrableOn (fun r : ℝ => r^(-3:ℝ)) (Ioi R) :=
+    integrableOn_Ioi_rpow_of_lt (by norm_num) hR
+  calc
+    _ ≤ ∫ r in Ioi R, r^(-3:ℝ) := by
+      apply integral_mono_ae freeGreenMajorant_integrable.integrableOn hg
+      filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with t ht
+      have hp : 0 < t := hR.trans ht
+      rw [freeGreenMajorant,abs_of_pos hp,Real.rpow_neg hp.le,
+        show (3:ℝ) = ((3:ℕ):ℝ) by norm_num,Real.rpow_natCast]
+      have hden : 0 < 1+t^2 := by positivity
+      rw [← inv_pow, ← div_eq_mul_inv]
+      apply (div_le_iff₀ (sq_pos_of_pos hden)).mpr
+      have he : (t^3)⁻¹ * (1+t^2)^2 = (1+t^2)^2/(t^3) := by ring
+      rw [he]
+      apply (le_div_iff₀ (pow_pos hp 3)).mpr
+      nlinarith [sq_nonneg (t^2),sq_nonneg t]
+    _ = _ := by
+      rw [integral_Ioi_rpow_of_lt (a := -3) (by norm_num) hR,
+        show (-3:ℝ)+1 = -2 by norm_num,Real.rpow_neg hR.le,Real.rpow_two]
+      field_simp [hR.ne']
+
+/-- The true exterior-support estimate for the historical radial
+gradient-coordinate Volterra operator. No regularity or decay of
+the input is assumed beyond L2 and its stated support. -/
+theorem r44_volterra_exterior (R : ℝ) (hR : 0 < R)
+    (f : RealL2 halfLineMeasure)
+    (hf : ∀ᵐ t ∂halfLineMeasure, t ≤ R → f t = 0) :
+    ‖weightedVolterraOperator f‖^2 ≤ (1/(2*R^2))*‖f‖^2 := by
+  let k := (r44TailKernel_memLp R).toLp (Function.uncurry (r44TailKernel R))
+  have he : weightedVolterraOperator f = operator k f := by
+    apply Lp.ext
+    have h1 := operator_toLp_ae_eq_integral weightedVolterraKernel
+      weightedVolterraKernel_memLp f
+    have h2 := operator_toLp_ae_eq_integral (r44TailKernel R)
+      (r44TailKernel_memLp R) f
+    change ((weightedVolterraOperator f : RealL2 halfLineMeasure) : ℝ → ℝ)
+      =ᵐ[halfLineMeasure] (operator k f : ℝ → ℝ)
+    filter_upwards [h1,h2] with r h1r h2r
+    change (weightedVolterraOperator f) r =
+      ∫ t : ℝ, weightedVolterraKernel r t * f t ∂halfLineMeasure at h1r
+    change (operator k f) r =
+      ∫ t : ℝ, r44TailKernel R r t * f t ∂halfLineMeasure at h2r
+    rw [h1r,h2r]
+    apply integral_congr_ae
+    filter_upwards [hf] with t ht
+    by_cases hr : R < r
+    · simp [r44TailKernel,hr]
+    · by_cases hs : t < r
+      · have hzero := ht (hs.le.trans (le_of_not_gt hr))
+        simp [hzero]
+      · simp [r44TailKernel,hr,weightedVolterraKernel,hs]
+  rw [he]
+  have hn : ‖operator k f‖ ≤ ‖k‖*‖f‖ :=
+    ((operator k).le_opNorm f).trans
+      (mul_le_mul_of_nonneg_right (operator_norm_le k) (norm_nonneg f))
+  calc
+    _ ≤ (‖k‖*‖f‖)^2 := pow_le_pow_left₀ (norm_nonneg _) hn 2
+    _ = ‖k‖^2*‖f‖^2 := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (r44_tail_kernel_norm_sq R hR) (sq_nonneg _)
+
+#print axioms r44_tail_kernel_norm_sq
+#print axioms r44_volterra_exterior
+end HBL.V7.Item50
+end
