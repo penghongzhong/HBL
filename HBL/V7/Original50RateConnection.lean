@@ -993,7 +993,7 @@ theorem finite_tube_shooting (L : ℝ) (hL : 0 < L)
     by_cases ht0 : t = 0
     · rw [ht0] at h
       exact h.not_ge (hzero a ha)
-    have htp : 0 < t := lt_of_le_of_ne ht'.1 ht0.symm
+    have htp : 0 < t := lt_of_le_of_ne ht'.1 (fun h => ht0 h.symm)
     obtain ⟨δ,hδ,hd⟩ := Metric.continuousAt_iff.mp hf.continuousAt
       (F t-1) (sub_pos.mpr h)
     let d : ℝ := min (t/2) (δ/2)
