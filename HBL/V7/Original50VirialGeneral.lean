@@ -6,6 +6,7 @@ full PDE energy identity. -/
 
 namespace HBL.V7.R16
 
+noncomputable section
 def e (β t : ℝ) : ℝ := 3/2 + 2*β*t^2*(4*t-3)
 def j (β t : ℝ) : ℝ := 3/2 + (4*β-2)*t
 def p (β t : ℝ) : ℝ :=
@@ -56,4 +57,5 @@ theorem uniform_det (β t : ℝ)
   linarith
 
 #print axioms uniform_det
+end
 end HBL.V7.R16
