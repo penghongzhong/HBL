@@ -319,3 +319,72 @@ theorem explicit_profile_relative_rate {α : Type*} {l : Filter α}
 #print axioms explicit_profile_relative_rate
 end
 end HBL.V7.R28
+
+
+/-! R30: remove the scalar norm equality from the terminal rate
+interface. The premise is the actual a.e. dilation law for the two L2
+Laplacian fields, not a postulated norm-scaling identity. -/
+namespace HBL.V7.R28
+noncomputable section
+open scoped RealInnerProductSpace
+
+abbrev LapSpace := Lp ℂ 2 (volume : Measure X)
+
+theorem lapL2_energy (f : LapSpace) :
+    (∫ x : X, ‖f x‖^2) = ‖f‖^2 := by
+  rw [← real_inner_self_eq_norm_sq f, L2.inner_def]
+  simp only [real_inner_self_eq_norm_sq]
+
+theorem lapL2_scale (l : ℝ) (hl : 0 < l) (f g : LapSpace)
+    (hcov : ∀ᵐ x : X, g x =
+      (Real.sqrt l : ℂ) * (l : ℂ)^2 * f (l • x)) :
+    ‖g‖ = l * ‖f‖ := by
+  have h : (∫ x : X, ‖g x‖^2) =
+      ∫ x : X, ‖(Real.sqrt l : ℂ) * (l : ℂ)^2 * f (l • x)‖^2 := by
+    apply integral_congr_ae
+    filter_upwards [hcov] with x hx
+    rw [hx]
+  rw [lapL2_energy, lap_energy_scale l hl, lapL2_energy] at h
+  have hs : ‖g‖^2 = (l * ‖f‖)^2 := h.trans (by ring)
+  simpa only [Real.sqrt_sq (norm_nonneg g),
+    Real.sqrt_sq (mul_nonneg hl.le (norm_nonneg f))] using congrArg Real.sqrt hs
+
+theorem actual_lap_fields_relative_rate {α : Type*} {l : Filter α}
+    (g q : α → LapSpace) (τ : α → ℝ)
+    (hτ : ∀ᶠ i in l, 0 < τ i)
+    (hq : Tendsto q l (𝓝 0))
+    (hcov : ∀ᶠ i in l, ∀ᵐ x : X,
+      g i x = (Real.sqrt ((τ i^2)⁻¹) : ℂ) * (((τ i^2)⁻¹ : ℝ) : ℂ)^2 *
+        (bubbleLapL2 + q i) ((τ i^2)⁻¹ • x)) :
+    Tendsto (fun i => τ i^2 * ‖g i‖) l (𝓝 rateConstant) := by
+  refine explicit_profile_relative_rate q τ (fun i => ‖g i‖) hq ?_
+  filter_upwards [hτ,hcov] with i hi hc
+  have h := lapL2_scale ((τ i^2)⁻¹) (inv_pos.mpr (sq_pos_of_pos hi))
+    (bubbleLapL2 + q i) (g i) hc
+  rw [h, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 hi.ne'), one_mul]
+
+theorem rate_implies_divergence {α : Type*} {l : Filter α} (τ n : α → ℝ)
+    (hτ : Tendsto τ l (𝓝 0)) (hpos : ∀ᶠ i in l, 0 < τ i)
+    (hlim : Tendsto (fun i => τ i^2 * n i) l (𝓝 rateConstant)) :
+    Tendsto n l atTop := by
+  apply tendsto_atTop.2
+  intro b
+  have hb : 0 < max b 1 := zero_lt_one.trans_le (le_max_right b 1)
+  have hc : 0 < rateConstant/2 := by linarith [rateConstant_pos]
+  have ht : Tendsto (fun i => τ i^2) l (𝓝 (0:ℝ)) := by
+    simpa using hτ.pow 2
+  have hsmall : ∀ᶠ i in l, τ i^2 < (rateConstant/2)/(max b 1) :=
+    ht.eventually (gt_mem_nhds (div_pos hc hb))
+  have hlarge : ∀ᶠ i in l, rateConstant/2 < τ i^2 * n i :=
+    hlim.eventually (lt_mem_nhds (by linarith [rateConstant_pos]))
+  filter_upwards [hpos,hsmall,hlarge] with i hi hs hg
+  have hm : τ i^2 * max b 1 < rateConstant/2 := (lt_div_iff₀ hb).mp hs
+  exact (le_max_left b 1).trans
+    (le_of_lt ((mul_lt_mul_left (sq_pos_of_pos hi)).mp (hm.trans hg)))
+
+#print axioms lapL2_energy
+#print axioms lapL2_scale
+#print axioms actual_lap_fields_relative_rate
+#print axioms rate_implies_divergence
+end
+end HBL.V7.R28
