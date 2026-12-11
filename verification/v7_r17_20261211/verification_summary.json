@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-11",
+  "verified_commit": "ca26ff022f665878f9aa002a51fab15a6c6f594f",
+  "lean": "4.35.0-rc3",
+  "mathlib": "a98628e16c11f5167f16124105ddce53efa9bfe5",
+  "run_id": 48681674725,
+  "job_id": 149633873207,
+  "status": "success",
+  "public_theorems": 10,
+  "new_axioms": 0,
+  "first_energy_paper_proof": "requires R14 background shell bounds and frozen spectral coercivity",
+  "original_main_proved": false,
+  "fixed_R10_inherited": 49,
+  "denominator": 50,
+  "whole_repository_rebuilt": false
+}

@@ -1,0 +1,12 @@
+2026-12-11T00:28:41.7762522Z [36;1mlake env lean -j1 --trust=0 -DwarningAsError=true HBL/V7/Original50ShellLedger.lean[0m
+2026-12-11T00:28:41.8341323Z Lean (version 4.35.0-rc3, x86_64-unknown-linux-gnu, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)
+2026-12-11T00:28:45.3655215Z 'HBL.V7.R17.positive_sum_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3656301Z 'HBL.V7.R17.positive_sum_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3657284Z 'HBL.V7.R17.radial_eigen_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3658106Z 'HBL.V7.R17.defect_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3658834Z 'HBL.V7.R17.old_defect_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3659485Z 'HBL.V7.R17.row_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3660110Z 'HBL.V7.R17.row_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3660712Z 'HBL.V7.R17.geom_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3661319Z 'HBL.V7.R17.rectangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:28:45.3661970Z 'HBL.V7.R17.exponent_margins' depends on axioms: [propext, Classical.choice, Quot.sound]
