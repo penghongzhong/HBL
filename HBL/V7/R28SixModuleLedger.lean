@@ -137,7 +137,10 @@ private theorem rationalTerm_deriv (n : ℕ) (x : ℝ) :
       ((1 * (1+x^2)^n - x*((n:ℝ)*(1+x^2)^(n-1)*(2*x))) /
         ((1+x^2)^n)^2) x := by
   have hq : HasDerivAt (fun y : ℝ => 1+y^2) (2*x) x := by
-    convert (hasDerivAt_const x (1:ℝ)).add ((hasDerivAt_id x).pow 2) using 1 <;> simp
+    convert (hasDerivAt_const x (1:ℝ)).add ((hasDerivAt_id x).pow 2) using 1
+    · funext y
+      simp
+    · norm_num
   have hp : (1+x^2:ℝ) ≠ 0 := by positivity
   exact (hasDerivAt_id x).div (hq.pow n) (pow_ne_zero n hp)
 
@@ -161,7 +164,7 @@ theorem radialPrimitive_deriv (x : ℝ) :
   · unfold radialDensity
     norm_num
     field_simp [hp]
-    <;> ring
+    ring
 
 theorem radialDensity_integrable : Integrable radialDensity := by
   have hc : Continuous radialDensity := by
@@ -183,8 +186,7 @@ theorem radialDensity_integrable : Integrable radialDensity := by
   unfold radialDensity
   apply (div_le_iff₀ (pow_pos hp 5)).2
   rw [show (1+x^2)⁻¹ * (1+x^2)^5 = (1+x^2)^4 by
-    field_simp [hp.ne']
-    <;> ring]
+    field_simp [hp.ne']]
   exact hle
 
 private theorem rationalTerm_tendsto (n : ℕ) :
@@ -213,20 +215,21 @@ theorem radialPrimitive_limit :
     Tendsto radialPrimitive atTop (𝓝 (5*Real.pi/256)) := by
   have ha : Tendsto Real.arctan atTop (𝓝 (Real.pi/2)) :=
     tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop
-  have h := (((((ha.const_mul (5/128:ℝ)).add
-    ((rationalTerm_tendsto 0).const_mul (5/128:ℝ))).add
-    ((rationalTerm_tendsto 1).const_mul (5/192:ℝ))).add
-    ((rationalTerm_tendsto 2).const_mul (1/48:ℝ))).sub
-    ((rationalTerm_tendsto 3).const_mul (1/8:ℝ))
+  have h1 := (ha.const_mul (5/128:ℝ)).add ((rationalTerm_tendsto 0).const_mul (5/128:ℝ))
+  have h2 := h1.add ((rationalTerm_tendsto 1).const_mul (5/192:ℝ))
+  have h3 := h2.add ((rationalTerm_tendsto 2).const_mul (1/48:ℝ))
+  have h := h3.sub ((rationalTerm_tendsto 3).const_mul (1/8:ℝ))
   convert h using 1
   · rfl
   · ring
 
 theorem radialDensity_integral :
     (∫ r in Ioi (0:ℝ), radialDensity r) = 5*Real.pi/256 := by
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto'
-    (fun x _ => radialPrimitive_deriv x)
-    radialDensity_integrable.integrableOn radialPrimitive_limit
+  have h : (∫ r in Ioi (0:ℝ), radialDensity r) =
+      5*Real.pi/256 - radialPrimitive 0 :=
+    integral_Ioi_of_hasDerivAt_of_tendsto'
+      (fun x _ => radialPrimitive_deriv x)
+      radialDensity_integrable.integrableOn radialPrimitive_limit
   simpa [radialPrimitive, rationalTerm] using h
 
 private theorem polarIntegral (F : ℝ → ℝ) :
@@ -274,10 +277,12 @@ theorem bubbleLapProfile_memLp : MemLp bubbleLapProfile 2 (volume : Measure X) :
   apply (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2
   simp_rw [bubbleLapProfile_sq]
   have hd : Module.finrank ℝ X = 3 := by simp [X]
-  apply (integrable_fun_norm_addHaar (volume : Measure X)).2
-  simp only [hd, Nat.reduceSub, smul_eq_mul]
-  simp_rw [radialFactor]
-  exact radialDensity_integrable.integrableOn.const_mul 9
+  have h : IntegrableOn (fun y : ℝ => y ^ (Module.finrank ℝ X - 1) • (9 / (1+y^2)^5))
+      (Ioi (0:ℝ)) := by
+    simp only [hd, Nat.reduceSub, smul_eq_mul]
+    simp_rw [radialFactor]
+    exact radialDensity_integrable.integrableOn.const_mul 9
+  exact (integrable_fun_norm_addHaar (volume : Measure X)).2 h
 
 def bubbleLapL2 : Lp ℂ 2 (volume : Measure X) :=
   bubbleLapProfile_memLp.toLp bubbleLapProfile
