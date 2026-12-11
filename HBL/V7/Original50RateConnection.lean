@@ -1745,3 +1745,91 @@ theorem r45_integrated_filter {X : Type*} [MeasurableSpace X]
 #print axioms r45_integrated_filter
 end HBL.V7.Item50
 end
+
+
+/-! R46: the moving-frequency argument only differentiates a bounded
+perturbation of the fixed free resolvent. Use actual Banach-algebra
+inversion, rather than postulating a differentiable inverse or a
+commutator of unbounded operators. -/
+noncomputable section
+namespace HBL.V7.Item50
+
+section BanachAlgebra
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
+    [HasSummableGeomSeries R] [NormOneClass R]
+
+/-- The perturbative inverse is defined by the actual ring inverse.
+For resolvents the multiplication is composition of bounded maps. -/
+def r46Resolvent (T₀ B : R) : R :=
+  T₀ * Ring.inverse (1-B*T₀)
+
+theorem r46_inverse_norm (X : R) (hX : ‖X‖ ≤ 1/2) :
+    ‖Ring.inverse (1-X)‖ ≤ 2 := by
+  have hlt : ‖X‖ < 1 := by linarith
+  rw [← NormedRing.geom_series_eq_inverse X hlt]
+  have h := tsum_geometric_le_of_norm_lt_one X hlt
+  rw [norm_one,sub_self,zero_add] at h
+  have hp : 0 < 1-‖X‖ := by linarith
+  refine h.trans ?_
+  rw [← one_div]
+  apply (div_le_iff₀ hp).2
+  linarith
+
+theorem r46_resolvent_norm (T₀ B : R) (h : ‖B*T₀‖ ≤ 1/2) :
+    ‖r46Resolvent T₀ B‖ ≤ 2*‖T₀‖ := by
+  unfold r46Resolvent
+  calc
+    _ ≤ ‖T₀‖*‖Ring.inverse (1-B*T₀)‖ := norm_mul_le _ _
+    _ ≤ ‖T₀‖*2 := mul_le_mul_of_nonneg_left (r46_inverse_norm _ h) (norm_nonneg _)
+    _ = _ := mul_comm _ _
+
+private theorem r46_inverse_hasDerivAt (F : ℝ → R) (dF : R) (s : ℝ)
+    (U : Rˣ) (hu : (U:R) = F s) (h : HasDerivAt F dF s) :
+    HasDerivAt (fun t => Ring.inverse (F t))
+      (-( (↑U⁻¹:R)*dF*(↑U⁻¹:R))) s := by
+  have hd := (hasFDerivAt_ringInverse (𝕜 := ℝ) U).comp_hasDerivAt_of_eq s h hu
+  simpa only [Function.comp_def,ContinuousLinearMap.neg_apply,
+    ContinuousLinearMap.mulLeftRight_apply] using hd
+
+/-- The true derivative of the bounded perturbative resolvent. Only
+B is differentiated; the free resolvent is fixed. No differentiation
+of the unbounded free generator is used. -/
+theorem r46_resolvent_derivative (T₀ : R) (B : ℝ → R) (dB : R) (s : ℝ)
+    (hB : HasDerivAt B dB s) (hsmall : ‖B s*T₀‖ < 1) :
+    HasDerivAt (fun t => r46Resolvent T₀ (B t))
+      (r46Resolvent T₀ (B s)*dB*r46Resolvent T₀ (B s)) s := by
+  let F : ℝ → R := fun t => 1-B t*T₀
+  let U : Rˣ := Units.oneSub (B s*T₀) hsmall
+  have hu : (U:R) = F s := rfl
+  have hF : HasDerivAt F (-(dB*T₀)) s :=
+    HasDerivAt.const_sub 1 (hB.mul_const T₀)
+  have hd := (r46_inverse_hasDerivAt F (-(dB*T₀)) s U hu hF).const_mul T₀
+  have hU : Ring.inverse (F s) = (↑U⁻¹:R) := by
+    rw [← hu,Ring.inverse_unit]
+  change HasDerivAt (fun t => T₀*Ring.inverse (F t))
+    ((T₀*Ring.inverse (F s))*dB*(T₀*Ring.inverse (F s))) s
+  rw [hU]
+  convert hd using 1
+  noncomm_ring
+
+/-- Apply the derivative directly to the actual finite-power filter;
+the finite sum gives the differentiated factor at every position. -/
+theorem r46_filter_derivative (T₀ : R) (B : ℝ → R) (dB : R)
+    (s : ℝ) (ell : ℝ) (k : ℕ)
+    (hB : HasDerivAt B dB s) (hsmall : ‖B s*T₀‖ < 1) :
+    let T := r46Resolvent T₀ (B s)
+    let F := 1-ell • T
+    HasDerivAt (fun t => (1-ell • r46Resolvent T₀ (B t))^k)
+      (∑ j ∈ Finset.range k, F^(k.pred-j)*(-(ell • (T*dB*T)))*F^j) s := by
+  dsimp only
+  have hd := r46_resolvent_derivative T₀ B dB s hB hsmall
+  exact (HasDerivAt.const_sub 1 (hd.const_smul ell)).fun_pow' k
+
+end BanachAlgebra
+
+#print axioms r46_inverse_norm
+#print axioms r46_resolvent_norm
+#print axioms r46_resolvent_derivative
+#print axioms r46_filter_derivative
+end HBL.V7.Item50
+end
