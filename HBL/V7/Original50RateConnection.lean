@@ -755,12 +755,12 @@ theorem inner_density_factorization (W g h r b e y : ℝ) :
 
 theorem r38_density_budget :
     (2:ℝ)+3*(3/2) = 13/2 ∧
-    5-2*(3/2)=2 ∧
-    6-2*(3/2)=3 ∧
-    6-3/2=9/2 ∧
-    4-2*(3/2)=1 ∧
-    6-(3/2)*3=3/2 ∧
-    8-6=2 ∧ 25/12-1-33/32=5/96 := by norm_num
+    (5:ℝ)-2*(3/2)=2 ∧
+    (6:ℝ)-2*(3/2)=3 ∧
+    (6:ℝ)-3/2=9/2 ∧
+    (4:ℝ)-2*(3/2)=1 ∧
+    (6:ℝ)-(3/2)*3=3/2 ∧
+    (8:ℝ)-6=2 ∧ (25:ℝ)/12-1-33/32=5/96 := by norm_num
 
 #print axioms concentrated_density_scale
 #print axioms concentrated_row_integrable
