@@ -770,3 +770,125 @@ theorem r38_density_budget :
 #print axioms r38_density_budget
 end HBL.V7.Item50
 end
+
+
+/-! R39: physical near/far kernel masses and a convolution bound
+needed for the static cutoff. These estimates replace pointwise
+asymptotics of the Fredholm remainder. The bound is proved for an
+arbitrary translated density; it does not assume a formal delta source. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation.Monopole
+
+def nearKernelRadial (R t : ℝ) : ℝ :=
+  if t ≤ R then (t^2)⁻¹ else 0
+
+def farKernelSquareRadial (R t : ℝ) : ℝ :=
+  if R < t then (t^4)⁻¹ else 0
+
+theorem near_kernel_mass (R : ℝ) (hR : 0 < R) :
+    (∫ x : Item14.X, nearKernelRadial R ‖x‖) = 4*Real.pi*R := by
+  have he : (fun t : ℝ => t^2*nearKernelRadial R t) =ᵐ[volume.restrict (Ioi (0:ℝ))]
+      (Iic R).indicator (fun _ => (1:ℝ)) := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with t ht
+    have hp : 0 < t := ht
+    by_cases h : t ≤ R
+    · rw [nearKernelRadial,if_pos h,indicator_of_mem h,mul_inv_cancel₀ (pow_ne_zero 2 hp.ne')]
+    · rw [nearKernelRadial,if_neg h,indicator_of_notMem h,mul_zero]
+  rw [physicalRadial3_integral (nearKernelRadial R),integral_congr_ae he,
+    setIntegral_indicator measurableSet_Iic,
+    show Ioi (0:ℝ) ∩ Iic R = Ioc 0 R from rfl]
+  have h : (∫ t in Ioc (0:ℝ) R, (1:ℝ)) = R := by
+    simp [integral_const,measureReal_def,Measure.restrict_apply,Real.volume_Ioc,hR.le]
+  rw [h]
+
+theorem far_kernel_square_mass (R : ℝ) (hR : 0 < R) :
+    (∫ x : Item14.X, farKernelSquareRadial R ‖x‖) = 4*Real.pi/R := by
+  have he : (fun t : ℝ => t^2*farKernelSquareRadial R t) =ᵐ[volume.restrict (Ioi (0:ℝ))]
+      (Ioi R).indicator (fun t => t^(-2:ℝ)) := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with t ht
+    have hp : 0 < t := ht
+    by_cases h : R < t
+    · rw [farKernelSquareRadial,if_pos h,indicator_of_mem h,
+        Real.rpow_neg hp.le,Real.rpow_two]
+      rw [show t^4 = t^2*t^2 by ring,mul_inv,← mul_assoc,
+        mul_inv_cancel₀ (pow_ne_zero 2 hp.ne'),one_mul]
+    · rw [farKernelSquareRadial,if_neg h,indicator_of_notMem h,mul_zero]
+  have he' : Ioi (0:ℝ) ∩ Ioi R = Ioi R := by
+    ext t
+    exact ⟨fun h => h.2,fun h => ⟨hR.trans h,h⟩⟩
+  rw [physicalRadial3_integral (farKernelSquareRadial R),integral_congr_ae he,
+    setIntegral_indicator measurableSet_Ioi,he',
+    integral_Ioi_rpow_of_lt (a := -2) (by norm_num) hR,
+    show (-2:ℝ)+1 = -1 by norm_num,Real.rpow_neg hR.le,Real.rpow_one]
+  ring
+
+theorem near_kernel_integrable (R : ℝ) (hR : 0 < R) :
+    Integrable (fun x : Item14.X => nearKernelRadial R ‖x‖) := by
+  by_contra h
+  have he := near_kernel_mass R hR
+  rw [integral_undef h] at he
+  have hp : 0 < 4*Real.pi*R := by positivity
+  linarith
+
+theorem far_kernel_square_integrable (R : ℝ) (hR : 0 < R) :
+    Integrable (fun x : Item14.X => farKernelSquareRadial R ‖x‖) := by
+  by_contra h
+  have he := far_kernel_square_mass R hR
+  rw [integral_undef h] at he
+  have hp : 0 < 4*Real.pi/R := by positivity
+  linarith
+
+/-- A genuine Cartesian inverse-square convolution against any bounded
+square-integrable real density, in translated coordinates. The Young
+inequality on the far part is enough for the static correction. -/
+theorem physical_kernel_split_bound (R C : ℝ) (hR : 0 < R)
+    (f : Item14.X → ℝ) (hf : Measurable f)
+    (hf2 : Integrable (fun x => f x^2))
+    (hC : ∀ x, |f x| ≤ C) :
+    Integrable (fun x => physicalHartreeKernel x*f x) ∧
+    |∫ x, physicalHartreeKernel x*f x| ≤
+      C*(4*Real.pi*R)+(1/2)*(4*Real.pi/R+∫ x, f x^2) := by
+  have hn := near_kernel_integrable R hR
+  have hfar := far_kernel_square_integrable R hR
+  have hm : Integrable (fun x : Item14.X =>
+      C*nearKernelRadial R ‖x‖+(1/2)*(farKernelSquareRadial R ‖x‖+f x^2)) :=
+    (hn.const_mul C).add ((hfar.add hf2).const_mul (1/2))
+  have hp (x : Item14.X) :
+      ‖physicalHartreeKernel x*f x‖ ≤
+        C*nearKernelRadial R ‖x‖+(1/2)*(farKernelSquareRadial R ‖x‖+f x^2) := by
+    rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (by unfold physicalHartreeKernel; positivity)]
+    by_cases h : ‖x‖ ≤ R
+    · rw [nearKernelRadial,if_pos h,farKernelSquareRadial,if_neg (not_lt_of_ge h),
+        physicalHartreeKernel,zero_add]
+      have hb := mul_le_mul_of_nonneg_left (hC x) (inv_nonneg.mpr (sq_nonneg ‖x‖))
+      nlinarith [sq_nonneg (f x)]
+    · have ht : R < ‖x‖ := lt_of_not_ge h
+      rw [nearKernelRadial,if_neg h,farKernelSquareRadial,if_pos ht,mul_zero,zero_add,
+        physicalHartreeKernel,
+        show (‖x‖^4)⁻¹ = ((‖x‖^2)⁻¹)^2 by
+          rw [← inv_pow,← pow_mul]; norm_num]
+      nlinarith [sq_nonneg ((‖x‖^2)⁻¹-|f x|),sq_abs (f x)]
+  have hmk : Measurable (fun x : Item14.X => physicalHartreeKernel x*f x) := by
+    have hk : Measurable (physicalHartreeKernel : Item14.X → ℝ) := by
+      unfold physicalHartreeKernel
+      fun_prop
+    exact hk.mul hf
+  refine ⟨hm.mono' hmk.aestronglyMeasurable (Eventually.of_forall hp),?_⟩
+  calc
+    _ ≤ ∫ x : Item14.X, C*nearKernelRadial R ‖x‖+
+        (1/2)*(farKernelSquareRadial R ‖x‖+f x^2) := by
+      simpa only [Real.norm_eq_abs] using
+        norm_integral_le_of_norm_le hm (Eventually.of_forall hp)
+    _ = _ := by
+      rw [integral_add (hn.const_mul C) ((hfar.add hf2).const_mul (1/2)),
+        integral_const_mul,integral_const_mul,integral_add hfar hf2,
+        near_kernel_mass R hR,far_kernel_square_mass R hR]
+
+#print axioms near_kernel_mass
+#print axioms far_kernel_square_mass
+#print axioms physical_kernel_split_bound
+end HBL.V7.Item50
+end
