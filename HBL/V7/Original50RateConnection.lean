@@ -1261,3 +1261,151 @@ theorem r41_joint_tube_shooting (L N ω : ℝ) (hL : 0 < L) (hLN : L < N) (hω :
 #print axioms r41_joint_tube_shooting
 end HBL.V7.Item50
 end
+
+
+/-! R42: directly reuse the true radial Volterra gap on the positive
+slice. A single negative vector transfers that gap to the hyperbolic
+constraints. No completeness of the transferred sine modes, nor any
+new compactness argument, is required for this coercivity step. -/
+noncomputable section
+open scoped RealInnerProductSpace
+
+namespace HBL.V7.Item50
+open HBL.L2Kernel HBL.Modulation.AffineTail HBL.Modulation.Monopole
+local notation "Xr" => FullRadialEnergyL2
+
+/-- Actual two-channel Hessian in the historical physical-energy
+coordinates. The common factor 4π is restored by the physical form
+identity. -/
+def r42Q (u v : Xr) : ℝ :=
+  inner ℝ (weightedVolterraAPlus u) u +
+    inner ℝ (weightedVolterraAMinus v) v
+
+def r42Pair (u v n₁ n₂ : Xr) : ℝ :=
+  inner ℝ (weightedVolterraAPlus u) n₁ +
+    inner ℝ (weightedVolterraAMinus v) n₂
+
+theorem r42_positive_slice (u v : Xr)
+    (h₀ : inner ℝ (weightedVolterraSineMode 0) u = 0)
+    (h₁ : inner ℝ (weightedVolterraSineMode 1) u = 0)
+    (h₂ : inner ℝ (weightedVolterraSineMode 0) v = 0) :
+    (22/35:ℝ)*(‖u‖^2+‖v‖^2) ≤ r42Q u v := by
+  have hp := weightedVolterraAPlus_tail_coercive u h₀ h₁
+  have hm := weightedVolterraAMinus_tail_coercive v h₂
+  unfold r42Q
+  linarith only [hp, hm, mul_nonneg (by norm_num : (0:ℝ) ≤ 4/5-22/35) (sq_nonneg ‖v‖)]
+
+private theorem r42_Qsub (u v n₁ n₂ : Xr) (k : ℝ) :
+    r42Q (u-k • n₁) (v-k • n₂) =
+      r42Q u v-2*k*r42Pair u v n₁ n₂+k^2*r42Q n₁ n₂ := by
+  have h₁ := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
+    weightedVolterraAPlus_selfAdjoint
+  have h₂ := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
+    weightedVolterraAMinus_selfAdjoint
+  have h₁' : inner ℝ (weightedVolterraAPlus n₁) u =
+      inner ℝ (weightedVolterraAPlus u) n₁ := by
+    rw [h₁,real_inner_comm u]
+  have h₂' : inner ℝ (weightedVolterraAMinus n₂) v =
+      inner ℝ (weightedVolterraAMinus v) n₂ := by
+    rw [h₂,real_inner_comm v]
+  simp only [r42Q,r42Pair,map_sub,map_smul,inner_sub_left,inner_sub_right,
+    real_inner_smul_left,real_inner_smul_right,h₁',h₂']
+  ring
+
+private theorem r42_norm_sub_bound (u n : Xr) (k : ℝ) :
+    ‖u‖^2 ≤ 2*‖u-k • n‖^2+2*k^2*‖n‖^2 := by
+  let w := u-k • n
+  have hn : ‖u‖ ≤ ‖w‖+|k| * ‖n‖ := by
+    have h := norm_add_le w (k • n)
+    rw [show w+k • n=u by dsimp [w]; abel,norm_smul,Real.norm_eq_abs] at h
+    exact h
+  calc
+    _ ≤ (‖w‖+|k| * ‖n‖)^2 := pow_le_pow_left₀ (norm_nonneg u) hn 2
+    _ ≤ 2*‖w‖^2+2*(|k| * ‖n‖)^2 := by
+      nlinarith only [sq_nonneg (‖w‖-|k| * ‖n‖)]
+    _ = _ := by rw [mul_pow,sq_abs]
+
+private theorem r42_young (δ k e : ℝ) (hd : 0 < δ) :
+    (δ/2)*k^2 ≤ δ*k^2+2*k*e+(2/δ)*e^2 := by
+  have he : δ*(2/δ)=2 := by field_simp
+  apply (mul_le_mul_iff_of_pos_left hd).mp
+  calc
+    _ ≤ δ*(δ*k^2+2*k*e)+2*e^2 := by
+      nlinarith only [sq_nonneg (δ*k+2*e)]
+    _ = δ*(δ*k^2+2*k*e)+δ*((2/δ)*e^2) := by rw [← mul_assoc,he]
+    _ = _ := by ring
+
+/-- The negative direction can be any genuinely negative radial
+two-channel vector in the zero-mode slice. In application it is the
+kernel-orthogonal part of e₊-e₋ or e₊+e₋ with the correct sign.
+This lemma supplies the quantitative hyperbolic coercivity from the
+verified positive slice, but does not construct that eigenpair. -/
+theorem r42_negative_direction_coercivity (n₁ n₂ : Xr)
+    (hn₁ : inner ℝ (weightedVolterraSineMode 1) n₁ = 0)
+    (hn₂ : inner ℝ (weightedVolterraSineMode 0) n₂ = 0)
+    (hneg : r42Q n₁ n₂ < 0) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ u v : Xr,
+      inner ℝ (weightedVolterraSineMode 1) u = 0 →
+      inner ℝ (weightedVolterraSineMode 0) v = 0 →
+      c*(‖u‖^2+‖v‖^2) ≤ r42Q u v + C*(r42Pair u v n₁ n₂)^2 := by
+  let δ : ℝ := -r42Q n₁ n₂
+  have hd : 0 < δ := neg_pos.mpr hneg
+  let R : ℝ := ‖n₁‖^2+‖n₂‖^2
+  have hR : 0 ≤ R := by dsimp [R]; positivity
+  let c : ℝ := min (11/35) (δ/(4*(1+R)))
+  have hc : 0 < c := lt_min (by norm_num) (div_pos hd (by positivity))
+  have hc₀ : 2*c ≤ 22/35 := by
+    have h : c ≤ 11/35 := min_le_left _ _
+    linarith
+  have hcR : 2*c*R ≤ δ/2 := by
+    have h : c ≤ δ/(4*(1+R)) := min_le_right _ _
+    have hh := (le_div_iff₀ (show 0 < 4*(1+R) by positivity)).mp h
+    nlinarith only [hh,hc.le]
+  have hnegcoord : inner ℝ (weightedVolterraSineMode 0) n₁ ≠ 0 := by
+    intro h
+    have hg := r42_positive_slice n₁ n₂ h hn₁ hn₂
+    have hp : 0 ≤ (22/35:ℝ)*(‖n₁‖^2+‖n₂‖^2) := by positivity
+    exact hneg.not_ge (hp.trans hg)
+  refine ⟨c,2/δ,hc,div_pos (by norm_num) hd,?_⟩
+  intro u v hu hv
+  let k : ℝ := inner ℝ (weightedVolterraSineMode 0) u /
+    inner ℝ (weightedVolterraSineMode 0) n₁
+  let w₁ := u-k • n₁
+  let w₂ := v-k • n₂
+  let e := r42Pair u v n₁ n₂
+  have hzero : inner ℝ (weightedVolterraSineMode 0) w₁ = 0 := by
+    dsimp [w₁]
+    rw [inner_sub_right,real_inner_smul_right]
+    dsimp [k]
+    rw [div_mul_cancel₀ _ hnegcoord,sub_self]
+  have horth₁ : inner ℝ (weightedVolterraSineMode 1) w₁ = 0 := by
+    dsimp [w₁]
+    rw [inner_sub_right,real_inner_smul_right,hu,hn₁,mul_zero,sub_zero]
+  have horth₂ : inner ℝ (weightedVolterraSineMode 0) w₂ = 0 := by
+    dsimp [w₂]
+    rw [inner_sub_right,real_inner_smul_right,hv,hn₂,mul_zero,sub_zero]
+  have hg := r42_positive_slice w₁ w₂ hzero horth₁ horth₂
+  have hform : r42Q w₁ w₂ = r42Q u v-2*k*e-δ*k^2 := by
+    dsimp [w₁,w₂,e,δ]
+    rw [r42_Qsub]
+    ring
+  have hn : ‖u‖^2+‖v‖^2 ≤ 2*(‖w₁‖^2+‖w₂‖^2)+2*k^2*R := by
+    dsimp [w₁,w₂,R]
+    linarith only [r42_norm_sub_bound u n₁ k,r42_norm_sub_bound v n₂ k]
+  have hy := r42_young δ k e hd
+  have hw : c*(‖u‖^2+‖v‖^2) ≤
+      (22/35:ℝ)*(‖w₁‖^2+‖w₂‖^2)+(δ/2)*k^2 := by
+    calc
+      _ ≤ c*(2*(‖w₁‖^2+‖w₂‖^2)+2*k^2*R) :=
+        mul_le_mul_of_nonneg_left hn hc.le
+      _ = (2*c)*(‖w₁‖^2+‖w₂‖^2)+(2*c*R)*k^2 := by ring
+      _ ≤ _ := add_le_add
+        (mul_le_mul_of_nonneg_right hc₀ (by positivity))
+        (mul_le_mul_of_nonneg_right hcR (sq_nonneg k))
+  change c*(‖u‖^2+‖v‖^2) ≤ r42Q u v+(2/δ)*e^2
+  linarith only [hw,hg,hform,hy]
+
+#print axioms r42_positive_slice
+#print axioms r42_negative_direction_coercivity
+end HBL.V7.Item50
+end
