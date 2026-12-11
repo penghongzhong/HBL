@@ -1536,7 +1536,7 @@ theorem r44_tail_kernel_norm_sq (R : ℝ) (hR : 0 < R) :
     filter_upwards [(r44TailKernel_memLp R).coeFn_toLp] with z hz
     change inner ℝ (k z) (k z) = r44TailKernel R z.1 z.2 ^ 2
     rw [hz]
-    simp [Function.uncurry,real_inner_self_eq_norm_sq,Real.norm_eq_abs,sq_abs]
+    simp [Function.uncurry,Real.norm_eq_abs,sq_abs]
   change ‖k‖^2 ≤ _
   rw [hnorm,integral_prod _ hi]
   have he : (fun r : ℝ => ∫ t : ℝ, r44TailKernel R r t ^ 2 ∂μ) =ᵐ[μ]
@@ -1558,12 +1558,17 @@ theorem r44_tail_kernel_norm_sq (R : ℝ) (hR : 0 < R) :
       rw [freeGreenMajorant,abs_of_pos hp,Real.rpow_neg hp.le,
         show (3:ℝ) = ((3:ℕ):ℝ) by norm_num,Real.rpow_natCast]
       have hden : 0 < 1+t^2 := by positivity
-      rw [← inv_pow, ← div_eq_mul_inv]
-      apply (div_le_iff₀ (sq_pos_of_pos hden)).mpr
-      have he : (t^3)⁻¹ * (1+t^2)^2 = (1+t^2)^2/(t^3) := by ring
-      rw [he]
-      apply (le_div_iff₀ (pow_pos hp 3)).mpr
-      nlinarith [sq_nonneg (t^2),sq_nonneg t]
+      have hpos : 0 < (1+t^2)^2 := sq_pos_of_pos hden
+      have htp : 0 < t^3 := pow_pos hp 3
+      calc
+        _ = t / (1+t^2)^2 := by
+          rw [div_eq_mul_inv,inv_pow]
+        _ ≤ (t^3)⁻¹ := by
+          apply (div_le_iff₀ hpos).2
+          rw [inv_mul_eq_div]
+          apply (le_div_iff₀ htp).2
+          nlinarith [sq_nonneg (t^2),sq_nonneg t]
+        _ = _ := by rw [inv_pow]
     _ = _ := by
       rw [integral_Ioi_rpow_of_lt (a := -3) (by norm_num) hR,
         show (-3:ℝ)+1 = -2 by norm_num,Real.rpow_neg hR.le,Real.rpow_two]
