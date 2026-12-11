@@ -79,7 +79,7 @@ private theorem e_upper (β t : ℝ)
 
 private theorem j_upper (β t : ℝ)
     (hβ0 : 1/2 ≤ β) (hβ1 : β ≤ 3/4)
-    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) : j β t ≤ 5/2 := by
+    (_ht0 : 0 ≤ t) (ht1 : t ≤ 1) : j β t ≤ 5/2 := by
   have hz0 : 0 ≤ 4*β-2 := by linarith
   have hz1 : 4*β-2 ≤ 1 := by linarith
   have hu := mul_le_mul_of_nonneg_left ht1 hz0
