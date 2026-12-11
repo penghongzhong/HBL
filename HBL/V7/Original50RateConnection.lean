@@ -639,8 +639,134 @@ theorem centered_physical_kernel (x y : Item14.X)
       dsimp [a,T]
       rw [show ‖y‖^4 = (‖y‖^2)^2 by ring]
       field_simp [show ‖y‖^2 ≠ 0 from ht.ne']
-      all_goals ring
 
 #print axioms centered_physical_kernel
+end HBL.V7.Item50
+end
+
+
+/-! R38: exact concentrated outer potential and the inner density
+factorization. The actual inverse-square convolution is evaluated
+with the pinned physical ground-state row and Haar covariance.
+The profile estimates and terminal evolution remain separate inputs. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+/-- The physical density L * (|y|²+L²)^(-2), not an abstract delta mass. -/
+def concentratedDensity (L : ℝ) (y : Item14.X) : ℝ :=
+  L / (‖y‖^2+L^2)^2
+
+def concentratedRow (L : ℝ) (x y : Item14.X) : ℝ :=
+  physicalHartreeKernel (y-x) * concentratedDensity L y
+
+theorem concentrated_density_scale (L : ℝ) (hL : 0 < L) (y : Item14.X) :
+    concentratedDensity L y = (L⁻¹)^3 * virialGround (L⁻¹ • y)^4 := by
+  unfold concentratedDensity virialGround
+  rw [norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr hL),
+    show bubble (L⁻¹*‖y‖)^4 = (bubble (L⁻¹*‖y‖)^2)^2 by ring,
+    bubble_sq,inv_pow]
+  have h1 : 0 < ‖y‖^2+L^2 := by positivity
+  have h2 : 0 < 1+(L⁻¹*‖y‖)^2 := by positivity
+  field_simp [hL.ne',h1.ne',h2.ne']
+  ring
+
+private theorem concentrated_row_scale (L : ℝ) (hL : 0 < L) (x y : Item14.X) :
+    concentratedRow L x y = (L⁻¹)^5 *
+      Item14.densityRow Item14.ground (L⁻¹ • x) (L⁻¹ • y) := by
+  let k : ℝ := L⁻¹
+  have hk : 0 < k := inv_pos.mpr hL
+  have hK : physicalHartreeKernel (y-x) =
+      k^2*physicalHartreeKernel (k • y-k • x) := by
+    rw [← smul_sub,physicalHartreeKernel,physicalHartreeKernel,norm_smul,
+      Real.norm_eq_abs,abs_of_pos hk,mul_pow,mul_inv,
+      ← mul_assoc,mul_inv_cancel₀ (pow_ne_zero 2 hk.ne'),one_mul]
+  unfold concentratedRow
+  rw [concentrated_density_scale L hL y]
+  change physicalHartreeKernel (y-x) * (k^3*virialGround (k • y)^4) =
+    k^5 * Item14.densityRow Item14.ground (k • x) (k • y)
+  rw [hK,Item14.densityRow,Item14.ground_norm,virialGround]
+  ring
+
+theorem concentrated_row_integrable (L : ℝ) (hL : 0 < L) (x : Item14.X) :
+    Integrable (concentratedRow L x) := by
+  have hk : 0 < L⁻¹ := inv_pos.mpr hL
+  have hi := (Item14.ground_row_integrable_all (L⁻¹ • x)).comp_smul hk.ne'
+  exact (hi.const_mul ((L⁻¹)^5)).congr
+    (Eventually.of_forall fun y => (concentrated_row_scale L hL x y).symm)
+
+private theorem ground_potential_all (x : Item14.X) :
+    hartreeKappa * (∫ y : Item14.X, Item14.densityRow Item14.ground x y) =
+      3 * virialGround x^2 := by
+  by_cases hx : x = 0
+  · subst x
+    rw [Item14.ground_origin_row.2]
+    norm_num [virialGround,bubble]
+  · simpa only [Item14.densityRow,Item14.ground_norm,virialGround] using
+      (Item19PhysicalRieszRow.physical_bubble_four_row x hx).2
+
+/-- Exact physical concentrated potential, including the origin.
+There is no error from replacing the concentrated density by a measure. -/
+theorem concentrated_potential_exact (L : ℝ) (hL : 0 < L) (x : Item14.X) :
+    hartreeKappa * (∫ y : Item14.X, concentratedRow L x y) =
+      3 / (‖x‖^2+L^2) := by
+  let k : ℝ := L⁻¹
+  have hk : 0 < k := inv_pos.mpr hL
+  have hi : (∫ y : Item14.X, concentratedRow L x y) =
+      k^2 * ∫ y : Item14.X, Item14.densityRow Item14.ground (k • x) y := by
+    simp_rw [concentrated_row_scale L hL x]
+    change (∫ y : Item14.X, k^5 * Item14.densityRow Item14.ground (k • x) (k • y)) = _
+    rw [integral_const_mul,Measure.integral_comp_smul_of_nonneg
+      (volume : Measure Item14.X) (Item14.densityRow Item14.ground (k • x)) k (hR := hk.le),
+      show Module.finrank ℝ Item14.X = 3 by simp [Item14.X],smul_eq_mul]
+    field_simp [hk.ne']
+  rw [hi,mul_left_comm hartreeKappa,ground_potential_all,virialGround,bubble_sq,
+    norm_smul,Real.norm_eq_abs,abs_of_pos hk]
+  dsimp [k]
+  have h1 : 0 < ‖x‖^2+L^2 := by positivity
+  have h2 : 0 < 1+(L⁻¹*‖x‖)^2 := by positivity
+  field_simp [hL.ne',h1.ne',h2.ne']
+  ring
+
+theorem concentrated_outer_defect (L r : ℝ) (hL : 0 < L) (hr : 0 < r) :
+    |3/(r^2+L^2)-3/r^2| ≤ 3*L^2/r^4 := by
+  have hd : 0 < r^2+L^2 := by positivity
+  have he : 3/(r^2+L^2)-3/r^2 = -(3*L^2/(r^2*(r^2+L^2))) := by
+    field_simp [hr.ne',hd.ne']
+    ring
+  rw [he,abs_neg,abs_of_nonneg (by positivity : 0 ≤ 3*L^2/(r^2*(r^2+L^2)))]
+  apply div_le_div_of_nonneg_left (by positivity) (by positivity : 0 < r^4)
+  rw [show r^4 = r^2*r^2 by ring]
+  exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (sq_nonneg L)) (sq_nonneg r)
+
+/-- Exact quartic density remainder, with all first and second static
+terms removed. r and b are the real and imaginary radiation. The
+four surviving third-order terms are visible without a formal series. -/
+theorem inner_density_factorization (W g h r b e y : ℝ) :
+    (((W+g+h+r)^2+b^2)^2 - W^4-4*W^3*(g+h)-6*W^2*g^2) -
+        (12*W^2*g*h+4*W*g^3+4*W^3*e+2*W^2*y^2) =
+      6*W^2*h^2+4*W*(3*g^2*h+3*g*h^2+h^3)+(g+h)^4 +
+      4*((W+g+h)^3*(r-e)+(g+h)*((W+g+h)^2+(W+g+h)*W+W^2)*e) +
+      2*((W+g+h)^2*(b-y)*(b+y)+(g+h)*(2*W+g+h)*y^2) +
+      6*(W+g+h)^2*r^2+4*(W+g+h)*r*(r^2+b^2)+(r^2+b^2)^2 := by
+  ring
+
+theorem r38_density_budget :
+    (2:ℝ)+3*(3/2) = 13/2 ∧
+    5-2*(3/2)=2 ∧
+    6-2*(3/2)=3 ∧
+    6-3/2=9/2 ∧
+    4-2*(3/2)=1 ∧
+    6-(3/2)*3=3/2 ∧
+    8-6=2 ∧ 25/12-1-33/32=5/96 := by norm_num
+
+#print axioms concentrated_density_scale
+#print axioms concentrated_row_integrable
+#print axioms concentrated_potential_exact
+#print axioms concentrated_outer_defect
+#print axioms inner_density_factorization
+#print axioms r38_density_budget
 end HBL.V7.Item50
 end
