@@ -1412,3 +1412,58 @@ theorem r42_negative_direction_coercivity (n₁ n₂ : Xr)
 #print axioms r42_negative_direction_coercivity
 end HBL.V7.Item50
 end
+
+
+/-! R43: bounded positive compact Birman--Schwinger crossing.
+This theorem uses the standard compact-operator Fredholm alternative
+and Rayleigh quotient theorem in pinned Mathlib. The physical family
+D(D^2+ω^2)^(-1), its square root, and its compactness are constructed
+on paper in Original50_R43_Hyperbolic_CN.md, not assumed verified. -/
+noncomputable section
+open Set
+open scoped RealInnerProductSpace
+namespace HBL.V7.Item50
+
+theorem r43_positive_norm_in_spectrum {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] [Nontrivial E]
+    (T : E →L[ℝ] E) (hp : T.IsPositive) :
+    ‖T‖ ∈ spectrum ℝ T := by
+  by_contra h
+  have hr : algebraMap ℝ ℝ ‖T‖ ∈ resolventSet ℝ T := by
+    simpa only [spectrum,Set.mem_compl_iff,not_not,Algebra.algebraMap_self, RingHom.id_apply] using h
+  obtain ⟨ε,hε,hb⟩ := T.rayleighQuotient_le_of_norm_mem_resolventSet hr
+  have hn (x : E) : 0 ≤ T.rayleighQuotient x := by
+    change 0 ≤ inner ℝ (T x) x / ‖x‖^2
+    exact div_nonneg (hp.inner_nonneg_left x) (sq_nonneg _)
+  have hu : ∀ x : E, |T.rayleighQuotient x| ≤ ‖T‖-ε := by
+    intro x
+    rw [abs_of_nonneg (hn x)]
+    exact hb x
+  have hsup : (⨆ x : E, |T.rayleighQuotient x|) ≤ ‖T‖-ε := ciSup_le hu
+  rw [← T.norm_eq_iSup_rayleighQuotient hp.isSymmetric] at hsup
+  linarith
+
+/-- The crossing produces an actual nonzero eigenvector. The family
+hypotheses contain compactness, positivity, continuity and two strict
+norm inequalities, but do not contain spectral existence. -/
+theorem r43_compact_positive_crossing {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] [Nontrivial E]
+    (C : ℝ → E →L[ℝ] E) {lo hi : ℝ} (hlo : 0 < lo) (hle : lo ≤ hi)
+    (hc : ContinuousOn C (Icc lo hi))
+    (hk : ∀ w ∈ Icc lo hi, IsCompactOperator (C w))
+    (hp : ∀ w ∈ Icc lo hi, (C w).IsPositive)
+    (hl : 1 < ‖C lo‖) (hh : ‖C hi‖ < 1) :
+    ∃ w ∈ Icc lo hi, 0 < w ∧ ∃ z : E, z ≠ 0 ∧ C w z = z := by
+  have hmem : (1:ℝ) ∈ Icc ‖C hi‖ ‖C lo‖ := ⟨hh.le,hl.le⟩
+  obtain ⟨w,hw,hn⟩ := intermediate_value_Icc' hle hc.norm hmem
+  have hs := r43_positive_norm_in_spectrum (C w) (hp w hw)
+  rw [hn] at hs
+  have he := ((hk w hw).hasEigenvalue_iff_mem_spectrum (by norm_num : (1:ℝ) ≠ 0)).mpr hs
+  obtain ⟨z,hz,hne⟩ := he.exists_hasEigenvector
+  refine ⟨w,hw,hlo.trans_le hw.1,z,hne,?_⟩
+  simpa only [Module.End.mem_genEigenspace_one,one_smul] using hz
+
+#print axioms r43_positive_norm_in_spectrum
+#print axioms r43_compact_positive_crossing
+end HBL.V7.Item50
+end
