@@ -2543,7 +2543,7 @@ The difference is integrable without assuming either center density
 difference estimate or its integrability. -/
 theorem r54_mixed_center_integral (tau K d : ℝ) (p q : ℝ → ℝ)
     (z : ℝ → ℂ) (ht : 0 ≤ tau) (ht1 : tau ≤ 1) (hK : 0 ≤ K)
-    (hd : 0 ≤ d) (hp : Measurable p) (hq : Measurable q) (hz : Measurable z)
+    (hp : Measurable p) (hq : Measurable q) (hz : Measurable z)
     (hb : ∀ r ∈ Ioc (0:ℝ) 1,
       r*|p r| ≤ K ∧ r*|q r| ≤ K ∧ ‖z r‖ ≤ K*r ∧
       |(z r).re| ≤ K*r ∧ |(z r).re| ≤ 2*K*r^2 ∧ |p r-q r| ≤ K*d)
