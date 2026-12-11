@@ -1688,7 +1688,11 @@ theorem r45_filter_integrable (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
     IntegrableOn (r45Filter k a) (Ioi (0:ℝ)) := by
   rcases ha.eq_or_lt with h|h
   · subst a
-    simp [r45Filter,IntegrableOn]
+    have he : r45Filter k 0 = (fun _ : ℝ => 0) := by
+      funext t
+      simp [r45Filter]
+    rw [he]
+    exact integrable_zero _ _
   · by_contra hn
     have he := r45_filter_integral k a ha
     rw [integral_undef hn] at he
@@ -1764,7 +1768,7 @@ def r46Resolvent (T₀ B : R) : R :=
 theorem r46_inverse_norm (X : R) (hX : ‖X‖ ≤ 1/2) :
     ‖Ring.inverse (1-X)‖ ≤ 2 := by
   have hlt : ‖X‖ < 1 := by linarith
-  rw [← NormedRing.geom_series_eq_inverse X hlt]
+  rw [← geom_series_eq_inverse X hlt]
   have h := tsum_geometric_le_of_norm_lt_one X hlt
   rw [norm_one,sub_self,zero_add] at h
   have hp : 0 < 1-‖X‖ := by linarith
@@ -1781,12 +1785,13 @@ theorem r46_resolvent_norm (T₀ B : R) (h : ‖B*T₀‖ ≤ 1/2) :
     _ ≤ ‖T₀‖*2 := mul_le_mul_of_nonneg_left (r46_inverse_norm _ h) (norm_nonneg _)
     _ = _ := mul_comm _ _
 
+omit [NormOneClass R] in
 private theorem r46_inverse_hasDerivAt (F : ℝ → R) (dF : R) (s : ℝ)
     (U : Rˣ) (hu : (U:R) = F s) (h : HasDerivAt F dF s) :
     HasDerivAt (fun t => Ring.inverse (F t))
       (-( (↑U⁻¹:R)*dF*(↑U⁻¹:R))) s := by
   have hd := (hasFDerivAt_ringInverse (𝕜 := ℝ) U).comp_hasDerivAt_of_eq s h hu
-  simpa only [Function.comp_def,ContinuousLinearMap.neg_apply,
+  simpa only [Function.comp_def,neg_apply,
     ContinuousLinearMap.mulLeftRight_apply] using hd
 
 /-- The true derivative of the bounded perturbative resolvent. Only
