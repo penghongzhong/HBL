@@ -1094,7 +1094,7 @@ theorem r41_projected_error {s H Z : ℝ} (hs : 1 ≤ s)
     _ = 9*s^(-(7/96):ℝ) := by
       unfold w
       rw [mul_left_comm, ← Real.rpow_add hp,
-        show (5/4:ℝ)-(127/96) = -(7/96) by norm_num]
+        show (5/4:ℝ)+ -(127/96) = -(7/96) by norm_num]
 
 /-- Forward version of the finite-interval barrier: a differentiable
 energy cannot increase above its initial upper bound if its derivative
@@ -1115,7 +1115,7 @@ theorem r41_forward_barrier {t B : ℝ} {F : ℝ → ℝ}
   obtain ⟨v,hv,hneg⟩ := hd x ⟨hxpos,hx.2⟩ hgt
   let G : ℝ → ℝ := fun z => F (x-z)
   have hin : HasDerivAt (fun z : ℝ => x-z) (-1) 0 := by
-    simpa only [zero_sub] using (hasDerivAt_const (0:ℝ) x).sub (hasDerivAt_id' (0:ℝ))
+    simpa only [Pi.sub_apply,zero_sub] using (hasDerivAt_const (0:ℝ) x).sub (hasDerivAt_id' (0:ℝ))
   have hout : HasDerivAt F v (x-(0:ℝ)) := by simpa only [sub_zero] using hv
   have hg : HasDerivAt G (-v) 0 := by
     simpa only [G,Function.comp_def,mul_neg,mul_one] using hout.comp 0 hin
@@ -1130,7 +1130,10 @@ are the actual derivative inequality and coercivity, rather than the
 conclusion that a barrier has already improved. -/
 structure R41EnergyBudget (N t κ : ℝ) (d : ℝ → ℝ) where
   F : ℝ → ℝ
-  c A B E : ℝ
+  c : ℝ
+  A : ℝ
+  B : ℝ
+  E : ℝ
   hc : 0 < c
   hAB : A ≤ κ*B
   margin : B+E ≤ c/4
@@ -1138,12 +1141,12 @@ structure R41EnergyBudget (N t κ : ℝ) (d : ℝ → ℝ) where
   initial : F 0 ≤ B
   differential : ∀ r ∈ Ioc 0 t, ∃ v : ℝ, HasDerivAt F v r ∧
     κ*F r-A ≤ (N-r)*(-v)
-  coercive : ∀ r ∈ Icc 0 t, c*d r^2 ≤ F r+E
+  coercive : ∀ r ∈ Icc 0 t, c * (d r)^2 ≤ F r+E
 
 theorem R41EnergyBudget.improves {N t κ : ℝ} {d : ℝ → ℝ}
     (q : R41EnergyBudget N t κ d) (hκ : 0 < κ) (htN : t < N) :
     ∀ r ∈ Icc 0 t, d r ≤ 1/2 := by
-  have hF := r41_forward_barrier q.cont q.initial (fun r hr hgt => by
+  have hF := r41_forward_barrier (F := q.F) q.cont q.initial (fun r hr hgt => by
     obtain ⟨v,hv,hb⟩ := q.differential r hr
     have hp : 0 < κ*q.F r-q.A :=
       sub_pos.mpr (q.hAB.trans_lt (mul_lt_mul_of_pos_left hgt hκ))
@@ -1169,7 +1172,7 @@ theorem r41_plus_improves {t ω : ℝ} (hω : 0 < ω) (y : ℝ → ℝ)
       HasDerivAt y (-(ω+b)*y r+e) r) :
     ∀ r ∈ Icc 0 t, |y r| ≤ 1/2 := by
   have hF : ∀ r ∈ Icc 0 t, y r^2 ≤ 1/4 := by
-    apply r41_forward_barrier (hc.pow 2) (by rw [h0]; norm_num)
+    apply r41_forward_barrier (F := fun r => y r ^ 2) (hc.pow 2) (by rw [h0]; norm_num)
     intro r hr hgt
     obtain ⟨b,e,hb,he,hy⟩ := hd r hr
     have ha : 1/2 < |y r| := by
@@ -1177,17 +1180,17 @@ theorem r41_plus_improves {t ω : ℝ} (hω : 0 < ω) (y : ℝ → ℝ)
       have hh := pow_le_pow_left₀ (abs_nonneg (y r)) h 2
       rw [sq_abs] at hh
       linarith
-    have he' : y r*e ≤ |y r|*(ω/4) :=
+    have he' : y r*e ≤ |y r| * (ω/4) :=
       (le_abs_self _).trans (by rw [abs_mul]; exact
         mul_le_mul_of_nonneg_left he (abs_nonneg _))
-    have hgap : (1/4:ℝ)*|y r| < y r^2 := by
+    have hgap : (1/4:ℝ) * |y r| < y r^2 := by
       have h := mul_lt_mul_of_pos_right (show (1/4:ℝ) < |y r| by linarith)
         (show 0 < |y r| by linarith)
       rw [← pow_two,sq_abs] at h
       exact h
     have hgap' := mul_lt_mul_of_pos_left hgap hω
     refine ⟨_,?_,?_⟩
-    · simpa only [pow_two] using hy.mul hy
+    · simpa only [pow_two,Pi.mul_apply] using hy.mul hy
     · nlinarith only [hgap',he',mul_nonneg hb (sq_nonneg (y r))]
   intro r hr
   by_contra! h
