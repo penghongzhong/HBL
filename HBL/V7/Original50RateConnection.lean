@@ -1692,7 +1692,8 @@ theorem r45_filter_integrable (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
       funext t
       simp [r45Filter]
     rw [he]
-    exact integrable_zero (ε' := ℝ) (volume.restrict (Ioi (0:ℝ)))
+    change Integrable (0 : ℝ → ℝ) (volume.restrict (Ioi (0:ℝ)))
+    simp
   · by_contra hn
     have he := r45_filter_integral k a ha
     rw [integral_undef hn] at he
@@ -1778,6 +1779,7 @@ theorem r46_inverse_norm (X : R) (hX : ‖X‖ ≤ 1/2) :
   apply (div_le_iff₀ hp).2
   linarith
 
+omit [NormedAlgebra ℝ R] in
 theorem r46_resolvent_norm (T₀ B : R) (h : ‖B*T₀‖ ≤ 1/2) :
     ‖r46Resolvent T₀ B‖ ≤ 2*‖T₀‖ := by
   unfold r46Resolvent
@@ -1795,10 +1797,10 @@ private theorem r46_inverse_hasDerivAt (F : ℝ → R) (dF : R) (s : ℝ)
   simpa only [Function.comp_def,neg_apply,
     ContinuousLinearMap.mulLeftRight_apply] using hd
 
+omit [NormOneClass R] in
 /-- The true derivative of the bounded perturbative resolvent. Only
 B is differentiated; the free resolvent is fixed. No differentiation
 of the unbounded free generator is used. -/
-omit [NormOneClass R] in
 theorem r46_resolvent_derivative (T₀ : R) (B : ℝ → R) (dB : R) (s : ℝ)
     (hB : HasDerivAt B dB s) (hsmall : ‖B s*T₀‖ < 1) :
     HasDerivAt (fun t => r46Resolvent T₀ (B t))
@@ -1817,6 +1819,7 @@ theorem r46_resolvent_derivative (T₀ : R) (B : ℝ → R) (dB : R) (s : ℝ)
   convert hd using 1
   noncomm_ring
 
+omit [NormOneClass R] in
 /-- Apply the derivative directly to the actual finite-power filter;
 the finite sum gives the differentiated factor at every position. -/
 theorem r46_filter_derivative (T₀ : R) (B : ℝ → R) (dB : R)
@@ -1847,7 +1850,7 @@ They are used to differentiate relative energy in moving coordinates. -/
 noncomputable section
 open MeasureTheory
 namespace HBL.V7.Item50
-open HBL.Modulation.Monopole
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
 
 /-- The actual iterated inverse-square Hartree energy integral. -/
 def r47Potential (v : Item14.Field) : ℝ :=
@@ -1903,7 +1906,7 @@ theorem r47_pair_covariant (v q : Item14.Field) (l : ℝ) (hl : 0 < l) :
     have hc : (Real.sqrt l : ℂ) * (l:ℂ)^2 =
         ((Real.sqrt l*l^2 : ℝ):ℂ) := by push_cast; ring
     simp only [Item14.scaled,hp,one_mul,hc,Complex.mul_re,Complex.mul_im,
-      Complex.ofReal_re,Complex.ofReal_im,zero_mul,mul_zero,sub_zero,add_zero,zero_add]
+      Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,add_zero]
     have hs : (Real.sqrt l)^2 = l := Real.sq_sqrt hl.le
     -- Separate the real scale factor from the actual complex pairing.
     linear_combination
