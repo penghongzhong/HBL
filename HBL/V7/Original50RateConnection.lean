@@ -2158,3 +2158,41 @@ theorem r49_compensated_bubble_mass (L : ℝ) (hL : 0 < L) :
 #print axioms r49_compensated_bubble_mass
 end HBL.V7.Item50
 end
+
+
+/-! R50: the fixed R35/R41 exponents require different residual norms.
+This replaces the unnecessarily stronger common 25/12 source order
+in the analytical proof route; it is not an assertion that the
+physical approximate orbit satisfies these two bounds. -/
+noncomputable section
+namespace HBL.V7.Item50
+
+theorem r50_split_residual_budget (s C g d : ℝ) (hs : 1 ≤ s)
+    (hC : 0 ≤ C)
+    (hg : g ≤ C*s^(-(391/192):ℝ))
+    (hd : d ≤ C*s^(-(511/256):ℝ)) :
+    s^(65/32:ℝ)*g ≤ C*s^(-(1/192):ℝ) ∧
+    s^(255/128:ℝ)*(g+d) ≤ 2*C*s^(-(1/256):ℝ) := by
+  have hp : 0 < s := zero_lt_one.trans_le hs
+  have hg' : g ≤ C*s^(-(511/256):ℝ) :=
+    hg.trans (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_exponent_le hs (by norm_num)) hC)
+  have hsum : g+d ≤ (2*C)*s^(-(511/256):ℝ) := by
+    linarith only [hg',hd]
+  constructor
+  · calc
+      _ ≤ s^(65/32:ℝ)*(C*s^(-(391/192):ℝ)) :=
+        mul_le_mul_of_nonneg_left hg (by positivity)
+      _ = _ := by
+        rw [mul_left_comm,← Real.rpow_add hp,
+          show (65/32:ℝ)+ -(391/192) = -(1/192) by norm_num]
+  · calc
+      _ ≤ s^(255/128:ℝ)*((2*C)*s^(-(511/256):ℝ)) :=
+        mul_le_mul_of_nonneg_left hsum (by positivity)
+      _ = _ := by
+        rw [mul_left_comm,← Real.rpow_add hp,
+          show (255/128:ℝ)+ -(511/256) = -(1/256) by norm_num]
+
+#print axioms r50_split_residual_budget
+end HBL.V7.Item50
+end
