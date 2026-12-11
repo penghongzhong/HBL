@@ -1115,7 +1115,7 @@ theorem r41_forward_barrier {t B : ℝ} {F : ℝ → ℝ}
   obtain ⟨v,hv,hneg⟩ := hd x ⟨hxpos,hx.2⟩ hgt
   let G : ℝ → ℝ := fun z => F (x-z)
   have hin : HasDerivAt (fun z : ℝ => x-z) (-1) 0 := by
-    simpa only [Pi.sub_apply,zero_sub] using (hasDerivAt_const (0:ℝ) x).sub (hasDerivAt_id' (0:ℝ))
+    exact HasDerivAt.const_sub x (hasDerivAt_id' (0:ℝ))
   have hout : HasDerivAt F v (x-(0:ℝ)) := by simpa only [sub_zero] using hv
   have hg : HasDerivAt G (-v) 0 := by
     simpa only [G,Function.comp_def,mul_neg,mul_one] using hout.comp 0 hin
@@ -1152,11 +1152,11 @@ theorem R41EnergyBudget.improves {N t κ : ℝ} {d : ℝ → ℝ}
       sub_pos.mpr (q.hAB.trans_lt (mul_lt_mul_of_pos_left hgt hκ))
     have hn := hp.trans_le hb
     have hs : 0 < N-r := sub_pos.mpr (hr.2.trans_lt htN)
-    have hv' : 0 < -v := pos_of_mul_pos_left hn hs.le
+    have hv' : 0 < -v := pos_of_mul_pos_right hn hs.le
     exact ⟨v,hv,neg_pos.mp hv'⟩)
   intro r hr
-  have hh := (q.coercive r hr).trans
-    ((add_le_add_right (hF r hr) q.E).trans q.margin)
+  have hFE : q.F r + q.E ≤ q.B + q.E := by linarith [hF r hr]
+  have hh := (q.coercive r hr).trans (hFE.trans q.margin)
   have hsq : d r^2 ≤ (1/2:ℝ)^2 := by
     apply (mul_le_mul_iff_of_pos_left q.hc).mp
     linarith
@@ -1189,7 +1189,7 @@ theorem r41_plus_improves {t ω : ℝ} (hω : 0 < ω) (y : ℝ → ℝ)
       rw [← pow_two,sq_abs] at h
       exact h
     have hgap' := mul_lt_mul_of_pos_left hgap hω
-    refine ⟨_,?_,?_⟩
+    refine ⟨(-(ω+b)*y r+e)*y r+y r*(-(ω+b)*y r+e),?_,?_⟩
     · simpa only [pow_two,Pi.mul_apply] using hy.mul hy
     · nlinarith only [hgap',he',mul_nonneg hb (sq_nonneg (y r))]
   intro r hr
