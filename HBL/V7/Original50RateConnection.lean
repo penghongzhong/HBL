@@ -2418,3 +2418,185 @@ theorem r53_actual_center_defect (tau C m : ℝ) (A A₂ : ℝ → ℝ)
 #print axioms r53_actual_center_defect
 end HBL.V7.Item50
 end
+
+
+/-! R54: prove the actual mixed physical center-density Lipschitz
+estimate, not a postulated Lipschitz constant of the center map.
+The extra order of the real radiation at the origin removes the
+singular denominator from the cubic cross term. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+def r54MixedDensity (tau p : ℝ) (z : ℂ) : ℝ :=
+  ‖((tau*p:ℝ):ℂ)+z‖^4-(tau*p)^4
+
+theorem r54_mixed_density_expand (tau p : ℝ) (z : ℂ) :
+    r54MixedDensity tau p z =
+      ‖z‖^4+4*tau*p*‖z‖^2*z.re+
+      tau^2*p^2*(2*‖z‖^2+4*z.re^2)+4*tau^3*p^3*z.re := by
+  unfold r54MixedDensity
+  rw [show ‖((tau*p:ℝ):ℂ)+z‖^4 = (‖((tau*p:ℝ):ℂ)+z‖^2)^2 by ring,
+    show ‖z‖^4 = (‖z‖^2)^2 by ring]
+  simp only [Complex.sq_norm,Complex.normSq_apply,Complex.add_re,Complex.add_im,
+    Complex.ofReal_re,Complex.ofReal_im,zero_add]
+  ring
+
+/-- Pointwise bound for the actual mixed density. The only input is
+the elementary spatial envelope of the base and radiation; in
+particular no bound on a density derivative is a hypothesis. -/
+theorem r54_mixed_density_lipschitz (tau r K p q : ℝ) (z : ℂ)
+    (ht : 0 ≤ tau) (ht1 : tau ≤ 1) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+    (hK : 0 ≤ K)
+    (hp : r*|p| ≤ K) (hq : r*|q| ≤ K)
+    (hz : ‖z‖ ≤ K*r) (ha : |z.re| ≤ K*r)
+    (ha2 : |z.re| ≤ 2*K*r^2) :
+    |r54MixedDensity tau p z-r54MixedDensity tau q z| ≤
+      40*tau*K^3*|p-q| := by
+  have hsum : r*|p+q| ≤ 2*K := by
+    calc
+      _ ≤ r*(|p|+|q|) := mul_le_mul_of_nonneg_left (abs_add_le _ _) hr
+      _ ≤ _ := by linarith only [hp,hq]
+  have hquad : r^2*|p^2+p*q+q^2| ≤ 3*K^2 := by
+    have hpp : (r*|p|)^2 ≤ K^2 :=
+      pow_le_pow_left₀ (mul_nonneg hr (abs_nonneg _)) hp 2
+    have hqq : (r*|q|)^2 ≤ K^2 :=
+      pow_le_pow_left₀ (mul_nonneg hr (abs_nonneg _)) hq 2
+    have hpq : (r*|p|)*(r*|q|) ≤ K*K :=
+      mul_le_mul hp hq (mul_nonneg hr (abs_nonneg _)) hK
+    calc
+      _ ≤ r^2*(|p^2+p*q|+|q^2|) :=
+        mul_le_mul_of_nonneg_left (abs_add_le _ _) (sq_nonneg r)
+      _ ≤ r^2*((|p^2|+|p*q|)+|q^2|) := by
+        exact mul_le_mul_of_nonneg_left
+          (add_le_add_right (abs_add_le _ _) _) (sq_nonneg r)
+      _ = (r*|p|)^2+(r*|p|)*(r*|q|)+(r*|q|)^2 := by
+        rw [abs_pow,abs_mul,abs_pow]
+        ring
+      _ ≤ _ := by nlinarith only [hpp,hqq,hpq]
+  have hnorm : ‖z‖^2 ≤ K^2*r^2 := by
+    have h := pow_le_pow_left₀ (norm_nonneg z) hz 2
+    rwa [mul_pow] at h
+  have hreal : z.re^2 ≤ K^2*r^2 := by
+    have h := pow_le_pow_left₀ (abs_nonneg z.re) ha 2
+    rwa [sq_abs,mul_pow] at h
+  have hr3 : r^3 ≤ 1 := by
+    simpa only [one_pow] using pow_le_pow_left₀ hr hr1 3
+  have h1 : ‖z‖^2*|z.re| ≤ K^3 := by
+    calc
+      _ ≤ (K^2*r^2)*(K*r) := mul_le_mul hnorm ha (abs_nonneg _) (by positivity)
+      _ = K^3*r^3 := by ring
+      _ ≤ _ := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hr3 (pow_nonneg hK 3)
+  have h2 : |p+q|*(2*‖z‖^2+4*z.re^2) ≤ 12*K^3 := by
+    have he : 2*‖z‖^2+4*z.re^2 ≤ 6*K^2*r^2 := by linarith only [hnorm,hreal]
+    calc
+      _ ≤ |p+q|*(6*K^2*r^2) := mul_le_mul_of_nonneg_left he (abs_nonneg _)
+      _ = (6*K^2*r)*(r*|p+q|) := by ring
+      _ ≤ (6*K^2*r)*(2*K) := mul_le_mul_of_nonneg_left hsum (by positivity)
+      _ = 12*K^3*r := by ring
+      _ ≤ _ := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hr1 (by positivity : 0 ≤ 12*K^3)
+  have h3 : |p^2+p*q+q^2|*|z.re| ≤ 6*K^3 := by
+    calc
+      _ ≤ |p^2+p*q+q^2|*(2*K*r^2) :=
+        mul_le_mul_of_nonneg_left ha2 (abs_nonneg _)
+      _ = (2*K)*(r^2*|p^2+p*q+q^2|) := by ring
+      _ ≤ (2*K)*(3*K^2) := mul_le_mul_of_nonneg_left hquad (by positivity)
+      _ = _ := by ring
+  have hfactor :
+      r54MixedDensity tau p z-r54MixedDensity tau q z =
+        (p-q)*(4*tau*(‖z‖^2*z.re)+
+          tau^2*((p+q)*(2*‖z‖^2+4*z.re^2))+
+          4*tau^3*((p^2+p*q+q^2)*z.re)) := by
+    rw [r54_mixed_density_expand,r54_mixed_density_expand]
+    ring
+  have ht2 : tau^2 ≤ tau := by nlinarith [mul_nonneg ht (sub_nonneg.mpr ht1)]
+  have ht3 : tau^3 ≤ tau := by nlinarith [mul_nonneg (sq_nonneg tau) (sub_nonneg.mpr ht1)]
+  have hcoef :
+      |4*tau*(‖z‖^2*z.re)+tau^2*((p+q)*(2*‖z‖^2+4*z.re^2))+
+        4*tau^3*((p^2+p*q+q^2)*z.re)| ≤ 40*tau*K^3 := by
+    calc
+      _ ≤ |4*tau*(‖z‖^2*z.re)|+
+        |tau^2*((p+q)*(2*‖z‖^2+4*z.re^2))|+
+        |4*tau^3*((p^2+p*q+q^2)*z.re)| :=
+        (abs_add_le _ _).trans (add_le_add_right (abs_add_le _ _) _)
+      _ = (4*tau)*(‖z‖^2*|z.re|)+
+        tau^2*(|p+q|*(2*‖z‖^2+4*z.re^2))+
+        (4*tau^3)*(|p^2+p*q+q^2|*|z.re|) := by
+        simp only [abs_mul,abs_of_nonneg (by positivity : 0 ≤ (4:ℝ)),
+          abs_of_nonneg ht,abs_of_nonneg (sq_nonneg ‖z‖),
+          abs_of_nonneg (sq_nonneg tau),abs_of_nonneg (pow_nonneg ht 3),
+          abs_of_nonneg (by positivity : 0 ≤ 2*‖z‖^2+4*z.re^2)]
+      _ ≤ (4*tau)*K^3+tau^2*(12*K^3)+(4*tau^3)*(6*K^3) :=
+        add_le_add (add_le_add (mul_le_mul_of_nonneg_left h1 (by positivity))
+          (mul_le_mul_of_nonneg_left h2 (sq_nonneg _)))
+          (mul_le_mul_of_nonneg_left h3 (by positivity))
+      _ ≤ _ := by nlinarith only [mul_le_mul_of_nonneg_right ht2 (pow_nonneg hK 3),
+        mul_le_mul_of_nonneg_right ht3 (pow_nonneg hK 3)]
+  rw [hfactor,abs_mul]
+  exact (mul_le_mul_of_nonneg_left hcoef (abs_nonneg _)).trans_eq (by ring)
+
+/-- Integrated mixed component of the true physical center map.
+All parameter dependence lies in the real base p; the complex
+radiation is the same, and the bases coincide beyond their cutoff.
+The difference is integrable without assuming either center density
+difference estimate or its integrability. -/
+theorem r54_mixed_center_integral (tau K d : ℝ) (p q : ℝ → ℝ)
+    (z : ℝ → ℂ) (ht : 0 ≤ tau) (ht1 : tau ≤ 1) (hK : 0 ≤ K)
+    (hd : 0 ≤ d) (hp : Measurable p) (hq : Measurable q) (hz : Measurable z)
+    (hb : ∀ r ∈ Ioc (0:ℝ) 1,
+      r*|p r| ≤ K ∧ r*|q r| ≤ K ∧ ‖z r‖ ≤ K*r ∧
+      |(z r).re| ≤ K*r ∧ |(z r).re| ≤ 2*K*r^2 ∧ |p r-q r| ≤ K*d)
+    (hout : ∀ r > 1, p r=q r) :
+    IntegrableOn (fun r => r54MixedDensity tau (p r) (z r)-
+      r54MixedDensity tau (q r) (z r)) (Ioi (0:ℝ)) ∧
+    |∫ r in Ioi (0:ℝ), r54MixedDensity tau (p r) (z r)-
+      r54MixedDensity tau (q r) (z r)| ≤ 40*tau*K^4*d := by
+  let F : ℝ → ℝ := fun r => r54MixedDensity tau (p r) (z r)-
+      r54MixedDensity tau (q r) (z r)
+  let B := 40*tau*K^4*d
+  have hconst : IntegrableOn (fun _ : ℝ => B) (Ioc (0:ℝ) 1) :=
+    integrableOn_const (by simp)
+  have hmaj : IntegrableOn ((Ioc (0:ℝ) 1).indicator (fun _ => B)) (Ioi (0:ℝ)) :=
+    (hconst.integrable_indicator measurableSet_Ioc).integrableOn
+  have hm : Measurable F := by
+    unfold F r54MixedDensity
+    fun_prop
+  have hle : ∀ᵐ r ∂volume.restrict (Ioi (0:ℝ)),
+      ‖F r‖ ≤ (Ioc (0:ℝ) 1).indicator (fun _ => B) r := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+    rw [Real.norm_eq_abs]
+    by_cases h : r ≤ 1
+    · have hh := hb r ⟨hr,h⟩
+      rw [indicator_of_mem (show r ∈ Ioc (0:ℝ) 1 from ⟨hr,h⟩)]
+      exact (r54_mixed_density_lipschitz tau r K (p r) (q r) (z r)
+        ht ht1 (le_of_lt hr) h hK hh.1 hh.2.1 hh.2.2.1 hh.2.2.2.1
+        hh.2.2.2.2.1).trans
+        (by
+          unfold B
+          calc
+            _ ≤ (40*tau*K^3)*(K*d) :=
+              mul_le_mul_of_nonneg_left hh.2.2.2.2.2 (by positivity)
+            _ = _ := by ring)
+    · rw [indicator_of_notMem (show r ∉ Ioc (0:ℝ) 1 from fun h' => h h'.2)]
+      simp only [F,hout r (lt_of_not_ge h),sub_self,abs_zero]
+  have hi : IntegrableOn F (Ioi (0:ℝ)) :=
+    hmaj.mono' hm.aestronglyMeasurable.restrict hle
+  refine ⟨hi,?_⟩
+  change |∫ r in Ioi (0:ℝ), F r| ≤ B
+  calc
+    _ ≤ ∫ r in Ioi (0:ℝ), ‖F r‖ := by
+      rw [← Real.norm_eq_abs]
+      exact norm_integral_le_integral_norm F
+    _ ≤ ∫ r in Ioi (0:ℝ), (Ioc (0:ℝ) 1).indicator (fun _ => B) r :=
+      integral_mono_ae hi.norm hmaj hle
+    _ = B := by
+      rw [setIntegral_indicator measurableSet_Ioc,
+        show Ioi (0:ℝ) ∩ Ioc 0 1=Ioc 0 1 by ext r; simp only [mem_inter_iff,mem_Ioi,mem_Ioc]; tauto]
+      simp [integral_const,measureReal_def,Measure.restrict_apply,Real.volume_Ioc]
+
+#print axioms r54_mixed_density_expand
+#print axioms r54_mixed_density_lipschitz
+#print axioms r54_mixed_center_integral
+end HBL.V7.Item50
+end
