@@ -2230,3 +2230,64 @@ theorem r51_cancel_core_forcing {E : Type*} [NormedAddCommGroup E]
 #print axioms r51_cancel_core_forcing
 end HBL.V7.Item50
 end
+
+
+/-! R52: integrate the actual regularized exterior residual in physical
+time. The primitive uses Bochner integration, and its time derivative
+cancels the chosen forcing exactly. No outer Taylor coefficient or
+static inverse is required in this step. -/
+noncomputable section
+open MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+def r52OuterPrimitive {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (J : E →L[ℝ] E) (h : ℝ → E) (t : ℝ) : E :=
+  J (∫ r in (0:ℝ)..t, h r)
+
+/-- Here J is multiplication by -i on the real complex-field space.
+It is enough that its square is -Id; no differential equation is
+assumed for the primitive. -/
+theorem r52_outer_primitive {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E]
+    (J : E →L[ℝ] E) (h : ℝ → E) (t : ℝ)
+    (hJ : ∀ x, J (J x) = -x)
+    (hi : IntervalIntegrable h volume 0 t)
+    (hm : StronglyMeasurableAtFilter h (𝓝 t))
+    (hc : ContinuousAt h t) :
+    HasDerivAt (r52OuterPrimitive J h) (J (h t)) t ∧
+      J (deriv (r52OuterPrimitive J h) t) = -(h t) := by
+  have hd := intervalIntegral.integral_hasDerivAt_right hi hm hc
+  have hder : HasDerivAt (r52OuterPrimitive J h) (J (h t)) t :=
+    J.hasFDerivAt.comp_hasDerivAt t hd
+  exact ⟨hder, by rw [hder.deriv,hJ]⟩
+
+/-- Integrate the actual power envelope on a finite physical interval.
+Used with exponents for the regularized exterior source in H^j;
+logarithms may first be bounded by an arbitrarily small power loss. -/
+theorem r52_outer_primitive_bound {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E]
+    (J : E →L[ℝ] E) (h : ℝ → E) (t p C : ℝ)
+    (ht : 0 ≤ t) (hp : -1 < p) (hC : 0 ≤ C)
+    (hi : IntervalIntegrable h volume 0 t)
+    (hb : ∀ r ∈ Icc 0 t, ‖h r‖ ≤ C*r^p) :
+    ‖r52OuterPrimitive J h t‖ ≤ ‖J‖*(C*(t^(p+1)/(p+1))) := by
+  have hpow : IntervalIntegrable (fun r : ℝ => C*r^p) volume 0 t :=
+    (intervalIntegral.intervalIntegrable_rpow' hp).const_mul C
+  have hnorm : ‖∫ r in (0:ℝ)..t, h r‖ ≤
+      C*(t^(p+1)/(p+1)) := by
+    calc
+      _ ≤ ∫ r in (0:ℝ)..t, ‖h r‖ := intervalIntegral.norm_integral_le_integral_norm ht
+      _ ≤ ∫ r in (0:ℝ)..t, C*r^p :=
+        intervalIntegral.integral_mono_on ht hi.norm hpow hb
+      _ = _ := by
+        rw [intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_rpow (Or.inl hp),
+          Real.zero_rpow (by linarith : p+1 ≠ 0),sub_zero]
+  unfold r52OuterPrimitive
+  exact (J.le_opNorm _).trans (mul_le_mul_of_nonneg_left hnorm (norm_nonneg _))
+
+#print axioms r52_outer_primitive
+#print axioms r52_outer_primitive_bound
+end HBL.V7.Item50
+end
