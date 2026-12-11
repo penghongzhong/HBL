@@ -1193,7 +1193,8 @@ theorem r41_plus_improves {t ω : ℝ} (hω : 0 < ω) (y : ℝ → ℝ)
     refine ⟨(-(ω+b)*y r+e)*y r+y r*(-(ω+b)*y r+e),?_,?_⟩
     · have hder := hy.fun_pow' 2
       norm_num [Finset.sum_range_succ] at hder
-      convert hder using 1 <;> ring
+      convert hder using 1
+      ring
     · nlinarith only [hgap',he',mul_nonneg hb (sq_nonneg (y r))]
   intro r hr
   by_contra! h
@@ -1307,10 +1308,10 @@ private theorem r42_Qsub (u v n₁ n₂ : Xr) (k : ℝ) :
     weightedVolterraAMinus_selfAdjoint
   have h₁' : inner ℝ (weightedVolterraAPlus n₁) u =
       inner ℝ (weightedVolterraAPlus u) n₁ := by
-    rw [h₁,real_inner_comm u]
+    exact (h₁ n₁ u).trans (real_inner_comm _ _)
   have h₂' : inner ℝ (weightedVolterraAMinus n₂) v =
       inner ℝ (weightedVolterraAMinus v) n₂ := by
-    rw [h₂,real_inner_comm v]
+    exact (h₂ n₂ v).trans (real_inner_comm _ _)
   simp only [r42Q,r42Pair,map_sub,map_smul,inner_sub_left,inner_sub_right,
     real_inner_smul_left,real_inner_smul_right,h₁',h₂']
   ring
@@ -1326,7 +1327,10 @@ private theorem r42_norm_sub_bound (u n : Xr) (k : ℝ) :
     _ ≤ (‖w‖+|k| * ‖n‖)^2 := pow_le_pow_left₀ (norm_nonneg u) hn 2
     _ ≤ 2*‖w‖^2+2*(|k| * ‖n‖)^2 := by
       nlinarith only [sq_nonneg (‖w‖-|k| * ‖n‖)]
-    _ = _ := by rw [mul_pow,sq_abs]
+    _ = _ := by
+      rw [mul_pow,sq_abs]
+      dsimp [w]
+      ring
 
 private theorem r42_young (δ k e : ℝ) (hd : 0 < δ) :
     (δ/2)*k^2 ≤ δ*k^2+2*k*e+(2/δ)*e^2 := by
