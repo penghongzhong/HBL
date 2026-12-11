@@ -126,7 +126,7 @@ theorem positive_sum_two (r u : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
   apply rectangle _ _ _ _ n m (pow_nonneg hu _) (pow_nonneg hr0.le _) hr2 (pow_nonneg hr0.le _) hr2
   intro i k
   refine (row_two (r^i) (r^k) u (pow_pos hr0 _) (pow_pos hr0 _) hu).trans_eq ?_
-  rw [← pow_mul, Nat.mul_comm i 2, pow_mul, ← pow_mul, Nat.mul_comm k 2, pow_mul]
+  simp only [← pow_mul, Nat.mul_comm]
 
 #print axioms positive_sum_one
 #print axioms positive_sum_two
