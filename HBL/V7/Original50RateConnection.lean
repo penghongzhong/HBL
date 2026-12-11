@@ -1568,7 +1568,7 @@ theorem r44_tail_kernel_norm_sq (R : ℝ) (hR : 0 < R) :
           rw [inv_mul_eq_div]
           apply (le_div_iff₀ htp).2
           nlinarith [sq_nonneg (t^2),sq_nonneg t]
-        _ = _ := by rw [inv_pow]
+        _ = _ := rfl
     _ = _ := by
       rw [integral_Ioi_rpow_of_lt (a := -3) (by norm_num) hR,
         show (-3:ℝ)+1 = -2 by norm_num,Real.rpow_neg hR.le,Real.rpow_two]
