@@ -119,3 +119,198 @@ theorem relative_rate {α E : Type*} [NormedAddCommGroup E] {L : Filter α}
 #print axioms relative_rate
 end
 end HBL.V7.R28
+
+
+/-! R29: independently evaluate the actual ground-state Laplacian
+profile's L2 integral, with no premise giving the numerical integral.
+The identification with the distributional Laplacian of the bubble
+and physical Sobolev pullback are separate from this integral certificate. -/
+open Set
+open scoped RealInnerProductSpace
+namespace HBL.V7.R28
+noncomputable section
+
+def rationalTerm (n : ℕ) (x : ℝ) : ℝ := x / (1 + x^2)^n
+
+private theorem rationalTerm_deriv (n : ℕ) (x : ℝ) :
+    HasDerivAt (rationalTerm n)
+      ((1 * (1+x^2)^n - x*((n:ℝ)*(1+x^2)^(n-1)*(2*x))) /
+        ((1+x^2)^n)^2) x := by
+  have hq : HasDerivAt (fun y : ℝ => 1+y^2) (2*x) x := by
+    convert (hasDerivAt_const x (1:ℝ)).add ((hasDerivAt_id x).pow 2) using 1 <;> simp
+  have hp : (1+x^2:ℝ) ≠ 0 := by positivity
+  exact (hasDerivAt_id x).div (hq.pow n) (pow_ne_zero n hp)
+
+def radialDensity (x : ℝ) : ℝ := x^2/(1+x^2)^5
+
+def radialPrimitive (x : ℝ) : ℝ :=
+  (5/128)*Real.arctan x + (5/128)*rationalTerm 1 x +
+    (5/192)*rationalTerm 2 x + (1/48)*rationalTerm 3 x -
+    (1/8)*rationalTerm 4 x
+
+theorem radialPrimitive_deriv (x : ℝ) :
+    HasDerivAt radialPrimitive (radialDensity x) x := by
+  have h := (((((Real.hasDerivAt_arctan' x).const_mul (5/128:ℝ)).add
+    ((rationalTerm_deriv 1 x).const_mul (5/128:ℝ))).add
+    ((rationalTerm_deriv 2 x).const_mul (5/192:ℝ))).add
+    ((rationalTerm_deriv 3 x).const_mul (1/48:ℝ))).sub
+    ((rationalTerm_deriv 4 x).const_mul (1/8:ℝ))
+  have hp : (1+x^2:ℝ) ≠ 0 := by positivity
+  convert h using 1
+  · rfl
+  · unfold radialDensity
+    norm_num
+    field_simp [hp]
+    <;> ring
+
+theorem radialDensity_integrable : Integrable radialDensity := by
+  have hc : Continuous radialDensity := by
+    unfold radialDensity
+    exact (continuous_id.pow 2).div ((continuous_const.add (continuous_id.pow 2)).pow 5)
+      (fun x => by positivity)
+  apply Integrable.mono' integrable_inv_one_add_sq hc.aestronglyMeasurable
+  filter_upwards [] with x
+  have hp : 0 < (1+x^2:ℝ) := by positivity
+  have hb : (1:ℝ) ≤ 1+x^2 := by nlinarith [sq_nonneg x]
+  have hpow : (1:ℝ) ≤ (1+x^2)^3 := one_le_pow₀ hb
+  have hle : x^2 ≤ (1+x^2)^4 := by
+    calc
+      x^2 ≤ 1+x^2 := by linarith
+      _ = 1*(1+x^2) := by ring
+      _ ≤ (1+x^2)^3*(1+x^2) := mul_le_mul_of_nonneg_right hpow hp.le
+      _ = _ := by ring
+  rw [Real.norm_of_nonneg (by unfold radialDensity; positivity)]
+  unfold radialDensity
+  apply (div_le_iff₀ (pow_pos hp 5)).2
+  rw [show (1+x^2)⁻¹ * (1+x^2)^5 = (1+x^2)^4 by
+    field_simp [hp.ne']
+    <;> ring]
+  exact hle
+
+private theorem rationalTerm_tendsto (n : ℕ) :
+    Tendsto (rationalTerm (n+1)) atTop (𝓝 0) := by
+  apply squeeze_zero' _ _ tendsto_inv_atTop_zero
+  · filter_upwards [eventually_ge_atTop (1:ℝ)] with x hx
+    unfold rationalTerm
+    positivity
+  · filter_upwards [eventually_ge_atTop (1:ℝ)] with x hx
+    have hx0 : 0 < x := by linarith
+    have hp : (0:ℝ) < 1+x^2 := by positivity
+    have hb : (1:ℝ) ≤ 1+x^2 := by nlinarith [sq_nonneg x]
+    have hpow : (1:ℝ) ≤ (1+x^2)^n := one_le_pow₀ hb
+    have hden : x^2 ≤ (1+x^2)^(n+1) := by
+      rw [pow_succ]
+      calc
+        x^2 ≤ 1+x^2 := by linarith
+        _ = 1*(1+x^2) := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_right hpow hp.le
+    unfold rationalTerm
+    calc
+      _ ≤ x / x^2 := div_le_div_of_nonneg_left hx0.le (sq_pos_of_pos hx0) hden
+      _ = _ := by field_simp [hx0.ne']
+
+theorem radialPrimitive_limit :
+    Tendsto radialPrimitive atTop (𝓝 (5*Real.pi/256)) := by
+  have ha : Tendsto Real.arctan atTop (𝓝 (Real.pi/2)) :=
+    tendsto_nhds_of_tendsto_nhdsWithin Real.tendsto_arctan_atTop
+  have h := (((((ha.const_mul (5/128:ℝ)).add
+    ((rationalTerm_tendsto 0).const_mul (5/128:ℝ))).add
+    ((rationalTerm_tendsto 1).const_mul (5/192:ℝ))).add
+    ((rationalTerm_tendsto 2).const_mul (1/48:ℝ))).sub
+    ((rationalTerm_tendsto 3).const_mul (1/8:ℝ))
+  convert h using 1
+  · rfl
+  · ring
+
+theorem radialDensity_integral :
+    (∫ r in Ioi (0:ℝ), radialDensity r) = 5*Real.pi/256 := by
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto'
+    (fun x _ => radialPrimitive_deriv x)
+    radialDensity_integrable.integrableOn radialPrimitive_limit
+  simpa [radialPrimitive, rationalTerm] using h
+
+private theorem polarIntegral (F : ℝ → ℝ) :
+    (∫ x : X, F ‖x‖) =
+      (4*Real.pi)*(∫ r in Ioi (0:ℝ), r^2 * F r) := by
+  have hd : Module.finrank ℝ X = 3 := by simp [X]
+  have hv : (volume : Measure X).real (Metric.ball (0:X) 1) = Real.pi*4/3 := by
+    simp [measureReal_def, EuclideanSpace.volume_ball_fin_three,
+      (by positivity : 0 ≤ Real.pi*4/3)]
+  have hp := MeasureTheory.integral_fun_norm_addHaar (μ := (volume : Measure X)) F
+  have h : (∫ x : X, F ‖x‖) =
+      (3:ℝ) * (volume : Measure X).real (Metric.ball (0:X) 1) *
+        (∫ r in Ioi (0:ℝ), r^2 * F r) := by
+    simpa [hd, smul_eq_mul, nsmul_eq_mul, mul_assoc] using hp
+  rw [h,hv]
+  ring
+
+def bubbleLapProfile (x : X) : ℂ :=
+  ((-3 / (Real.sqrt (1+‖x‖^2))^5 : ℝ) : ℂ)
+
+theorem bubbleLapProfile_sq (x : X) :
+    ‖bubbleLapProfile x‖^2 = 9/(1+‖x‖^2)^5 := by
+  rw [bubbleLapProfile, Complex.norm_real, Real.norm_eq_abs, sq_abs, div_pow,
+    show (Real.sqrt (1+‖x‖^2)^5)^2 = (1+‖x‖^2)^5 by
+      rw [← pow_mul, Nat.mul_comm, pow_mul, Real.sq_sqrt (by positivity)]]
+  norm_num
+
+private theorem radialFactor (r : ℝ) :
+    r^2 * (9/(1+r^2)^5) = 9 * radialDensity r := by
+  unfold radialDensity
+  ring
+
+theorem bubbleLapProfile_energy :
+    (∫ x : X, ‖bubbleLapProfile x‖^2) = rateConstant^2 := by
+  simp_rw [bubbleLapProfile_sq]
+  rw [polarIntegral (fun r => 9/(1+r^2)^5)]
+  simp_rw [radialFactor]
+  rw [integral_const_mul, radialDensity_integral, rateConstant_sq]
+  ring
+
+theorem bubbleLapProfile_memLp : MemLp bubbleLapProfile 2 (volume : Measure X) := by
+  have hc : Continuous bubbleLapProfile := by
+    unfold bubbleLapProfile
+    fun_prop (disch := intro x; positivity)
+  apply (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2
+  simp_rw [bubbleLapProfile_sq]
+  have hd : Module.finrank ℝ X = 3 := by simp [X]
+  apply (integrable_fun_norm_addHaar (volume : Measure X)).2
+  simp only [hd, Nat.reduceSub, smul_eq_mul]
+  simp_rw [radialFactor]
+  exact radialDensity_integrable.integrableOn.const_mul 9
+
+def bubbleLapL2 : Lp ℂ 2 (volume : Measure X) :=
+  bubbleLapProfile_memLp.toLp bubbleLapProfile
+
+theorem bubbleLapL2_norm : ‖bubbleLapL2‖ = rateConstant := by
+  have h : (∫ x : X, ‖bubbleLapL2 x‖^2) = ‖bubbleLapL2‖^2 := by
+    rw [← real_inner_self_eq_norm_sq bubbleLapL2, L2.inner_def]
+    simp only [real_inner_self_eq_norm_sq]
+  have he : (∫ x : X, ‖bubbleLapL2 x‖^2) =
+      ∫ x : X, ‖bubbleLapProfile x‖^2 := by
+    apply integral_congr_ae
+    filter_upwards [bubbleLapProfile_memLp.coeFn_toLp] with x hx
+    rw [show bubbleLapL2 x = bubbleLapProfile x from hx]
+  rw [he,bubbleLapProfile_energy] at h
+  nlinarith [norm_nonneg bubbleLapL2,rateConstant_pos]
+
+/-- Same relative-rate conclusion with the numerical norm supplied
+by the genuine explicit L2 Laplacian profile, not as an input. -/
+theorem explicit_profile_relative_rate {α : Type*} {l : Filter α}
+    (q : α → Lp ℂ 2 (volume : Measure X)) (τ n : α → ℝ)
+    (hq : Tendsto q l (𝓝 0))
+    (hscale : ∀ᶠ i in l, τ i ^ 2 * n i = ‖bubbleLapL2 + q i‖) :
+    Tendsto (fun i => τ i ^ 2 * n i) l (𝓝 rateConstant) :=
+  relative_rate bubbleLapL2 q τ n bubbleLapL2_norm hq hscale
+
+#print axioms radialPrimitive_deriv
+#print axioms radialDensity_integrable
+#print axioms radialPrimitive_limit
+#print axioms radialDensity_integral
+#print axioms bubbleLapProfile_sq
+#print axioms bubbleLapProfile_energy
+#print axioms bubbleLapProfile_memLp
+#print axioms bubbleLapL2_norm
+#print axioms explicit_profile_relative_rate
+end
+end HBL.V7.R28
