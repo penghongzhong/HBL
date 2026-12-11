@@ -470,6 +470,8 @@ theorem virial_ground_row_exact (M : ℝ) (x : Item14.X) (hx : x ≠ 0) :
       3 * (virialCutoff M x * virialGround x^6) := by
   obtain ⟨_, h⟩ := Item19PhysicalRieszRow.physical_bubble_four_row x hx
   unfold virialGroundRow virialGround
+  change (∫ y : Item14.X, (virialCutoff M x * bubble ‖x‖^4 * hartreeKappa) *
+      (physicalHartreeKernel (y-x) * bubble ‖y‖^4)) = 3 * (virialCutoff M x * bubble ‖x‖^6)
   rw [integral_const_mul]
   calc
     _ = (virialCutoff M x * bubble ‖x‖^4) *
@@ -486,7 +488,14 @@ theorem virial_ground_row_integrable (M : ℝ) :
     Integrable (virialGroundRow M) ((volume : Measure Item14.X).prod volume) := by
   have hm : Measurable (virialGroundRow M) := by
     unfold virialGroundRow virialCutoff virialGround physicalHartreeKernel
-    fun_prop
+    have hb : Measurable bubble := bubble_contDiff_infty.continuous.measurable
+    have h1 : Measurable (fun z : Item14.X × Item14.X => bubble ‖z.1‖) :=
+      hb.comp measurable_fst.norm
+    have h2 : Measurable (fun z : Item14.X × Item14.X => bubble ‖z.2‖) :=
+      hb.comp measurable_snd.norm
+    have h3 : Measurable (fun z : Item14.X × Item14.X => min 1 (‖z.1‖^2/M^2)) := by fun_prop
+    have h4 : Measurable (fun z : Item14.X × Item14.X => (‖z.2-z.1‖^2)⁻¹) := by fun_prop
+    exact ((h3.mul (h1.pow_const 4)).mul measurable_const).mul (h4.mul (h2.pow_const 4))
   apply (integrable_prod_iff hm.aestronglyMeasurable).mpr
   constructor
   · filter_upwards [Measure.ae_ne (volume : Measure Item14.X) 0] with x hx
