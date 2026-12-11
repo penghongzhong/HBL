@@ -2456,7 +2456,7 @@ theorem r54_mixed_density_lipschitz (tau r K p q : ℝ) (z : ℂ)
       40*tau*K^3*|p-q| := by
   have hsum : r*|p+q| ≤ 2*K := by
     calc
-      _ ≤ r*(|p|+|q|) := mul_le_mul_of_nonneg_left (abs_add_le _ _) hr
+      _ ≤ r*(|p| +|q|) := mul_le_mul_of_nonneg_left (abs_add_le _ _) hr
       _ ≤ _ := by linarith only [hp,hq]
   have hquad : r^2*|p^2+p*q+q^2| ≤ 3*K^2 := by
     have hpp : (r*|p|)^2 ≤ K^2 :=
@@ -2466,11 +2466,11 @@ theorem r54_mixed_density_lipschitz (tau r K p q : ℝ) (z : ℂ)
     have hpq : (r*|p|)*(r*|q|) ≤ K*K :=
       mul_le_mul hp hq (mul_nonneg hr (abs_nonneg _)) hK
     calc
-      _ ≤ r^2*(|p^2+p*q|+|q^2|) :=
+      _ ≤ r^2*(|p^2+p*q| +|q^2|) :=
         mul_le_mul_of_nonneg_left (abs_add_le _ _) (sq_nonneg r)
-      _ ≤ r^2*((|p^2|+|p*q|)+|q^2|) := by
+      _ ≤ r^2*((|p^2| +|p*q|)+|q^2|) := by
         exact mul_le_mul_of_nonneg_left
-          (add_le_add_right (abs_add_le _ _) _) (sq_nonneg r)
+          (add_le_add_left (abs_add_le _ _) _) (sq_nonneg r)
       _ = (r*|p|)^2+(r*|p|)*(r*|q|)+(r*|q|)^2 := by
         rw [abs_pow,abs_mul,abs_pow]
         ring
@@ -2488,17 +2488,17 @@ theorem r54_mixed_density_lipschitz (tau r K p q : ℝ) (z : ℂ)
       _ ≤ (K^2*r^2)*(K*r) := mul_le_mul hnorm ha (abs_nonneg _) (by positivity)
       _ = K^3*r^3 := by ring
       _ ≤ _ := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hr3 (pow_nonneg hK 3)
-  have h2 : |p+q|*(2*‖z‖^2+4*z.re^2) ≤ 12*K^3 := by
+  have h2 : |p+q| *(2*‖z‖^2+4*z.re^2) ≤ 12*K^3 := by
     have he : 2*‖z‖^2+4*z.re^2 ≤ 6*K^2*r^2 := by linarith only [hnorm,hreal]
     calc
-      _ ≤ |p+q|*(6*K^2*r^2) := mul_le_mul_of_nonneg_left he (abs_nonneg _)
+      _ ≤ |p+q| *(6*K^2*r^2) := mul_le_mul_of_nonneg_left he (abs_nonneg _)
       _ = (6*K^2*r)*(r*|p+q|) := by ring
       _ ≤ (6*K^2*r)*(2*K) := mul_le_mul_of_nonneg_left hsum (by positivity)
       _ = 12*K^3*r := by ring
       _ ≤ _ := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hr1 (by positivity : 0 ≤ 12*K^3)
-  have h3 : |p^2+p*q+q^2|*|z.re| ≤ 6*K^3 := by
+  have h3 : |p^2+p*q+q^2| *|z.re| ≤ 6*K^3 := by
     calc
-      _ ≤ |p^2+p*q+q^2|*(2*K*r^2) :=
+      _ ≤ |p^2+p*q+q^2| *(2*K*r^2) :=
         mul_le_mul_of_nonneg_left ha2 (abs_nonneg _)
       _ = (2*K)*(r^2*|p^2+p*q+q^2|) := by ring
       _ ≤ (2*K)*(3*K^2) := mul_le_mul_of_nonneg_left hquad (by positivity)
@@ -2516,13 +2516,13 @@ theorem r54_mixed_density_lipschitz (tau r K p q : ℝ) (z : ℂ)
       |4*tau*(‖z‖^2*z.re)+tau^2*((p+q)*(2*‖z‖^2+4*z.re^2))+
         4*tau^3*((p^2+p*q+q^2)*z.re)| ≤ 40*tau*K^3 := by
     calc
-      _ ≤ |4*tau*(‖z‖^2*z.re)|+
-        |tau^2*((p+q)*(2*‖z‖^2+4*z.re^2))|+
+      _ ≤ |4*tau*(‖z‖^2*z.re)| +
+        |tau^2*((p+q)*(2*‖z‖^2+4*z.re^2))| +
         |4*tau^3*((p^2+p*q+q^2)*z.re)| :=
-        (abs_add_le _ _).trans (add_le_add_right (abs_add_le _ _) _)
+        (abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)
       _ = (4*tau)*(‖z‖^2*|z.re|)+
-        tau^2*(|p+q|*(2*‖z‖^2+4*z.re^2))+
-        (4*tau^3)*(|p^2+p*q+q^2|*|z.re|) := by
+        tau^2*(|p+q| *(2*‖z‖^2+4*z.re^2))+
+        (4*tau^3)*(|p^2+p*q+q^2| *|z.re|) := by
         simp only [abs_mul,abs_of_nonneg (by positivity : 0 ≤ (4:ℝ)),
           abs_of_nonneg ht,abs_of_nonneg (sq_nonneg ‖z‖),
           abs_of_nonneg (sq_nonneg tau),abs_of_nonneg (pow_nonneg ht 3),
@@ -2579,7 +2579,7 @@ theorem r54_mixed_center_integral (tau K d : ℝ) (p q : ℝ → ℝ)
               mul_le_mul_of_nonneg_left hh.2.2.2.2.2 (by positivity)
             _ = _ := by ring)
     · rw [indicator_of_notMem (show r ∉ Ioc (0:ℝ) 1 from fun h' => h h'.2)]
-      simp only [F,hout r (lt_of_not_ge h),sub_self,abs_zero]
+      simp only [F,hout r (lt_of_not_ge h),sub_self,abs_zero,le_refl]
   have hi : IntegrableOn F (Ioi (0:ℝ)) :=
     hmaj.mono' hm.aestronglyMeasurable.restrict hle
   refine ⟨hi,?_⟩
