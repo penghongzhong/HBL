@@ -1461,6 +1461,7 @@ theorem r43_compact_positive_crossing {E : Type*} [NormedAddCommGroup E]
   have hmem : (1:ℝ) ∈ Icc ‖C hi‖ ‖C lo‖ := ⟨hh.le,hl.le⟩
   obtain ⟨w,hw,hn⟩ := intermediate_value_Icc' hle hc.norm hmem
   have hs := r43_positive_norm_in_spectrum (C w) (hp w hw)
+  change ‖C w‖ = 1 at hn
   rw [hn] at hs
   have he := ((hk w hw).hasEigenvalue_iff_mem_spectrum (by norm_num : (1:ℝ) ≠ 0)).mpr hs
   obtain ⟨z,hz,hne⟩ := he.exists_hasEigenvector
