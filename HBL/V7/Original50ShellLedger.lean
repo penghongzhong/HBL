@@ -52,7 +52,7 @@ theorem row_one (a b u : ℝ) (ha : 0 < a) (hb : 0 < b) (hu : 0 ≤ u) :
   have h := min_pow_le (u/(a*b)) (div_nonneg hu (mul_nonneg ha.le hb.le)) 7 (by decide)
   calc
     _ ≤ b^16*a^8*(u/(a*b))^7 := mul_le_mul_of_nonneg_left h (by positivity)
-    _ = _ := by field_simp [ha.ne', hb.ne'] <;> ring
+    _ = _ := by field_simp [ha.ne', hb.ne']
 
 /-- Positive dyadic shells, two zero-mode factors. -/
 theorem row_two (a b u : ℝ) (ha : 0 < a) (hb : 0 < b) (hu : 0 ≤ u) :
@@ -60,7 +60,7 @@ theorem row_two (a b u : ℝ) (ha : 0 < a) (hb : 0 < b) (hu : 0 ≤ u) :
   have h := min_pow_le (u/(a*b)) (div_nonneg hu (mul_nonneg ha.le hb.le)) 14 (by decide)
   calc
     _ ≤ b^16*a^16*(u/(a*b))^14 := mul_le_mul_of_nonneg_left h (by positivity)
-    _ = _ := by field_simp [ha.ne', hb.ne'] <;> ring
+    _ = _ := by field_simp [ha.ne', hb.ne']
 
 private theorem geom_mul (r : ℝ) (n : ℕ) :
     (∑ i ∈ Finset.range n, r^i)*(1-r) = 1-r^n := by
@@ -94,6 +94,42 @@ theorem rectangle (A : ℕ → ℕ → ℝ) (d r t : ℝ) (n m : ℕ)
       rw [← Finset.sum_mul, ← Finset.mul_sum]
     _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left (geom_bound r hr0 hr1 n) hd)
         (geom_bound t ht0 ht1 m) hsm (by positivity)
+
+/-- Finite sums of the actual polynomialized positive-shell row,
+with one zero mode. The estimate is uniform in both cutoffs. -/
+theorem positive_sum_one (r u : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
+    (hu : 0 ≤ u) (n m : ℕ) :
+    (∑ i ∈ Finset.range n, ∑ k ∈ Finset.range m,
+      (r^k)^16*(r^i)^8*min 1 ((u/(r^i*r^k))^16)) ≤
+      u^7*(1/(1-r))*(1/(1-r^9)) := by
+  have hr9 : r^9 < 1 := by
+    calc
+      r^9 = r*r^8 := by ring
+      _ ≤ r := mul_le_of_le_one_right hr0.le (pow_le_one₀ hr0.le hr1.le)
+      _ < 1 := hr1
+  apply rectangle _ _ _ _ n m (pow_nonneg hu _) hr0.le hr1 (pow_nonneg hr0.le _) hr9
+  intro i k
+  refine (row_one (r^i) (r^k) u (pow_pos hr0 _) (pow_pos hr0 _) hu).trans_eq ?_
+  rw [← pow_mul, Nat.mul_comm k 9, pow_mul]
+
+/-- The two-zero-mode block has a stronger U^{-7/8} factor. -/
+theorem positive_sum_two (r u : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
+    (hu : 0 ≤ u) (n m : ℕ) :
+    (∑ i ∈ Finset.range n, ∑ k ∈ Finset.range m,
+      (r^k)^16*(r^i)^16*min 1 ((u/(r^i*r^k))^16)) ≤
+      u^14*(1/(1-r^2))*(1/(1-r^2)) := by
+  have hr2 : r^2 < 1 := by
+    calc
+      r^2 = r*r := by ring
+      _ ≤ r := mul_le_of_le_one_right hr0.le hr1.le
+      _ < 1 := hr1
+  apply rectangle _ _ _ _ n m (pow_nonneg hu _) (pow_nonneg hr0.le _) hr2 (pow_nonneg hr0.le _) hr2
+  intro i k
+  refine (row_two (r^i) (r^k) u (pow_pos hr0 _) (pow_pos hr0 _) hu).trans_eq ?_
+  rw [← pow_mul, Nat.mul_comm i 2, pow_mul, ← pow_mul, Nat.mul_comm k 2, pow_mul]
+
+#print axioms positive_sum_one
+#print axioms positive_sum_two
 
 /-- The two exponents leave an actual margin over the s^(-1/4)
 neutral-mode loss. -/
