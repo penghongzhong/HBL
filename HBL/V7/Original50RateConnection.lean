@@ -1692,7 +1692,7 @@ theorem r45_filter_integrable (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
       funext t
       simp [r45Filter]
     rw [he]
-    exact integrable_zero _ _
+    exact integrable_zero _
   · by_contra hn
     have he := r45_filter_integral k a ha
     rw [integral_undef hn] at he
@@ -1834,5 +1834,103 @@ end BanachAlgebra
 #print axioms r46_resolvent_norm
 #print axioms r46_resolvent_derivative
 #print axioms r46_filter_derivative
+end HBL.V7.Item50
+end
+
+
+/-! R47: exact covariance of the true physical Hartree potential and
+its real nonlinear pairing. These identities use the actual
+three-dimensional Haar measure, not an abstract invariance hypothesis.
+They are used to differentiate relative energy in moving coordinates. -/
+noncomputable section
+open MeasureTheory
+namespace HBL.V7.Item50
+open HBL.Modulation.Monopole
+
+/-- The actual iterated inverse-square Hartree energy integral. -/
+def r47Potential (v : Item14.Field) : ℝ :=
+  (hartreeKappa/8) *
+    ∫ x : Item14.X, (∫ y : Item14.X, Item14.densityRow v x y) * ‖v x‖^4
+
+def r47RealPair (v q : Item14.Field) : ℝ :=
+  ∫ x : Item14.X, (Item14.hartree v x).re*(q x).re +
+    (Item14.hartree v x).im*(q x).im
+
+theorem r47_potential_covariant (v : Item14.Field) (l g : ℝ) (hl : 0 < l) :
+    r47Potential (Item14.scaled l g v) = r47Potential v := by
+  have hdim : Module.finrank ℝ Item14.X = 3 := by simp [Item14.X]
+  have hrow (x : Item14.X) :
+      (∫ y : Item14.X, Item14.densityRow (Item14.scaled l g v) x y) =
+        l * ∫ y : Item14.X, Item14.densityRow v (l • x) y := by
+    simp_rw [Item14.density_scaled l g hl v x]
+    rw [integral_const_mul,Measure.integral_comp_smul_of_nonneg
+      (volume : Measure Item14.X) (Item14.densityRow v (l • x)) l (hR := hl.le),
+      hdim,smul_eq_mul]
+    field_simp [hl.ne']
+  have hdens (x : Item14.X) :
+      ‖Item14.scaled l g v x‖^4 = l^2*‖v (l • x)‖^4 := by
+    rw [show (4:ℕ) = 2*2 by rfl,pow_mul,
+      Item14.scaled_norm_sq l g hl,mul_pow,pow_mul]
+  unfold r47Potential
+  simp_rw [hrow,hdens]
+  have he (x : Item14.X) :
+      (l*(∫ y : Item14.X, Item14.densityRow v (l • x) y)) *
+        (l^2*‖v (l • x)‖^4) =
+        l^3*((∫ y : Item14.X, Item14.densityRow v (l • x) y)*‖v (l • x)‖^4) := by ring
+  simp_rw [he]
+  rw [integral_const_mul,Measure.integral_comp_smul_of_nonneg
+    (volume : Measure Item14.X)
+    (fun x => (∫ y : Item14.X, Item14.densityRow v x y)*‖v x‖^4)
+    l (hR := hl.le),hdim,smul_eq_mul]
+  field_simp [hl.ne']
+
+/-- The nonlinear pairing, with the actual complex field and the real
+duality used in energy differentiation, is invariant under the critical
+dilation. No Sobolev differentiability is asserted by this identity. -/
+theorem r47_pair_covariant (v q : Item14.Field) (l : ℝ) (hl : 0 < l) :
+    r47RealPair (Item14.scaled l 0 v) (Item14.scaled l 0 q) =
+      r47RealPair v q := by
+  have hdim : Module.finrank ℝ Item14.X = 3 := by simp [Item14.X]
+  have hp : Item14.phase 0 = 1 := by simp [Item14.phase]
+  have hpoint (x : Item14.X) :
+      (Item14.hartree (Item14.scaled l 0 v) x).re*(Item14.scaled l 0 q x).re +
+      (Item14.hartree (Item14.scaled l 0 v) x).im*(Item14.scaled l 0 q x).im =
+      l^3*((Item14.hartree v (l • x)).re*(q (l • x)).re +
+        (Item14.hartree v (l • x)).im*(q (l • x)).im) := by
+    rw [Item14.hartree_scale l 0 hl v x]
+    have hc : (Real.sqrt l : ℂ) * (l:ℂ)^2 =
+        ((Real.sqrt l*l^2 : ℝ):ℂ) := by push_cast; ring
+    simp only [Item14.scaled,hp,one_mul,hc,Complex.mul_re,Complex.mul_im,
+      Complex.ofReal_re,Complex.ofReal_im,zero_mul,mul_zero,sub_zero,add_zero,zero_add]
+    have hs : (Real.sqrt l)^2 = l := Real.sq_sqrt hl.le
+    -- Separate the real scale factor from the actual complex pairing.
+    linear_combination
+      (l^2*((Item14.hartree v (l • x)).re*(q (l • x)).re +
+        (Item14.hartree v (l • x)).im*(q (l • x)).im))*hs
+  unfold r47RealPair
+  simp_rw [hpoint]
+  rw [integral_const_mul,Measure.integral_comp_smul_of_nonneg
+    (volume : Measure Item14.X)
+    (fun x => (Item14.hartree v x).re*(q x).re+(Item14.hartree v x).im*(q x).im)
+    l (hR := hl.le),hdim,smul_eq_mul]
+  field_simp [hl.ne']
+
+def r47RelativePotential (v q : Item14.Field) : ℝ :=
+  r47Potential (v+q)-r47Potential v-r47RealPair v q
+
+theorem r47_relative_covariant (v q : Item14.Field) (l : ℝ) (hl : 0 < l) :
+    r47RelativePotential (Item14.scaled l 0 v) (Item14.scaled l 0 q) =
+      r47RelativePotential v q := by
+  have he : Item14.scaled l 0 v + Item14.scaled l 0 q =
+      Item14.scaled l 0 (v+q) := by
+    funext x
+    simp only [Item14.scaled,Pi.add_apply,mul_add]
+  unfold r47RelativePotential
+  rw [he,r47_potential_covariant _ _ _ hl,r47_potential_covariant _ _ _ hl,
+    r47_pair_covariant _ _ _ hl]
+
+#print axioms r47_potential_covariant
+#print axioms r47_pair_covariant
+#print axioms r47_relative_covariant
 end HBL.V7.Item50
 end
