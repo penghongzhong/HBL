@@ -1031,3 +1031,230 @@ theorem finite_tube_shooting (L : ℝ) (hL : 0 < L)
 #print axioms finite_tube_shooting
 end HBL.V7.Item50
 end
+
+
+/-! R41: the same mixed neutral-mode estimates suffice for the
+hyperbolic projections. Derive the finite-tube strict improvement
+from the two rescaled energy inequalities and the scalar projected
+equations; do not assume the strict improvement separately. -/
+noncomputable section
+open Set Filter
+open scoped Topology
+
+namespace HBL.V7.Item50
+
+private theorem r41_power_pair {s a b c : ℝ} (hs : 1 ≤ s)
+    (h : c ≤ a+b) :
+    s^(-a) * s^(-b) ≤ s^(-c) := by
+  rw [← Real.rpow_add (zero_lt_one.trans_le hs)]
+  exact Real.rpow_le_rpow_of_exponent_le hs (by linarith)
+
+/-- Quantitative gain of the actual five projected-error contributions
+once the R36 analytic mixed bounds and the first-order tube hold.
+This is a scalar estimate, not a formalization of those HLS bounds. -/
+theorem r41_projected_error {s H Z : ℝ} (hs : 1 ≤ s)
+    (hH : 0 ≤ H) (hZ : 0 ≤ Z)
+    (hh : H ≤ s^(-(33/32):ℝ)) (hz : Z ≤ s^(-(25/32):ℝ)) :
+    s^((5/4):ℝ) *
+      (s^(-(7/24):ℝ)*H+s^(-(3/5):ℝ)*Z+
+      s^(-1:ℝ)*(H+Z)+(H+Z)^2+s^(-(65/32):ℝ)) ≤
+      9*s^(-(7/96):ℝ) := by
+  have hp : 0 < s := zero_lt_one.trans_le hs
+  let w := s^(-(127/96):ℝ)
+  have h1 : s^(-(7/24):ℝ)*H ≤ w :=
+    (mul_le_mul_of_nonneg_left hh (by positivity)).trans
+      (r41_power_pair hs (by norm_num : (127/96:ℝ) ≤ 7/24+33/32))
+  have h2 : s^(-(3/5):ℝ)*Z ≤ w :=
+    (mul_le_mul_of_nonneg_left hz (by positivity)).trans
+      (r41_power_pair hs (by norm_num : (127/96:ℝ) ≤ 3/5+25/32))
+  have hsum : H+Z ≤ 2*s^(-(25/32):ℝ) := by
+    have ht := Real.rpow_le_rpow_of_exponent_le hs
+      (by norm_num : (-(33/32):ℝ) ≤ -(25/32))
+    linarith
+  have h3 : s^(-1:ℝ)*(H+Z) ≤ 2*w := by
+    calc
+      _ ≤ s^(-1:ℝ)*(2*s^(-(25/32):ℝ)) :=
+        mul_le_mul_of_nonneg_left hsum (by positivity)
+      _ = 2*(s^(-1:ℝ)*s^(-(25/32):ℝ)) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+        (r41_power_pair hs (by norm_num : (127/96:ℝ) ≤ 1+25/32)) (by norm_num)
+  have h4 : (H+Z)^2 ≤ 4*w := by
+    calc
+      _ ≤ (2*s^(-(25/32):ℝ))^2 :=
+        pow_le_pow_left₀ (add_nonneg hH hZ) hsum 2
+      _ = 4*(s^(-(25/32):ℝ)*s^(-(25/32):ℝ)) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+        (r41_power_pair hs (by norm_num : (127/96:ℝ) ≤ 25/32+25/32)) (by norm_num)
+  have h5 : s^(-(65/32):ℝ) ≤ w :=
+    Real.rpow_le_rpow_of_exponent_le hs (by norm_num)
+  have hsum' : s^(-(7/24):ℝ)*H+s^(-(3/5):ℝ)*Z+
+      s^(-1:ℝ)*(H+Z)+(H+Z)^2+s^(-(65/32):ℝ) ≤ 9*w := by linarith
+  calc
+    _ ≤ s^(5/4:ℝ)*(9*w) := mul_le_mul_of_nonneg_left hsum' (by positivity)
+    _ = 9*s^(-(7/96):ℝ) := by
+      unfold w
+      rw [mul_left_comm, ← Real.rpow_add hp,
+        show (5/4:ℝ)-(127/96) = -(7/96) by norm_num]
+
+/-- Forward version of the finite-interval barrier: a differentiable
+energy cannot increase above its initial upper bound if its derivative
+is negative whenever above that bound. Use the historical rightward
+increase lemma after reversing the observation time. -/
+theorem r41_forward_barrier {t B : ℝ} {F : ℝ → ℝ}
+    (hc : ContinuousOn F (Icc 0 t)) (h0 : F 0 ≤ B)
+    (hd : ∀ r ∈ Ioc 0 t, B < F r →
+      ∃ v : ℝ, HasDerivAt F v r ∧ v < 0) :
+    ∀ r ∈ Icc 0 t, F r ≤ B := by
+  intro r hr
+  obtain ⟨x,hx,hm⟩ := isCompact_Icc.exists_isMaxOn ⟨r,hr⟩ hc
+  by_contra! hbad
+  have hgt : B < F x := hbad.trans_le (hm hr)
+  have hxpos : 0 < x := lt_of_le_of_ne hx.1 (fun h => by
+    rw [← h] at hgt
+    exact hgt.not_ge h0)
+  obtain ⟨v,hv,hneg⟩ := hd x ⟨hxpos,hx.2⟩ hgt
+  let G : ℝ → ℝ := fun z => F (x-z)
+  have hin : HasDerivAt (fun z : ℝ => x-z) (-1) 0 := by
+    simpa only [zero_sub] using (hasDerivAt_const (0:ℝ) x).sub (hasDerivAt_id' (0:ℝ))
+  have hout : HasDerivAt F v (x-(0:ℝ)) := by simpa only [sub_zero] using hv
+  have hg : HasDerivAt G (-v) 0 := by
+    simpa only [G,Function.comp_def,mul_neg,mul_one] using hout.comp 0 hin
+  obtain ⟨z,hz,hgrow⟩ := Backward.increase hxpos hg (neg_pos.mpr hneg)
+  change F (x-0) < F (x-z) at hgrow
+  rw [sub_zero] at hgrow
+  exact hgrow.not_ge (hm (show x-z ∈ Icc 0 t from
+    ⟨sub_nonneg.mpr hz.2,(sub_le_self x hz.1.le).trans hx.2⟩))
+
+/-- A rescaled energy on one closed prefix of the tube. The inputs
+are the actual derivative inequality and coercivity, rather than the
+conclusion that a barrier has already improved. -/
+structure R41EnergyBudget (N t κ : ℝ) (d : ℝ → ℝ) where
+  F : ℝ → ℝ
+  c A B E : ℝ
+  hc : 0 < c
+  hAB : A ≤ κ*B
+  margin : B+E ≤ c/4
+  cont : ContinuousOn F (Icc 0 t)
+  initial : F 0 ≤ B
+  differential : ∀ r ∈ Ioc 0 t, ∃ v : ℝ, HasDerivAt F v r ∧
+    κ*F r-A ≤ (N-r)*(-v)
+  coercive : ∀ r ∈ Icc 0 t, c*d r^2 ≤ F r+E
+
+theorem R41EnergyBudget.improves {N t κ : ℝ} {d : ℝ → ℝ}
+    (q : R41EnergyBudget N t κ d) (hκ : 0 < κ) (htN : t < N) :
+    ∀ r ∈ Icc 0 t, d r ≤ 1/2 := by
+  have hF := r41_forward_barrier q.cont q.initial (fun r hr hgt => by
+    obtain ⟨v,hv,hb⟩ := q.differential r hr
+    have hp : 0 < κ*q.F r-q.A :=
+      sub_pos.mpr (q.hAB.trans_lt (mul_lt_mul_of_pos_left hgt hκ))
+    have hn := hp.trans_le hb
+    have hs : 0 < N-r := sub_pos.mpr (hr.2.trans_lt htN)
+    have hv' : 0 < -v := pos_of_mul_pos_left hn hs.le
+    exact ⟨v,hv,neg_pos.mp hv'⟩)
+  intro r hr
+  have hh := (q.coercive r hr).trans
+    ((add_le_add_right (hF r hr) q.E).trans q.margin)
+  have hsq : d r^2 ≤ (1/2:ℝ)^2 := by
+    apply (mul_le_mul_iff_of_pos_left q.hc).mp
+    linarith
+  by_contra! h
+  nlinarith
+
+/-- The weighted stable-in-backward-time hyperbolic coordinate has
+a strict barrier estimate, without a separate improper-integral
+construction of that coordinate. -/
+theorem r41_plus_improves {t ω : ℝ} (hω : 0 < ω) (y : ℝ → ℝ)
+    (hc : ContinuousOn y (Icc 0 t)) (h0 : y 0 = 0)
+    (hd : ∀ r ∈ Ioc 0 t, ∃ b e : ℝ, 0 ≤ b ∧ |e| ≤ ω/4 ∧
+      HasDerivAt y (-(ω+b)*y r+e) r) :
+    ∀ r ∈ Icc 0 t, |y r| ≤ 1/2 := by
+  have hF : ∀ r ∈ Icc 0 t, y r^2 ≤ 1/4 := by
+    apply r41_forward_barrier (hc.pow 2) (by rw [h0]; norm_num)
+    intro r hr hgt
+    obtain ⟨b,e,hb,he,hy⟩ := hd r hr
+    have ha : 1/2 < |y r| := by
+      by_contra! h
+      have hh := pow_le_pow_left₀ (abs_nonneg (y r)) h 2
+      rw [sq_abs] at hh
+      linarith
+    have he' : y r*e ≤ |y r|*(ω/4) :=
+      (le_abs_self _).trans (by rw [abs_mul]; exact
+        mul_le_mul_of_nonneg_left he (abs_nonneg _))
+    have hgap : (1/4:ℝ)*|y r| < y r^2 := by
+      have h := mul_lt_mul_of_pos_right (show (1/4:ℝ) < |y r| by linarith)
+        (show 0 < |y r| by linarith)
+      rw [← pow_two,sq_abs] at h
+      exact h
+    have hgap' := mul_lt_mul_of_pos_left hgap hω
+    refine ⟨_,?_,?_⟩
+    · simpa only [pow_two] using hy.mul hy
+    · nlinarith only [hgap',he',mul_nonneg hb (sq_nonneg (y r))]
+  intro r hr
+  by_contra! h
+  have hh := mul_lt_mul_of_pos_right h (show 0 < |y r| by linarith)
+  rw [← pow_two,sq_abs] at hh
+  nlinarith [hF r hr]
+
+/-- Directly assemble the two energy budgets and both weighted
+hyperbolic equations into the already verified finite-tube shooting
+theorem. The analytic budgets on the actual PDE path still have to
+be supplied. In particular this is not an unconditional blowup theorem. -/
+theorem r41_joint_tube_shooting (L N ω : ℝ) (hL : 0 < L) (hLN : L < N) (hω : 0 < ω)
+    (u d₁ d₂ y : ℝ → ℝ → ℝ)
+    (hdep : Backward.SegmentDependence (fun (_ : ℝ) t => t ≤ L+1) u)
+    (hcu : ∀ a ∈ Icc (-1:ℝ) 1, Continuous (u a))
+    (hc₁ : ∀ a ∈ Icc (-1:ℝ) 1, Continuous (d₁ a))
+    (hc₂ : ∀ a ∈ Icc (-1:ℝ) 1, Continuous (d₂ a))
+    (hcy : ∀ a ∈ Icc (-1:ℝ) 1, Continuous (y a))
+    (hi : ∀ a ∈ Icc (-1:ℝ) 1, u a 0 = a)
+    (hinit₁ : ∀ a ∈ Icc (-1:ℝ) 1, d₁ a 0 < 1)
+    (hinit₂ : ∀ a ∈ Icc (-1:ℝ) 1, d₂ a 0 < 1)
+    (hy0 : ∀ a ∈ Icc (-1:ℝ) 1, y a 0 = 0)
+    (hbudget : ∀ a ∈ Icc (-1:ℝ) 1, ∀ t ∈ Icc 0 L,
+      (∀ r ∈ Icc 0 t, max |u a r| (max (d₁ a r) (max (d₂ a r) |y a r|)) ≤ 1) →
+      Nonempty (R41EnergyBudget N t (9/16) (d₁ a)) ∧
+      Nonempty (R41EnergyBudget N t (61/96) (d₂ a)))
+    (hplus : ∀ a ∈ Icc (-1:ℝ) 1, ∀ t ∈ Icc 0 L,
+      (∀ r ∈ Icc 0 t, max |u a r| (max (d₁ a r) (max (d₂ a r) |y a r|)) ≤ 1) →
+      ∀ r ∈ Ioc 0 t, ∃ b e : ℝ, 0 ≤ b ∧ |e| ≤ ω/4 ∧
+        HasDerivAt (y a) (-(ω+b)*y a r+e) r)
+    (hminus : ∀ a ∈ Icc (-1:ℝ) 1, ∀ t ∈ Icc 0 L,
+      (∀ r ∈ Icc 0 t, max |u a r| (max (d₁ a r) (max (d₂ a r) |y a r|)) ≤ 1) →
+      |u a t| = 1 → ∃ b e : ℝ, b ≤ ω/4 ∧ |e| ≤ ω/4 ∧
+        HasDerivAt (u a) ((ω-b)*u a t+e) t) :
+    ∃ a ∈ Icc (-1:ℝ) 1, ∀ t ∈ Icc 0 L,
+      max |u a t| (max (d₁ a t) (max (d₂ a t) |y a t|)) ≤ 1 := by
+  let other : ℝ → ℝ → ℝ := fun a r => max (d₁ a r) (max (d₂ a r) |y a r|)
+  have hother : ∀ a ∈ Icc (-1:ℝ) 1, Continuous (other a) :=
+    fun a ha => (hc₁ a ha).max ((hc₂ a ha).max (hcy a ha).abs)
+  have h0 : ∀ a ∈ Icc (-1:ℝ) 1, other a 0 < 1 := by
+    intro a ha
+    dsimp [other]
+    rw [hy0 a ha,abs_zero]
+    exact max_lt (hinit₁ a ha) (max_lt (hinit₂ a ha) zero_lt_one)
+  refine finite_tube_shooting L hL u other hdep hcu hother hi h0 ?_ ?_
+  · intro a ha t ht hp
+    obtain ⟨⟨q₁⟩,⟨q₂⟩⟩ := hbudget a ha t ht hp
+    have htn := ht.2.trans_lt hLN
+    have h₁ := q₁.improves (by norm_num) htn t ⟨ht.1,le_rfl⟩
+    have h₂ := q₂.improves (by norm_num) htn t ⟨ht.1,le_rfl⟩
+    have h₃ := r41_plus_improves hω (y a) (hcy a ha).continuousOn
+      (hy0 a ha) (hplus a ha t ht hp) t ⟨ht.1,le_rfl⟩
+    exact (max_le h₁ (max_le h₂ h₃)).trans_lt (by norm_num)
+  · intro a ha t ht hp habs
+    obtain ⟨b,e,hb,he,hd⟩ := hminus a ha t ht hp habs
+    refine ⟨_,hd,?_⟩
+    have hq : u a t = 1 ∨ u a t = -1 := by
+      rcases le_total 0 (u a t) with h|h
+      · left; rwa [abs_of_nonneg h] at habs
+      · right; rw [abs_of_nonpos h] at habs; linarith
+    rcases hq with h|h <;> rw [h] <;>
+      linarith only [hω,hb,(abs_le.mp he).1,(abs_le.mp he).2]
+
+#print axioms r41_projected_error
+#print axioms r41_forward_barrier
+#print axioms R41EnergyBudget.improves
+#print axioms r41_plus_improves
+#print axioms r41_joint_tube_shooting
+end HBL.V7.Item50
+end
