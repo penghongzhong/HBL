@@ -1,0 +1,11 @@
+2026-12-11T00:36:02.5612822Z [36;1mlake env lean -j1 --trust=0 -DwarningAsError=true HBL/V7/Original50SpectralHighFrequency.lean[0m
+2026-12-11T00:36:02.6080415Z Lean (version 4.35.0-rc3, x86_64-unknown-linux-gnu, commit 470d5ce1400764999581fd26d5d72b00d990b0f4, Release)
+2026-12-11T00:36:07.7259947Z 'HBL.V7.R18.resolvent_difference' depends on axioms: [propext]
+2026-12-11T00:36:07.7261084Z 'HBL.V7.R18.square_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:36:07.7262449Z 'HBL.V7.R18.low_modes' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:36:07.7263532Z 'HBL.V7.R18.plus_sharp_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:36:07.7264841Z 'HBL.V7.R18.plus_gap_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:36:07.7265756Z 'HBL.V7.R18.minus_sharp_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:36:07.7266714Z 'HBL.V7.R18.minus_gap_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:36:07.7267635Z 'HBL.V7.R18.negative_angle' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-11T00:36:07.7268546Z 'HBL.V7.R18.frequency_margins' depends on axioms: [propext, Classical.choice, Quot.sound]

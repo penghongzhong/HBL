@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-11",
+  "verified_commit": "09be0166062eddd0919a6d1c32cf1a1f70bcb5bc",
+  "lean": "4.35.0-rc3",
+  "mathlib": "a98628e16c11f5167f16124105ddce53efa9bfe5",
+  "run_id": 48682755936,
+  "job_id": 149637606344,
+  "status": "success",
+  "public_theorems": 9,
+  "new_axioms": 0,
+  "verified_scope": "Scalar spherical mode bounds, sharpness, negative-angle estimate, resolvent algebra, norm comparison and exponent inequalities. The paper spectrum, shell pairing and PDE high-frequency proof are not entirely Lean formalized.",
+  "original_main_proved": false,
+  "fixed_R10_inherited": 49,
+  "denominator": 50,
+  "whole_repository_rebuilt": false
+}
