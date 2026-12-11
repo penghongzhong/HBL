@@ -1,0 +1,6 @@
+R16 CI run: https://github.com/penghongzhong/HBL/actions/runs/48678576273
+Git commit: e168bc3ab30c4a6c2ef3e13446eafe2dab8e5aea
+Strict Lean 4.35.0-rc3 exit: success
+HBL.V7.R16.uniform_det axioms: [propext, Classical.choice, Quot.sound]
+HBL.V7.R16.uniform_coercivity axioms: [propext, Classical.choice, Quot.sound]
+No numbered PDE main theorem was closed by these auxiliary polynomial statements.
