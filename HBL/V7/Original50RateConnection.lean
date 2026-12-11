@@ -888,7 +888,6 @@ theorem physical_kernel_split_bound (R C : ℝ) (hR : 0 < R)
       simp only [Pi.add_apply] at h1
       rw [h1,integral_const_mul,integral_const_mul]
       have h2 := integral_add hfar hf2
-      simp only [Pi.add_apply] at h2
       rw [h2,near_kernel_mass R hR,far_kernel_square_mass R hR]
 
 #print axioms near_kernel_mass
