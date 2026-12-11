@@ -1968,6 +1968,7 @@ private theorem r48_kinetic_deriv (u u₁ u₂ v v₁ v₂ v₃ : ℝ → ℝ)
   have h2 := ((hv₁.fun_mul hu₁).fun_mul hu).div_const 2
   have h3 := (hv₂.fun_mul (hu.fun_pow 2)).div_const 4
   have h := (h1.fun_sub h2).fun_add h3
+  simp only [Pi.neg_apply] at h
   unfold r48KineticBoundary r48KineticDensity r48KineticMain
   convert h using 1
   ring
@@ -2068,5 +2069,92 @@ theorem r48_mass_flux_integral (a a₁ a₂ b b₁ b₂ w w₁ : ℝ → ℝ) (R
 
 #print axioms r48_kinetic_integral
 #print axioms r48_mass_flux_integral
+end HBL.V7.Item50
+end
+
+
+/-! R49: remove the global mass-tightness and radiation-trace
+requirements. The physical bubble and its 1/r compensator are not
+separately square integrable. Their difference is, with an explicit
+bound obtained from the actual near/far kernel integrals above. -/
+noncomputable section
+open MeasureTheory Filter Set
+namespace HBL.V7.Item50
+
+def r49BubbleTail (L : ℝ) (x : Item14.X) : ℝ :=
+  ‖x‖⁻¹ - (Real.sqrt (‖x‖^2+L^2))⁻¹
+
+private theorem r49_tail_pointwise (L r : ℝ) (hL : 0 < L) (hr : 0 < r) :
+    (r⁻¹-(Real.sqrt (r^2+L^2))⁻¹)^2 ≤
+      nearKernelRadial L r+L^2*farKernelSquareRadial L r := by
+  let a := Real.sqrt (r^2+L^2)
+  have ha : 0 < a := Real.sqrt_pos.2 (by positivity)
+  have hasq : a^2 = r^2+L^2 := Real.sq_sqrt (by positivity)
+  have hra : r ≤ a := by
+    apply (sq_le_sq₀ hr.le ha.le).mp
+    rw [hasq]
+    linarith [sq_nonneg L]
+  have har : a ≤ r+L := by
+    apply (sq_le_sq₀ ha.le (by positivity : 0 ≤ r+L)).mp
+    rw [hasq]
+    nlinarith [mul_nonneg hr.le hL.le]
+  have hnon : 0 ≤ r⁻¹-a⁻¹ := sub_nonneg.mpr (by
+    simpa only [one_div] using one_div_le_one_div_of_le hr hra)
+  change (r⁻¹-a⁻¹)^2 ≤ _
+  by_cases h : r ≤ L
+  · rw [nearKernelRadial,ite_eq_left h,farKernelSquareRadial,
+      ite_eq_right (not_lt_of_ge h),mul_zero,add_zero]
+    have hh : r⁻¹-a⁻¹ ≤ r⁻¹ := sub_le_self _ (inv_nonneg.mpr ha.le)
+    have hs := pow_le_pow_left₀ hnon hh 2
+    rwa [inv_pow] at hs
+  · rw [nearKernelRadial,ite_eq_right h,farKernelSquareRadial,
+      ite_eq_left (lt_of_not_ge h),zero_add]
+    have hia : (r+L)⁻¹ ≤ a⁻¹ := by
+      simpa only [one_div] using one_div_le_one_div_of_le ha har
+    have hbound : r⁻¹-a⁻¹ ≤ L/r^2 := by
+      calc
+        _ ≤ r⁻¹-(r+L)⁻¹ := sub_le_sub_left hia _
+        _ = L/(r*(r+L)) := by
+          field_simp [hr.ne',show r+L ≠ 0 by positivity]
+          ring
+        _ ≤ L/r^2 := div_le_div_of_nonneg_left hL.le (sq_pos_of_pos hr)
+          (by nlinarith [mul_nonneg hr.le hL.le])
+    have hs := pow_le_pow_left₀ hnon hbound 2
+    rw [div_pow,show (r^2)^2=r^4 by ring,div_eq_mul_inv] at hs
+    exact hs
+
+/-- A genuine physical L² estimate for the compensated bubble,
+without assuming integrability of either uncompensated term. -/
+theorem r49_compensated_bubble_mass (L : ℝ) (hL : 0 < L) :
+    Integrable (fun x : Item14.X => (r49BubbleTail L x)^2) ∧
+    (∫ x : Item14.X, (r49BubbleTail L x)^2) ≤ 8*Real.pi*L := by
+  let F : Item14.X → ℝ := fun x => (r49BubbleTail L x)^2
+  let G : Item14.X → ℝ := fun x =>
+    nearKernelRadial L ‖x‖+L^2*farKernelSquareRadial L ‖x‖
+  have hn := near_kernel_integrable L hL
+  have ht := (far_kernel_square_integrable L hL).const_mul (L^2)
+  have hG : Integrable G := hn.fun_add ht
+  have hle : ∀ᵐ x : Item14.X ∂volume, F x ≤ G x := by
+    filter_upwards [Measure.ae_ne (volume : Measure Item14.X) 0] with x hx
+    exact r49_tail_pointwise L ‖x‖ hL (norm_pos_iff.mpr hx)
+  have hm : Measurable F := by
+    unfold F r49BubbleTail
+    fun_prop
+  have hF : Integrable F := hG.mono' hm.aestronglyMeasurable
+    (hle.mono fun x hx => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      exact hx)
+  refine ⟨hF,?_⟩
+  change (∫ x, F x) ≤ _
+  calc
+    _ ≤ ∫ x, G x := integral_mono_ae hF hG hle
+    _ = _ := by
+      unfold G
+      rw [integral_add hn ht,integral_const_mul,near_kernel_mass L hL,
+        far_kernel_square_mass L hL]
+      field_simp [hL.ne']
+      ring
+
+#print axioms r49_compensated_bubble_mass
 end HBL.V7.Item50
 end
