@@ -795,8 +795,8 @@ theorem near_kernel_mass (R : ℝ) (hR : 0 < R) :
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with t ht
     have hp : 0 < t := ht
     by_cases h : t ≤ R
-    · rw [nearKernelRadial,if_pos h,indicator_of_mem h,mul_inv_cancel₀ (pow_ne_zero 2 hp.ne')]
-    · rw [nearKernelRadial,if_neg h,indicator_of_notMem h,mul_zero]
+    · rw [nearKernelRadial,ite_eq_left h,indicator_of_mem (show t ∈ Iic R from h),mul_inv_cancel₀ (pow_ne_zero 2 hp.ne')]
+    · rw [nearKernelRadial,ite_eq_right h,indicator_of_notMem (show t ∉ Iic R from h),mul_zero]
   rw [physicalRadial3_integral (nearKernelRadial R),integral_congr_ae he,
     setIntegral_indicator measurableSet_Iic,
     show Ioi (0:ℝ) ∩ Iic R = Ioc 0 R from rfl]
@@ -811,11 +811,11 @@ theorem far_kernel_square_mass (R : ℝ) (hR : 0 < R) :
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with t ht
     have hp : 0 < t := ht
     by_cases h : R < t
-    · rw [farKernelSquareRadial,if_pos h,indicator_of_mem h,
+    · rw [farKernelSquareRadial,ite_eq_left h,indicator_of_mem (show t ∈ Ioi R from h),
         Real.rpow_neg hp.le,Real.rpow_two]
       rw [show t^4 = t^2*t^2 by ring,mul_inv,← mul_assoc,
         mul_inv_cancel₀ (pow_ne_zero 2 hp.ne'),one_mul]
-    · rw [farKernelSquareRadial,if_neg h,indicator_of_notMem h,mul_zero]
+    · rw [farKernelSquareRadial,ite_eq_right h,indicator_of_notMem (show t ∉ Ioi R from h),mul_zero]
   have he' : Ioi (0:ℝ) ∩ Ioi R = Ioi R := by
     ext t
     exact ⟨fun h => h.2,fun h => ⟨hR.trans h,h⟩⟩
@@ -861,15 +861,15 @@ theorem physical_kernel_split_bound (R C : ℝ) (hR : 0 < R)
         C*nearKernelRadial R ‖x‖+(1/2)*(farKernelSquareRadial R ‖x‖+f x^2) := by
     rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (by unfold physicalHartreeKernel; positivity)]
     by_cases h : ‖x‖ ≤ R
-    · rw [nearKernelRadial,if_pos h,farKernelSquareRadial,if_neg (not_lt_of_ge h),
+    · rw [nearKernelRadial,ite_eq_left h,farKernelSquareRadial,ite_eq_right (not_lt_of_ge h),
         physicalHartreeKernel,zero_add]
       have hb := mul_le_mul_of_nonneg_left (hC x) (inv_nonneg.mpr (sq_nonneg ‖x‖))
       nlinarith [sq_nonneg (f x)]
     · have ht : R < ‖x‖ := lt_of_not_ge h
-      rw [nearKernelRadial,if_neg h,farKernelSquareRadial,if_pos ht,mul_zero,zero_add,
+      rw [nearKernelRadial,ite_eq_right h,farKernelSquareRadial,ite_eq_left ht,mul_zero,zero_add,
         physicalHartreeKernel,
         show (‖x‖^4)⁻¹ = ((‖x‖^2)⁻¹)^2 by
-          rw [← inv_pow,← pow_mul]; norm_num]
+          rw [show ‖x‖^4 = (‖x‖^2)^2 by ring, ← inv_pow]]
       nlinarith [sq_nonneg ((‖x‖^2)⁻¹-|f x|),sq_abs (f x)]
   have hmk : Measurable (fun x : Item14.X => physicalHartreeKernel x*f x) := by
     have hk : Measurable (physicalHartreeKernel : Item14.X → ℝ) := by
@@ -883,9 +883,12 @@ theorem physical_kernel_split_bound (R C : ℝ) (hR : 0 < R)
       simpa only [Real.norm_eq_abs] using
         norm_integral_le_of_norm_le hm (Eventually.of_forall hp)
     _ = _ := by
-      rw [integral_add (hn.const_mul C) ((hfar.add hf2).const_mul (1/2)),
-        integral_const_mul,integral_const_mul,integral_add hfar hf2,
-        near_kernel_mass R hR,far_kernel_square_mass R hR]
+      have h1 := integral_add (hn.const_mul C) ((hfar.add hf2).const_mul (1/2))
+      simp only [Pi.add_apply] at h1
+      rw [h1,integral_const_mul,integral_const_mul]
+      have h2 := integral_add hfar hf2
+      simp only [Pi.add_apply] at h2
+      rw [h2,near_kernel_mass R hR,far_kernel_square_mass R hR]
 
 #print axioms near_kernel_mass
 #print axioms far_kernel_square_mass
