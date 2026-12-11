@@ -1617,3 +1617,131 @@ theorem r44_volterra_exterior (R : ℝ) (hR : 0 < R)
 #print axioms r44_volterra_exterior
 end HBL.V7.Item50
 end
+
+
+/-! R45: integrate the exact free resolvent filter in the true frequency
+measure. No constant evaluation, Fourier basis completeness or
+postulated high-frequency coercivity is needed for this integral step.
+The interacting resolvent bounds and physical Fourier identification are
+separate analytic inputs. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+
+def r45Base (k : ℕ) (t : ℝ) : ℝ := ((1+t^2)⁻¹)^(k+1)
+
+def r45Filter (k : ℕ) (a λ : ℝ) : ℝ :=
+  (a^2/(λ^2+a^2))^(k+1)
+
+def r45Constant (k : ℕ) : ℝ :=
+  ∫ t in Ioi (0:ℝ), r45Base k t
+
+private theorem r45Base_integrable (k : ℕ) : Integrable (r45Base k) := by
+  apply integrable_inv_one_add_sq.mono'
+  · unfold r45Base
+    fun_prop
+  · filter_upwards with t
+    have hp : 0 < 1+t^2 := by positivity
+    have hb : 0 ≤ (1+t^2)⁻¹ := inv_nonneg.mpr hp.le
+    have h1 : (1+t^2)⁻¹ ≤ 1 := by
+      rw [← one_div]
+      exact (div_le_iff₀ hp).2 (by linarith [sq_nonneg t])
+    unfold r45Base
+    rw [Real.norm_of_nonneg (pow_nonneg hb _),pow_succ]
+    exact mul_le_of_le_one_left hb (pow_le_one₀ hb h1)
+
+theorem r45_constant_positive (k : ℕ) : 0 < r45Constant k := by
+  unfold r45Constant
+  rw [integral_pos_iff_support_of_nonneg (fun t => by unfold r45Base; positivity)
+    (r45Base_integrable k).integrableOn]
+  have h : Function.support (r45Base k) = univ := by
+    ext t
+    simp only [Function.mem_support,mem_univ,iff_true]
+    unfold r45Base
+    exact pow_ne_zero _ (inv_ne_zero (by positivity))
+  rw [h,Measure.restrict_apply MeasurableSet.univ,univ_inter,Real.volume_Ioi]
+  simp
+
+private theorem r45_filter_scale (k : ℕ) (a : ℝ) (ha : 0 < a) (λ : ℝ) :
+    r45Filter k a λ = r45Base k (a⁻¹*λ) := by
+  unfold r45Filter r45Base
+  congr 1
+  have h1 : λ^2+a^2 ≠ 0 := by positivity
+  have h2 : 1+(a⁻¹*λ)^2 ≠ 0 := by positivity
+  field_simp [ha.ne',h1,h2]
+  ring
+
+/-- Exact positive frequency integral, including the zero frequency.
+The constant need not be evaluated. -/
+theorem r45_filter_integral (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
+    (∫ λ in Ioi (0:ℝ), r45Filter k a λ) = a*r45Constant k := by
+  rcases ha.eq_or_lt with h|h
+  · subst a
+    simp [r45Filter]
+  · simp_rw [r45_filter_scale k a h]
+    rw [integral_comp_mul_left_Ioi (r45Base k) 0 (inv_pos.mpr h),
+      inv_inv,mul_zero,smul_eq_mul]
+    rfl
+
+theorem r45_filter_integrable (k : ℕ) (a : ℝ) (ha : 0 ≤ a) :
+    IntegrableOn (r45Filter k a) (Ioi (0:ℝ)) := by
+  rcases ha.eq_or_lt with h|h
+  · subst a
+    simpa [r45Filter] using
+      (integrable_zero (α := ℝ) (β := ℝ)
+        (μ := volume.restrict (Ioi (0:ℝ))))
+  · by_contra hn
+    have he := r45_filter_integral k a ha
+    rw [integral_undef hn] at he
+    exact (mul_pos h (r45_constant_positive k)).ne' he.symm
+
+/-- Genuine frequency-space Fubini identity for any nonnegative spectral
+density w. In three dimensions a(ξ)=|ξ|² and w(ξ)=|ξ|²|v̂(ξ)|² give the
+full integrated free-filter gradient energy. The result uses actual
+Bochner integrals, including their integrability, not a supplied
+spectral-sum identity. -/
+theorem r45_integrated_filter {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) [SFinite μ] (k : ℕ) (a w : X → ℝ)
+    (ha : Measurable a) (hw : Measurable w)
+    (han : ∀ x, 0 ≤ a x) (hwn : ∀ x, 0 ≤ w x)
+    (hi : Integrable (fun x => w x*a x) μ) :
+    Integrable (fun z : X × ℝ => w z.1*r45Filter k (a z.1) z.2)
+      (μ.prod (volume.restrict (Ioi (0:ℝ)))) ∧
+    (∫ λ in Ioi (0:ℝ), ∫ x, w x*r45Filter k (a x) λ ∂μ) =
+      r45Constant k * ∫ x, w x*a x ∂μ := by
+  let ν := (volume : Measure ℝ).restrict (Ioi (0:ℝ))
+  let f : X × ℝ → ℝ := fun z => w z.1*r45Filter k (a z.1) z.2
+  have hm : Measurable f := by
+    unfold f r45Filter
+    fun_prop
+  have hp (x : X) (t : ℝ) : 0 ≤ f (x,t) := by
+    dsimp [f,r45Filter]
+    exact mul_nonneg (hwn x) (pow_nonneg (div_nonneg (sq_nonneg _) (by positivity)) _)
+  have hr (x : X) : (∫ t, f (x,t) ∂ν) =
+      r45Constant k * (w x*a x) := by
+    change (∫ t in Ioi (0:ℝ), w x*r45Filter k (a x) t) = _
+    rw [integral_const_mul,r45_filter_integral k (a x) (han x)]
+    ring
+  have hf : Integrable f (μ.prod ν) := by
+    apply (integrable_prod_iff hm.aestronglyMeasurable).2
+    constructor
+    · exact Eventually.of_forall fun x =>
+        (r45_filter_integrable k (a x) (han x)).const_mul (w x)
+    · apply (hi.const_mul (r45Constant k)).congr
+      filter_upwards with x
+      have he : (fun t => ‖f (x,t)‖) = fun t => f (x,t) :=
+        funext fun t => Real.norm_of_nonneg (hp x t)
+      rw [he,hr]
+  refine ⟨hf,?_⟩
+  change (∫ t, ∫ x, f (x,t) ∂μ ∂ν) = _
+  rw [← integral_prod_symm _ hf,integral_prod _ hf]
+  simp_rw [hr]
+  rw [integral_const_mul]
+
+#print axioms r45_constant_positive
+#print axioms r45_filter_integral
+#print axioms r45_filter_integrable
+#print axioms r45_integrated_filter
+end HBL.V7.Item50
+end
