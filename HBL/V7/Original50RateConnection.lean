@@ -2600,3 +2600,172 @@ theorem r54_mixed_center_integral (tau K d : ℝ) (p q : ℝ → ℝ)
 #print axioms r54_mixed_center_integral
 end HBL.V7.Item50
 end
+
+
+/-! R55: only O(L²) is needed in the pure real center-density
+integral before division by L. Integrate the exact quartic remainder
+with the genuine ground-state weight. The missing cutoff terms have
+separate elementary integral bounds (see the paper note). -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+def r55PureRemainder (w g h : ℝ) : ℝ :=
+  (w+g+h)^4-w^4-4*w^3*(g+h)-6*w^2*g^2
+
+theorem r55_pure_expand (w g h : ℝ) :
+    r55PureRemainder w g h =
+      6*w^2*(2*g*h+h^2)+4*w*(g+h)^3+(g+h)^4 := by
+  unfold r55PureRemainder
+  ring
+
+private theorem r55_pow_difference (n : ℕ) (x y B D : ℝ)
+    (hx : |x| ≤ B) (hy : |y| ≤ B) (hd : |x-y| ≤ D) :
+    |x^n-y^n| ≤ D*(n:ℝ)*B^(n-1) := by
+  have hD := (abs_nonneg (x-y)).trans hd
+  have hmax : max |x| |y| ≤ B := max_le hx hy
+  have hpow := pow_le_pow_left₀
+    ((abs_nonneg x).trans (le_max_left (|x|) (|y|))) hmax (n-1)
+  exact (abs_pow_sub_pow_le (a := x) (b := y) (n := n)).trans
+    (mul_le_mul (mul_le_mul_of_nonneg_right hd (Nat.cast_nonneg n)) hpow
+      (pow_nonneg ((abs_nonneg x).trans (le_max_left _ _)) _)
+      (mul_nonneg hD (Nat.cast_nonneg n)))
+
+private theorem r55_product_difference (g h g' h' B d : ℝ)
+    (hB : 0 ≤ B) (hd : 0 ≤ d)
+    (hg' : |g'| ≤ B) (hh : |h| ≤ B)
+    (hgd : |g-g'| ≤ B*d) (hhd : |h-h'| ≤ B*d) :
+    |g*h-g'*h'| ≤ 2*B^2*d := by
+  rw [show g*h-g'*h'=(g-g')*h+g'*(h-h') by ring]
+  calc
+    _ ≤ |(g-g')*h| +|g'*(h-h')| := abs_add_le _ _
+    _ = |g-g'| * |h| +|g'| * |h-h'| := by simp only [abs_mul]
+    _ ≤ (B*d)*B+B*(B*d) :=
+      add_le_add
+        (mul_le_mul hgd hh (abs_nonneg _) (mul_nonneg hB hd))
+        (mul_le_mul hg' hhd (abs_nonneg _) hB)
+    _ = _ := by ring
+
+/-- No asymptotic expansion of A2 is used. This is the exact
+polynomial with its low real terms already subtracted. -/
+theorem r55_pure_density_lipschitz (w g h g' h' B d : ℝ)
+    (hw : |w| ≤ 1) (hB : 0 ≤ B) (hd : 0 ≤ d)
+    (hg : |g| ≤ B) (hh : |h| ≤ B)
+    (hg' : |g'| ≤ B) (hh' : |h'| ≤ B)
+    (hgd : |g-g'| ≤ B*d) (hhd : |h-h'| ≤ B*d) :
+    |r55PureRemainder w g h-r55PureRemainder w g' h'| ≤
+      36*B^2*d*w^2+96*B^3*d+64*B^4*d := by
+  have hprod := r55_product_difference g h g' h' B d hB hd hg' hh hgd hhd
+  have hs := r55_pow_difference 2 h h' B (B*d) hh hh' hhd
+  norm_num at hs
+  have hcross : |2*g*h+h^2-(2*g'*h'+h'^2)| ≤ 6*B^2*d := by
+    rw [show 2*g*h+h^2-(2*g'*h'+h'^2)=2*(g*h-g'*h')+(h^2-h'^2) by ring]
+    calc
+      _ ≤ |2*(g*h-g'*h')| +|h^2-h'^2| := abs_add_le _ _
+      _ = 2*|g*h-g'*h'| +|h^2-h'^2| := by rw [abs_mul,abs_of_nonneg (by norm_num : 0 ≤ (2:ℝ))]
+      _ ≤ 2*(2*B^2*d)+(B*d*2*B) := by
+        exact add_le_add (mul_le_mul_of_nonneg_left hprod (by norm_num)) hs
+      _ = _ := by ring
+  have hu : |g+h| ≤ 2*B := (abs_add_le _ _).trans (by linarith only [hg,hh])
+  have hu' : |g'+h'| ≤ 2*B := (abs_add_le _ _).trans (by linarith only [hg',hh'])
+  have hud : |g+h-(g'+h')| ≤ 2*B*d := by
+    rw [show g+h-(g'+h')=(g-g')+(h-h') by ring]
+    exact (abs_add_le _ _).trans (by linarith only [hgd,hhd])
+  have h3 := r55_pow_difference 3 (g+h) (g'+h') (2*B) (2*B*d) hu hu' hud
+  have h4 := r55_pow_difference 4 (g+h) (g'+h') (2*B) (2*B*d) hu hu' hud
+  norm_num at h3 h4
+  have h3' : |(g+h)^3-(g'+h')^3| ≤ 24*B^3*d := h3.trans_eq (by ring)
+  have h4' : |(g+h)^4-(g'+h')^4| ≤ 64*B^4*d := h4.trans_eq (by ring)
+  have hA : |6*w^2*(2*g*h+h^2-(2*g'*h'+h'^2))| ≤ 36*B^2*d*w^2 := by
+    rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ 6*w^2)]
+    exact (mul_le_mul_of_nonneg_left hcross (by positivity)).trans_eq (by ring)
+  have hB' : |4*w*((g+h)^3-(g'+h')^3)| ≤ 96*B^3*d := by
+    rw [abs_mul,abs_mul,abs_of_nonneg (by norm_num : 0 ≤ (4:ℝ))]
+    calc
+      _ ≤ (4*1)*(24*B^3*d) :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hw (by norm_num)) h3' (abs_nonneg _) (by norm_num)
+      _ = _ := by ring
+  have he : r55PureRemainder w g h-r55PureRemainder w g' h' =
+      6*w^2*(2*g*h+h^2-(2*g'*h'+h'^2))+
+      4*w*((g+h)^3-(g'+h')^3)+((g+h)^4-(g'+h')^4) := by
+    rw [r55_pure_expand,r55_pure_expand]
+    ring
+  rw [he]
+  exact (abs_add_le _ _).trans
+    (add_le_add ((abs_add_le _ _).trans (add_le_add hA hB')) h4')
+
+/-- An actual half-line integral, rather than a supplied pure-center
+Lipschitz hypothesis. The cutoff radius M may be 1/L, and the
+common amplitude B may be K L. This yields O(L² d) with no log. -/
+theorem r55_integrated_pure_remainder (M B d : ℝ) (hM : 0 < M)
+    (hB : 0 ≤ B) (hd : 0 ≤ d) (g h g' h' : ℝ → ℝ)
+    (mg : Measurable g) (mh : Measurable h)
+    (mg' : Measurable g') (mh' : Measurable h')
+    (hb : ∀ r ∈ Ioc (0:ℝ) M,
+      |g r| ≤ B ∧ |h r| ≤ B ∧ |g' r| ≤ B ∧ |h' r| ≤ B ∧
+      |g r-g' r| ≤ B*d ∧ |h r-h' r| ≤ B*d)
+    (hout : ∀ r > M, g r=0 ∧ h r=0 ∧ g' r=0 ∧ h' r=0) :
+    IntegrableOn (fun r => r55PureRemainder (bubble r) (g r) (h r)-
+      r55PureRemainder (bubble r) (g' r) (h' r)) (Ioi (0:ℝ)) ∧
+    |∫ r in Ioi (0:ℝ), r55PureRemainder (bubble r) (g r) (h r)-
+      r55PureRemainder (bubble r) (g' r) (h' r)| ≤
+      (36*B^2*d)*(Real.pi/2)+(96*B^3*d+64*B^4*d)*M := by
+  let F : ℝ → ℝ := fun r => r55PureRemainder (bubble r) (g r) (h r)-
+      r55PureRemainder (bubble r) (g' r) (h' r)
+  let C := 96*B^3*d+64*B^4*d
+  let A := 36*B^2*d
+  let major : ℝ → ℝ := fun r => A*(bubble r)^2+
+    (Ioc (0:ℝ) M).indicator (fun _ => C) r
+  have hW : IntegrableOn (fun r : ℝ => bubble r^2) (Ioi (0:ℝ)) := by
+    simp_rw [bubble_sq]
+    exact integrable_inv_one_add_sq.integrableOn
+  have h0 : IntegrableOn (fun _ : ℝ => C) (Ioc (0:ℝ) M) :=
+    integrableOn_const (by simp)
+  have hI : IntegrableOn ((Ioc (0:ℝ) M).indicator (fun _ => C)) (Ioi (0:ℝ)) :=
+    (h0.integrable_indicator measurableSet_Ioc).integrableOn
+  have hmajor : IntegrableOn major (Ioi (0:ℝ)) := (hW.const_mul A).add hI
+  have mw : Measurable bubble := bubble_contDiff_infty.continuous.measurable
+  have mf : Measurable F := by unfold F r55PureRemainder; fun_prop
+  have hle : ∀ᵐ r ∂volume.restrict (Ioi (0:ℝ)), ‖F r‖ ≤ major r := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+    rw [Real.norm_eq_abs]
+    by_cases hM' : r ≤ M
+    · have hh := hb r ⟨hr,hM'⟩
+      unfold major
+      rw [indicator_of_mem (show r ∈ Ioc (0:ℝ) M from ⟨hr,hM'⟩)]
+      exact (r55_pure_density_lipschitz (bubble r) (g r) (h r) (g' r) (h' r)
+        B d (bubble_abs_le_one r) hB hd hh.1 hh.2.1 hh.2.2.1 hh.2.2.2.1
+        hh.2.2.2.2.1 hh.2.2.2.2.2).trans_eq (by unfold A C; ring)
+    · obtain ⟨h1,h2,h3,h4⟩ := hout r (lt_of_not_ge hM')
+      unfold F major
+      rw [h1,h2,h3,h4,sub_self,abs_zero,
+        indicator_of_notMem (show r ∉ Ioc (0:ℝ) M from fun h' => hM' h'.2)]
+      unfold A
+      positivity
+  have hF : IntegrableOn F (Ioi (0:ℝ)) :=
+    hmajor.mono' mf.aestronglyMeasurable.restrict hle
+  refine ⟨hF,?_⟩
+  change |∫ r in Ioi (0:ℝ), F r| ≤ _
+  calc
+    _ ≤ ∫ r in Ioi (0:ℝ), ‖F r‖ := by
+      rw [← Real.norm_eq_abs]
+      exact norm_integral_le_integral_norm F
+    _ ≤ ∫ r in Ioi (0:ℝ), major r :=
+      integral_mono_ae hF.norm hmajor hle
+    _ = _ := by
+      unfold major
+      rw [integral_add (hW.const_mul A) hI,integral_const_mul]
+      simp_rw [bubble_sq]
+      rw [first_rational_integral,setIntegral_indicator measurableSet_Ioc,
+        show Ioi (0:ℝ) ∩ Ioc 0 M=Ioc 0 M by ext r; simp only [mem_inter_iff,mem_Ioi,mem_Ioc]; tauto]
+      have hmass : (∫ _ in Ioc (0:ℝ) M, C) = M*C := by
+        simp [integral_const,measureReal_def,Measure.restrict_apply,Real.volume_Ioc,hM.le]
+      rw [hmass]
+      unfold A C
+      ring
+
+#print axioms r55_pure_density_lipschitz
+#print axioms r55_integrated_pure_remainder
+end HBL.V7.Item50
+end
