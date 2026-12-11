@@ -1939,3 +1939,134 @@ theorem r47_relative_covariant (v q : Item14.Field) (l : ℝ) (hl : 0 < l) :
 #print axioms r47_relative_covariant
 end HBL.V7.Item50
 end
+
+
+/-! R48: actual one-dimensional radial kinetic and mass-flux integration
+by parts on finite intervals. Both identities include the origin boundary
+and use the real derivative theorem, not a supplied virial identity.
+The half-line Sobolev extension and time evolution are in the paper note. -/
+noncomputable section
+open Set MeasureTheory
+namespace HBL.V7.Item50
+
+def r48KineticBoundary (u u₁ v v₁ v₂ : ℝ → ℝ) (r : ℝ) : ℝ :=
+  -v r*(u₁ r)^2/2-v₁ r*u₁ r*u r/2+v₂ r*(u r)^2/4
+
+def r48KineticDensity (u u₁ u₂ v v₁ : ℝ → ℝ) (r : ℝ) : ℝ :=
+  -(u₂ r)*(v r*u₁ r+v₁ r*u r/2)
+
+def r48KineticMain (u u₁ v₁ v₃ : ℝ → ℝ) (r : ℝ) : ℝ :=
+  v₁ r*(u₁ r)^2-v₃ r*(u r)^2/4
+
+private theorem r48_kinetic_deriv (u u₁ u₂ v v₁ v₂ v₃ : ℝ → ℝ)
+    (r : ℝ) (hu : HasDerivAt u (u₁ r) r) (hu₁ : HasDerivAt u₁ (u₂ r) r)
+    (hv : HasDerivAt v (v₁ r) r) (hv₁ : HasDerivAt v₁ (v₂ r) r)
+    (hv₂ : HasDerivAt v₂ (v₃ r) r) :
+    HasDerivAt (r48KineticBoundary u u₁ v v₁ v₂)
+      (r48KineticDensity u u₁ u₂ v v₁ r-r48KineticMain u u₁ v₁ v₃ r) r := by
+  have h1 := (hv.neg.fun_mul (hu₁.fun_pow 2)).div_const 2
+  have h2 := ((hv₁.fun_mul hu₁).fun_mul hu).div_const 2
+  have h3 := (hv₂.fun_mul (hu.fun_pow 2)).div_const 4
+  have h := (h1.fun_sub h2).fun_add h3
+  unfold r48KineticBoundary r48KineticDensity r48KineticMain
+  convert h using 1
+  ring
+
+/-- The actual radial free kinetic commutator on the smooth core.
+Take the real and imaginary components separately, and add.
+The identity contains no assumed integration-by-parts equality. -/
+theorem r48_kinetic_integral (u u₁ u₂ v v₁ v₂ v₃ : ℝ → ℝ) (R : ℝ)
+    (hu : ∀ r, HasDerivAt u (u₁ r) r)
+    (hu₁ : ∀ r, HasDerivAt u₁ (u₂ r) r)
+    (hv : ∀ r, HasDerivAt v (v₁ r) r)
+    (hv₁ : ∀ r, HasDerivAt v₁ (v₂ r) r)
+    (hv₂ : ∀ r, HasDerivAt v₂ (v₃ r) r)
+    (cu₂ : Continuous u₂) (cv₃ : Continuous v₃)
+    (hzero : u 0 = 0) (hvzero : v 0 = 0)
+    (hend : u R = 0) (hend₁ : u₁ R = 0) :
+    (∫ r in (0:ℝ)..R, r48KineticDensity u u₁ u₂ v v₁ r) =
+      ∫ r in (0:ℝ)..R, r48KineticMain u u₁ v₁ v₃ r := by
+  have cu : Continuous u := continuous_iff_continuousAt.mpr fun r => (hu r).continuousAt
+  have cu₁ : Continuous u₁ := continuous_iff_continuousAt.mpr fun r => (hu₁ r).continuousAt
+  have cv : Continuous v := continuous_iff_continuousAt.mpr fun r => (hv r).continuousAt
+  have cv₁ : Continuous v₁ := continuous_iff_continuousAt.mpr fun r => (hv₁ r).continuousAt
+  have c1 : Continuous (r48KineticDensity u u₁ u₂ v v₁) := by
+    unfold r48KineticDensity
+    fun_prop
+  have c2 : Continuous (r48KineticMain u u₁ v₁ v₃) := by
+    unfold r48KineticMain
+    fun_prop
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (a := (0:ℝ)) (b := R)
+    (fun r _ => r48_kinetic_deriv u u₁ u₂ v v₁ v₂ v₃ r
+      (hu r) (hu₁ r) (hv r) (hv₁ r) (hv₂ r))
+    ((c1.sub c2).intervalIntegrable 0 R)
+  have h0 : r48KineticBoundary u u₁ v v₁ v₂ 0 = 0 := by
+    simp [r48KineticBoundary,hzero,hvzero]
+  have hR : r48KineticBoundary u u₁ v v₁ v₂ R = 0 := by
+    simp [r48KineticBoundary,hend,hend₁]
+  rw [intervalIntegral.integral_sub (c1.intervalIntegrable 0 R)
+    (c2.intervalIntegrable 0 R),hR,h0,sub_zero] at h
+  exact sub_eq_zero.mp h
+
+def r48FluxBoundary (a a₁ b b₁ w : ℝ → ℝ) (r : ℝ) : ℝ :=
+  w r*(a₁ r*b r-b₁ r*a r)
+
+def r48FluxDensity (a a₂ b b₂ w : ℝ → ℝ) (r : ℝ) : ℝ :=
+  w r*(a₂ r*b r-b₂ r*a r)
+
+def r48FluxMain (a a₁ b b₁ w₁ : ℝ → ℝ) (r : ℝ) : ℝ :=
+  w₁ r*(b₁ r*a r-a₁ r*b r)
+
+private theorem r48_flux_deriv (a a₁ a₂ b b₁ b₂ w w₁ : ℝ → ℝ)
+    (r : ℝ) (ha : HasDerivAt a (a₁ r) r) (ha₁ : HasDerivAt a₁ (a₂ r) r)
+    (hb : HasDerivAt b (b₁ r) r) (hb₁ : HasDerivAt b₁ (b₂ r) r)
+    (hw : HasDerivAt w (w₁ r) r) :
+    HasDerivAt (r48FluxBoundary a a₁ b b₁ w)
+      (r48FluxDensity a a₂ b b₂ w r-r48FluxMain a a₁ b b₁ w₁ r) r := by
+  have h := hw.fun_mul ((ha₁.fun_mul hb).fun_sub (hb₁.fun_mul ha))
+  unfold r48FluxBoundary r48FluxDensity r48FluxMain
+  convert h using 1
+  ring
+
+/-- Real and imaginary parts of the radial Schrödinger mass flux.
+This gives the actual sign of the free part of J' in R14. -/
+theorem r48_mass_flux_integral (a a₁ a₂ b b₁ b₂ w w₁ : ℝ → ℝ) (R : ℝ)
+    (ha : ∀ r, HasDerivAt a (a₁ r) r)
+    (ha₁ : ∀ r, HasDerivAt a₁ (a₂ r) r)
+    (hb : ∀ r, HasDerivAt b (b₁ r) r)
+    (hb₁ : ∀ r, HasDerivAt b₁ (b₂ r) r)
+    (hw : ∀ r, HasDerivAt w (w₁ r) r)
+    (ca₂ : Continuous a₂) (cb₂ : Continuous b₂) (cw₁ : Continuous w₁)
+    (ha0 : a 0 = 0) (hb0 : b 0 = 0)
+    (haR : a R = 0) (hbR : b R = 0) :
+    (∫ r in (0:ℝ)..R, r48FluxDensity a a₂ b b₂ w r) =
+      ∫ r in (0:ℝ)..R, r48FluxMain a a₁ b b₁ w₁ r := by
+  have ca : Continuous a := continuous_iff_continuousAt.mpr fun r => (ha r).continuousAt
+  have cb : Continuous b := continuous_iff_continuousAt.mpr fun r => (hb r).continuousAt
+  have ca₁ : Continuous a₁ := continuous_iff_continuousAt.mpr fun r => (ha₁ r).continuousAt
+  have cb₁ : Continuous b₁ := continuous_iff_continuousAt.mpr fun r => (hb₁ r).continuousAt
+  have cw : Continuous w := continuous_iff_continuousAt.mpr fun r => (hw r).continuousAt
+  have c1 : Continuous (r48FluxDensity a a₂ b b₂ w) := by
+    unfold r48FluxDensity
+    fun_prop
+  have c2 : Continuous (r48FluxMain a a₁ b b₁ w₁) := by
+    unfold r48FluxMain
+    fun_prop
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (a := (0:ℝ)) (b := R)
+    (fun r _ => r48_flux_deriv a a₁ a₂ b b₁ b₂ w w₁ r
+      (ha r) (ha₁ r) (hb r) (hb₁ r) (hw r))
+    ((c1.sub c2).intervalIntegrable 0 R)
+  have h0 : r48FluxBoundary a a₁ b b₁ w 0 = 0 := by
+    simp [r48FluxBoundary,ha0,hb0]
+  have hR : r48FluxBoundary a a₁ b b₁ w R = 0 := by
+    simp [r48FluxBoundary,haR,hbR]
+  rw [intervalIntegral.integral_sub (c1.intervalIntegrable 0 R)
+    (c2.intervalIntegrable 0 R),hR,h0,sub_zero] at h
+  exact sub_eq_zero.mp h
+
+#print axioms r48_kinetic_integral
+#print axioms r48_mass_flux_integral
+end HBL.V7.Item50
+end
