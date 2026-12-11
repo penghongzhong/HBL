@@ -1,5 +1,6 @@
 import HBL.V7.Original50Criterion
 import HBL.V7.R28SixModuleLedger
+import HBL.V7.Original50Virial
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -893,5 +894,141 @@ theorem physical_kernel_split_bound (R C : ℝ) (hR : 0 < R)
 #print axioms near_kernel_mass
 #print axioms far_kernel_square_mass
 #print axioms physical_kernel_split_bound
+end HBL.V7.Item50
+end
+
+
+/-! R40: finite-terminal shooting from strict improvements in the
+closed tube. The first contact is constructed, not assumed. The
+trajectory and its continuity are supplied by finite-interval
+truncated local well-posedness; the analytic bootstrap is still an input. -/
+noncomputable section
+open Set
+open scoped Topology
+namespace HBL.V7.Item50
+
+/-- In backward time, the other barriers improve strictly whenever
+the whole preceding segment stays in the tube. Then the only possible
+first contact is the shooting coordinate. No exit-time function and
+no separate hypothesis that failed trajectories hit the unstable
+boundary are required. -/
+theorem finite_tube_shooting (L : ℝ) (hL : 0 < L)
+    (u other : ℝ → ℝ → ℝ)
+    (hdep : Backward.SegmentDependence (fun (_ : ℝ) t => t ≤ L+1) u)
+    (hcu : ∀ a ∈ Icc (-1:ℝ) 1, Continuous (u a))
+    (hco : ∀ a ∈ Icc (-1:ℝ) 1, Continuous (other a))
+    (hi : ∀ a ∈ Icc (-1:ℝ) 1, u a 0 = a)
+    (hinit : ∀ a ∈ Icc (-1:ℝ) 1, other a 0 < 1)
+    (hstrict : ∀ a ∈ Icc (-1:ℝ) 1, ∀ t ∈ Icc 0 L,
+      (∀ r ∈ Icc 0 t, max |u a r| (other a r) ≤ 1) → other a t < 1)
+    (hderiv : ∀ a ∈ Icc (-1:ℝ) 1, ∀ t ∈ Icc 0 L,
+      (∀ r ∈ Icc 0 t, max |u a r| (other a r) ≤ 1) →
+      |u a t| = 1 → ∃ v : ℝ, HasDerivAt (u a) v t ∧ 0 < u a t*v) :
+    ∃ a ∈ Icc (-1:ℝ) 1, ∀ t ∈ Icc 0 L, max |u a t| (other a t) ≤ 1 := by
+  let Alive : ℝ → ℝ → Prop := fun _ t => t ≤ L+1
+  have hzero (a : ℝ) (ha : a ∈ Icc (-1:ℝ) 1) :
+      max |u a 0| (other a 0) ≤ 1 := by
+    apply max_le
+    · rw [hi a ha]
+      exact abs_le.mpr ha
+    · exact (hinit a ha).le
+  have key (a : ℝ) (ha : a ∈ Icc (-1:ℝ) 1) (t : ℝ) (ht : t ∈ Icc 0 L)
+      (hprev : ∀ r ∈ Ico 0 t, max |u a r| (other a r) < 1)
+      (hprefix : ∀ r ∈ Icc 0 t, max |u a r| (other a r) ≤ 1)
+      (habs : |u a t| = 1) :
+      (u a t = 1 → a ∈ Backward.exitUp Alive u) ∧
+      (u a t = -1 → a ∈ Backward.exitUp Alive (fun b r => -u b r)) := by
+    obtain ⟨v,hd,hv⟩ := hderiv a ha t ht hprefix habs
+    have hext : ∃ T > t, ∀ r ∈ Ioc t T, Alive a r := by
+      refine ⟨L+1,by linarith [ht.2],?_⟩
+      intro r hr
+      exact hr.2
+    constructor
+    · intro hy
+      rw [hy,one_mul] at hv
+      exact Backward.positive_contact ht.1 (hcu a ha).continuousOn
+        (fun r hr => (abs_lt.mp ((le_max_left _ _).trans_lt (hprev r hr))).1)
+        hext hy hd hv
+    · intro hy
+      rw [hy] at hv
+      exact Backward.positive_contact (u := fun b r => -u b r) ht.1
+        (hcu a ha).continuousOn.neg
+        (fun r hr => by
+          have h := (abs_lt.mp ((le_max_left _ _).trans_lt (hprev r hr))).2
+          linarith)
+        hext (by simp [hy]) hd.neg (by linarith)
+  have key0 (a : ℝ) (ha : a ∈ Icc (-1:ℝ) 1) (habs : |u a 0| = 1) :
+      (u a 0 = 1 → a ∈ Backward.exitUp Alive u) ∧
+      (u a 0 = -1 → a ∈ Backward.exitUp Alive (fun b r => -u b r)) :=
+    key a ha 0 ⟨le_rfl,hL.le⟩
+      (fun r hr => (hr.2.not_ge hr.1).elim)
+      (fun r hr => by
+        have he : r = 0 := le_antisymm hr.2 hr.1
+        rw [he]
+        exact hzero a ha) habs
+  have hpos : (1:ℝ) ∈ Icc (-1:ℝ) 1 := by constructor <;> norm_num
+  have hneg : (-1:ℝ) ∈ Icc (-1:ℝ) 1 := by constructor <;> norm_num
+  have hp : (1:ℝ) ∈ Backward.exitUp Alive u :=
+    (key0 1 hpos (by rw [hi 1 hpos]; norm_num)).1 (hi 1 hpos)
+  have hn : (-1:ℝ) ∈ Backward.exitUp Alive (fun b r => -u b r) :=
+    (key0 (-1) hneg (by rw [hi (-1) hneg]; norm_num)).2 (hi (-1) hneg)
+  refine Backward.shooting hdep hp hn
+    (fun a => ∀ t ∈ Icc 0 L, max |u a t| (other a t) ≤ 1) ?_
+  intro a ha hbad
+  obtain ⟨r,hr,hgt⟩ : ∃ r ∈ Icc 0 L, 1 < max |u a r| (other a r) := by
+    by_contra! h
+    exact hbad h
+  let F : ℝ → ℝ := fun t => max |u a t| (other a t)
+  have hf : Continuous F := (hcu a ha).abs.max (hco a ha)
+  let E : Set ℝ := Icc 0 L ∩ F ⁻¹' Ici 1
+  have hcompact : IsCompact E := isCompact_Icc.inter_right (isClosed_Ici.preimage hf)
+  obtain ⟨t,ht,hmin⟩ := hcompact.exists_isMinOn ⟨r,hr,hgt.le⟩ continuous_id.continuousOn
+  have ht' : t ∈ Icc 0 L := ht.1
+  have hge : 1 ≤ F t := ht.2
+  have hprev (z : ℝ) (hz : z ∈ Ico 0 t) : F z < 1 := by
+    by_contra! h
+    have hz' : z ∈ E := ⟨⟨hz.1,hz.2.le.trans ht'.2⟩,h⟩
+    exact hz.2.not_ge (hmin hz')
+  have hle : F t ≤ 1 := by
+    by_contra! h
+    by_cases ht0 : t = 0
+    · rw [ht0] at h
+      exact h.not_ge (hzero a ha)
+    have htp : 0 < t := lt_of_le_of_ne ht'.1 ht0.symm
+    obtain ⟨δ,hδ,hd⟩ := Metric.continuousAt_iff.mp hf.continuousAt
+      (F t-1) (sub_pos.mpr h)
+    let d : ℝ := min (t/2) (δ/2)
+    have hdpos : 0 < d := lt_min (half_pos htp) (half_pos hδ)
+    have hdt : d ≤ t/2 := min_le_left _ _
+    have hdδ : d ≤ δ/2 := min_le_right _ _
+    let z := t-d
+    have hz : z ∈ Ico 0 t := by
+      change 0 ≤ t-d ∧ t-d < t
+      constructor <;> linarith
+    have hdist : dist z t < δ := by
+      rw [Real.dist_eq,show z-t = -d by dsimp [z]; ring,abs_neg,abs_of_pos hdpos]
+      linarith
+    have hh := hd hdist
+    rw [Real.dist_eq] at hh
+    linarith [(abs_lt.mp hh).1,hprev z hz]
+  have hprefix (z : ℝ) (hz : z ∈ Icc 0 t) :
+      max |u a z| (other a z) ≤ 1 := by
+    rcases hz.2.eq_or_lt with he|hl
+    · rw [he]
+      exact hle
+    · exact (hprev z ⟨hz.1,hl⟩).le
+  have hot := hstrict a ha t ht' hprefix
+  have habs : |u a t| = 1 := by
+    apply le_antisymm ((le_max_left _ _).trans hle)
+    by_contra! h
+    exact (max_lt h hot).not_ge hge
+  have hk := key a ha t ht' hprev hprefix habs
+  rcases le_total 0 (u a t) with h|h
+  · rw [abs_of_nonneg h] at habs
+    exact Or.inl (hk.1 habs)
+  · rw [abs_of_nonpos h] at habs
+    exact Or.inr (hk.2 (by linarith))
+
+#print axioms finite_tube_shooting
 end HBL.V7.Item50
 end
