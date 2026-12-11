@@ -191,3 +191,117 @@ end
 
 end HBL.V7.Item50
 end
+
+
+/-! R33: retain the bounds of finite-terminal approximations by weak
+convergence in the actual physical gradient and Laplacian L2 spaces.
+This avoids the old global linear propagator in the endpoint argument.
+Weak compactness and the limiting PDE itself still have to be proved. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology RealInnerProductSpace
+
+namespace HBL.V7.Item50
+open Item50Energy (H)
+
+/-- The closed-ball part of weak compactness, using the limit itself
+as the test vector. The ambient scalar product is the real one, also
+when the fields are complex. -/
+theorem weak_bound_from_tests {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (v : ℕ → E) (v∞ : E) (C : ℝ) (hC : 0 ≤ C)
+    (hweak : ∀ w : E, Tendsto (fun n => inner ℝ w (v n)) atTop (𝓝 (inner ℝ w v∞)))
+    (hb : ∀ᶠ n in atTop, ‖v n‖ ≤ C) :
+    ‖v∞‖ ≤ C := by
+  have hlim := hweak v∞
+  rw [real_inner_self_eq_norm_sq] at hlim
+  have he : ∀ᶠ n in atTop, inner ℝ v∞ (v n) ≤ ‖v∞‖*C :=
+    hb.mono fun n hn => (real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_left hn (norm_nonneg _))
+  have h := le_of_tendsto hlim he
+  by_cases hz : ‖v∞‖ = 0
+  · rw [hz]; exact hC
+  · have hp : 0 < ‖v∞‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hz)
+    exact (mul_le_mul_iff_of_pos_left hp).mp (by simpa only [pow_two] using h)
+
+/-- Once a finite-terminal sequence has weak limits at each physical
+time, neither a strong Laplacian trace nor strong convergence of the
+approximating Laplacians is necessary to obtain the prescribed rate. -/
+theorem finite_terminal_rate_bound
+    {T : ℝ} (hT : 0 < T)
+    (G₀ : H2) (hG : Lap Item14.ground G₀)
+    (U : ℝ → H) (Z B : ℝ → H2)
+    (Un : ℕ → ℝ → H) (Zn : ℕ → ℝ → H2)
+    (K : ℝ) (hK : 0 ≤ K) (err : ℝ → ℝ)
+    (herr : ∀ t ∈ Ico 0 T, 0 ≤ err t)
+    (hdec : Tendsto err (𝓝[<] T) (𝓝 0))
+    (hB : ∀ t ∈ Ico 0 T, Lap (Core T (3/2) 0 t) (B t))
+    (hU : ∀ t ∈ Ico 0 T, ∀ w : H,
+      Tendsto (fun n => inner ℝ w (Un n t)) atTop (𝓝 (inner ℝ w (U t))))
+    (hZ : ∀ t ∈ Ico 0 T, ∀ w : H2,
+      Tendsto (fun n => inner ℝ w (Zn n t)) atTop (𝓝 (inner ℝ w (Z t))))
+    (hbound : ∀ t ∈ Ico 0 T, ∀ᶠ n in atTop,
+      ‖Un n t‖ ≤ K ∧ (T-t)^2*‖Zn n t-B t‖ ≤ err t) :
+    (∀ t ∈ Ico 0 T, ‖U t‖ ≤ K) ∧
+      Tendsto (fun t => (T-t)^2*‖Z t‖) (𝓝[<] T) (𝓝 R28.rateConstant) := by
+  have hν : (1:ℝ) < 3/2 := by norm_num
+  have hu (t : ℝ) (ht : t ∈ Ico 0 T) : ‖U t‖ ≤ K :=
+    weak_bound_from_tests (fun n => Un n t) (U t) K hK (hU t ht)
+      ((hbound t ht).mono fun _ hn => hn.1)
+  have hz (t : ℝ) (ht : t ∈ Ico 0 T) :
+      (T-t)^2 * ‖Z t-B t‖ ≤ err t := by
+    have hp : 0 < (T-t)^2 := sq_pos_of_pos (sub_pos.mpr ht.2)
+    have hw (w : H2) : Tendsto (fun n => inner ℝ w (Zn n t-B t)) atTop
+        (𝓝 (inner ℝ w (Z t-B t))) := by
+      simpa only [inner_sub_right] using (hZ t ht w).sub_const (inner ℝ w (B t))
+    have he : ‖Z t-B t‖ ≤ err t/(T-t)^2 :=
+      weak_bound_from_tests (fun n => Zn n t-B t) (Z t-B t) _
+        (div_nonneg (herr t ht) hp.le) hw
+        ((hbound t ht).mono fun n hn => (le_div_iff₀ hp).mpr (by simpa [mul_comm] using hn.2))
+    exact (by
+      have h := (le_div_iff₀ hp).mp he
+      simpa only [mul_comm] using h)
+  have hcore (t : ℝ) (ht : t ∈ Ico 0 T) :
+      (T-t)^2 * ‖B t‖ = R28.rateConstant := by
+    have hp : 0 < freq T (3/2) t := by rw [freq_fixed T t ht.2]; positivity
+    obtain ⟨C,hC,hCn⟩ := wave_lap_norm Item14.ground Item14.ground_smooth
+      G₀ hG (freq T (3/2) t) (0*Real.log (T-t)) hp
+    have he : B t = C := by
+      apply Lp.ext
+      have hb := hB t ht
+      change Lap (wave Item14.ground (freq T (3/2) t) (0*Real.log (T-t))) (B t) at hb
+      filter_upwards [hb,hC] with y hy hy'
+      exact hy.trans hy'.symm
+    rw [he,hCn,actual_ground_lap_norm G₀ hG,freq_fixed T t ht.2,
+      ← mul_assoc,mul_inv_cancel₀ (pow_ne_zero 2 (sub_pos.mpr ht.2).ne'),one_mul]
+  refine ⟨hu,?_⟩
+  have hi : Tendsto (fun t : ℝ => t) (𝓝[<] T) (𝓝 T) :=
+    tendsto_id.mono_left nhdsWithin_le_nhds
+  have htime : ∀ᶠ t in 𝓝[<] T, t ∈ Ico 0 T := by
+    filter_upwards [self_mem_nhdsWithin,hi.eventually (lt_mem_nhds hT)] with t ht hp
+    exact ⟨le_of_lt hp,ht⟩
+  have hupper : ∀ᶠ t in 𝓝[<] T,
+      (T-t)^2*‖Z t‖ ≤ R28.rateConstant + err t := by
+    filter_upwards [htime] with t ht
+    have h := mul_le_mul_of_nonneg_left
+      (norm_add_le (Z t-B t) (B t)) (sq_nonneg (T-t))
+    rw [sub_add_cancel,mul_add,hcore t ht] at h
+    linarith [hz t ht]
+  have hlower : ∀ᶠ t in 𝓝[<] T,
+      R28.rateConstant - err t ≤ (T-t)^2*‖Z t‖ := by
+    filter_upwards [htime] with t ht
+    have h := mul_le_mul_of_nonneg_left
+      (norm_add_le (B t-Z t) (Z t)) (sq_nonneg (T-t))
+    rw [sub_add_cancel,mul_add,norm_sub_rev,hcore t ht] at h
+    linarith [hz t ht]
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    (show Tendsto (fun t => R28.rateConstant-err t) (𝓝[<] T) (𝓝 R28.rateConstant) by
+      simpa only [sub_zero] using (tendsto_const_nhds (x := R28.rateConstant)).sub hdec)
+    (show Tendsto (fun t => R28.rateConstant+err t) (𝓝[<] T) (𝓝 R28.rateConstant) by
+      simpa only [add_zero] using (tendsto_const_nhds (x := R28.rateConstant)).add hdec)
+    hlower hupper
+
+#print axioms weak_bound_from_tests
+#print axioms finite_terminal_rate_bound
+
+end HBL.V7.Item50
+end
