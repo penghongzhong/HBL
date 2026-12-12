@@ -3106,3 +3106,78 @@ theorem r56_cubic_center_integral (tau K : ℝ) (ht : 0 < tau) (hK : 0 ≤ K)
 
 end HBL.V7.Item50
 end
+
+
+/-! R58: connect the actual normalized center to the physical
+mixed integral, including the exact change of variables. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+def r58ActualAnsatz (tau : ℝ) (p : ℝ → ℝ → ℝ) (w : ℝ → ℂ)
+    (z r : ℝ) : ℂ :=
+  (tau:ℂ)*(((tau*p z (tau^2*r):ℝ):ℂ)+w (tau^2*r))
+
+theorem r58_center_density_split (tau : ℝ) (ht : 0 < tau)
+    (A A₂ chi theta : ℝ → ℝ) (p : ℝ → ℝ → ℝ) (w : ℝ → ℂ)
+    (z r : ℝ)
+    (hb : tau^2*p z (tau^2*r) =
+      bubble r+r56G (tau^2) z A chi r+r56H (tau^2) z A₂ theta r) :
+    r53CenterDensity (tau^2) A A₂ (r58ActualAnsatz tau p w) z r =
+      r56PureDensity (tau^2) z A A₂ chi theta r+
+      tau^4*r54MixedDensity tau (p z (tau^2*r)) (w (tau^2*r)) := by
+  have hpow : tau^4*(tau*p z (tau^2*r))^4 =
+      (bubble r+r56G (tau^2) z A chi r+r56H (tau^2) z A₂ theta r)^4 := by
+    rw [← mul_pow,show tau*(tau*p z (tau^2*r))=tau^2*p z (tau^2*r) by ring,hb]
+  unfold r53CenterDensity r58ActualAnsatz r56PureDensity r54MixedDensity
+  rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg ht.le,mul_pow,← hpow]
+  ring
+
+/-- The exact center map of the physical ansatz is the sum of the
+untruncated pure integral divided by tau² and the actual mixed
+physical integral, with no scaling loss. -/
+theorem r58_center_map_split (tau : ℝ) (ht : 0 < tau)
+    (A A₂ chi theta : ℝ → ℝ) (p : ℝ → ℝ → ℝ) (w : ℝ → ℂ)
+    (z : ℝ)
+    (hb : ∀ r, tau^2*p z (tau^2*r) =
+      bubble r+r56G (tau^2) z A chi r+r56H (tau^2) z A₂ theta r)
+    (hiS : IntegrableOn (r56PureDensity (tau^2) z A A₂ chi theta) (Ioi (0:ℝ)))
+    (hiM : IntegrableOn (fun r => r54MixedDensity tau (p z r) (w r)) (Ioi (0:ℝ))) :
+    IntegrableOn (r53CenterDensity (tau^2) A A₂ (r58ActualAnsatz tau p w) z) (Ioi (0:ℝ)) ∧
+    r53CenterMap (tau^2) A A₂ (r58ActualAnsatz tau p w) z =
+      (4*Real.pi*hartreeKappa)/(tau^2)*
+        (∫ r in Ioi (0:ℝ), r56PureDensity (tau^2) z A A₂ chi theta r)+
+      (4*Real.pi*hartreeKappa)*
+        (∫ r in Ioi (0:ℝ), r54MixedDensity tau (p z r) (w r)) := by
+  let S := r56PureDensity (tau^2) z A A₂ chi theta
+  let M : ℝ → ℝ := fun r => r54MixedDensity tau (p z r) (w r)
+  have hMc : IntegrableOn (fun r => M (tau^2*r)) (Ioi (0:ℝ)) :=
+    (integrableOn_Ioi_comp_mul_left_iff M 0 (sq_pos_of_pos ht)).2
+      (by simpa only [mul_zero] using hiM)
+  have hi : IntegrableOn (fun r => tau^4*M (tau^2*r)) (Ioi (0:ℝ)) :=
+    hMc.const_mul _
+  have he : r53CenterDensity (tau^2) A A₂ (r58ActualAnsatz tau p w) z =
+      fun r => S r+tau^4*M (tau^2*r) := by
+    funext r
+    exact r58_center_density_split tau ht A A₂ chi theta p w z r (hb r)
+  have hadd : (∫ r in Ioi (0:ℝ), S r+tau^4*M (tau^2*r)) =
+      (∫ r in Ioi (0:ℝ), S r)+(∫ r in Ioi (0:ℝ), tau^4*M (tau^2*r)) :=
+    integral_add hiS hi
+  refine ⟨?_,?_⟩
+  · rw [he]
+    exact hiS.add hi
+  · unfold r53CenterMap
+    rw [he,hadd,integral_const_mul,integral_comp_mul_left_Ioi M 0 (sq_pos_of_pos ht)]
+    simp only [mul_zero,smul_eq_mul]
+    change (4*Real.pi*hartreeKappa*((∫ r in Ioi (0:ℝ), S r)+
+      tau^4*((tau^2)⁻¹*(∫ r in Ioi (0:ℝ), M r))))/(tau^2) = _
+    change _ = (4*Real.pi*hartreeKappa)/(tau^2)*(∫ r in Ioi (0:ℝ), S r)+
+      (4*Real.pi*hartreeKappa)*(∫ r in Ioi (0:ℝ), M r)
+    field_simp [ht.ne']
+    <;> ring
+
+#print axioms r58_center_density_split
+#print axioms r58_center_map_split
+end HBL.V7.Item50
+end
