@@ -3787,3 +3787,161 @@ theorem r62_mixed_initial_halfline (tau B m₀ : ℝ)
 #print axioms r62_mixed_initial_halfline
 end HBL.V7.Item50
 end
+
+
+/-! R63: assemble the concrete spatial envelopes into the original
+three-step center calibration. No integral estimate for the center
+map, its initial value, or its Lipschitz constant is an input. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+def r63PureConstant (K Z r₀ : ℝ) : ℝ :=
+  let b := 4*K*Z^2
+  36*b^2*(Real.pi/2)+96*b^3+64*b^4+4*K/r₀+
+    2*Z*((8*K+6*K^2)*(Real.pi/2))
+
+set_option maxHeartbeats 1000000 in
+theorem r63_calibration_from_profiles (tau C K Z r₀ m m₀ : ℝ)
+    (A A₂ chi theta : ℝ → ℝ) (p : ℝ → ℝ → ℝ) (q : ℝ → ℝ)
+    (zeta w e : ℝ → ℂ)
+    (ht : 0 < tau) (ht1 : tau ≤ 1) (hC : 0 ≤ C)
+    (hK : 0 ≤ K) (hZ : 1 ≤ Z) (hZm : |m| +1 ≤ Z) (hr₀ : 0 < r₀)
+    (ha : C*tau^2 ≤ 1/2) (hk : C*tau ≤ 1/2)
+    (hCS : |4*Real.pi*hartreeKappa| *r63PureConstant K Z r₀*Z ≤ C/2)
+    (hCL : |4*Real.pi*hartreeKappa| *r63PureConstant K Z r₀ ≤ C/2)
+    (hCM : |4*Real.pi*hartreeKappa| *(82*K^4+17/3) ≤ C/2)
+    (hCD : |4*Real.pi*hartreeKappa| *(40*K^4) ≤ C/2)
+    (mA : Measurable A) (mA₂ : Measurable A₂) (mc : Measurable chi)
+    (mt : Measurable theta) (mp : ∀ x, Measurable (p x))
+    (mq : Measurable q) (mz : Measurable zeta) (mw : Measurable w)
+    (me : Measurable e)
+    (hA : ∀ r > 0, |A r| ≤ K)
+    (hA₂ : ∀ r > 0, |A₂ r| ≤ K*(1+r))
+    (hc : ∀ r > 0, 0 ≤ chi r ∧ chi r ≤ 1)
+    (hth : ∀ r > 0, 0 ≤ theta r ∧ theta r ≤ 1)
+    (hc1 : ∀ r ∈ Ioc (0:ℝ) (r₀/tau^2), chi r=1)
+    (hout : ∀ r > (tau^2)⁻¹, chi r=0 ∧ theta r=0)
+    (hb : ∀ x, |x-m| ≤ 1 → ∀ r, tau^2*p x (tau^2*r) =
+      bubble r+r56G (tau^2) x A chi r+r56H (tau^2) x A₂ theta r)
+    (hp : ∀ r ∈ Ioc (0:ℝ) 1, |p m r| ≤ K/(r+tau^2))
+    (hz : ∀ r ∈ Ioc (0:ℝ) 1, ‖zeta r‖ ≤ K*r)
+    (hzre : ∀ r ∈ Ioc (0:ℝ) 1, |(zeta r).re| ≤ 2*K*r^2)
+    (hw : ∀ r ∈ Ioc (0:ℝ) 1, ‖w r‖ ≤ K*r)
+    (he : ∀ r ∈ Ioc (0:ℝ) 1, ‖e r‖ ≤ K)
+    (hrem : ∀ r ∈ Ioc (0:ℝ) 1, ‖zeta r-w r-(tau:ℂ)*e r‖ ≤ K*tau^2)
+    (hwi : IntegrableOn (fun r => r^3*|p m r-q r|) (Ioc (0:ℝ) 1))
+    (hwb : (∫ r in Ioc (0:ℝ) 1, r^3*|p m r-q r|) ≤ K*tau)
+    (hlin : IntegrableOn (fun r => r61LinearDensity tau (q r) (w r) (e r))
+      (Ioc (0:ℝ) 1))
+    (hphase : (∫ r in Ioc (0:ℝ) 1, r61LinearDensity tau (q r) (w r) (e r)) = m₀)
+    (hm : m=(4*Real.pi*hartreeKappa)*m₀)
+    (hpt : ∀ r > 1, |p m r| ≤ 1/r)
+    (hzt : ∀ r > 1, ‖zeta r‖ ≤ tau/r)
+    (hpall : ∀ x, |x-m| ≤ 1 → ∀ r ∈ Ioc (0:ℝ) 1, r*|p x r| ≤ K)
+    (hpd : ∀ x y, |x-m| ≤ 1 → |y-m| ≤ 1 → ∀ r ∈ Ioc (0:ℝ) 1,
+      |p x r-p y r| ≤ K*|x-y|)
+    (hpo : ∀ x y, |x-m| ≤ 1 → |y-m| ≤ 1 → ∀ r > 1, p x r=p y r) :
+    let V := r58ActualAnsatz tau p zeta
+    let z := r53Three (r53CenterMap (tau^2) A A₂ V) m
+    |z-m| ≤ 2*C*tau^2 ∧
+      Integrable (fun x : Item14.X =>
+        physicalHartreeKernel x*r53CenterDensity (tau^2) A A₂ V z ‖x‖) ∧
+      |hartreeKappa*(∫ x : Item14.X,
+        physicalHartreeKernel x*r53CenterDensity (tau^2) A A₂ V z ‖x‖)
+        -tau^2*z| ≤ C^4*tau^7 := by
+  let L := tau^2
+  let c := 4*Real.pi*hartreeKappa
+  let P := r63PureConstant K Z r₀
+  let S (x : ℝ) := r56PureDensity L x A A₂ chi theta
+  let M (x : ℝ) (r : ℝ) := r54MixedDensity tau (p x r) (zeta r)
+  have hL : 0 < L := sq_pos_of_pos ht
+  have hL1 : L ≤ 1 := by
+    unfold L
+    simpa only [one_pow] using pow_le_pow_left₀ ht.le ht1 2
+  have hxZ (x : ℝ) (hx : |x-m| ≤ 1) : |x| ≤ Z := by
+    calc
+      _ = |(x-m)+m| := by rw [sub_add_cancel]
+      _ ≤ |x-m| +|m| := abs_add_le _ _
+      _ ≤ Z := by linarith
+  have hmZ : |m| ≤ Z := hxZ m (by simp)
+  have hPd (x y : ℝ) (hx : |x| ≤ Z) (hy : |y| ≤ Z) :
+      IntegrableOn (fun r => S x r-S y r) (Ioi (0:ℝ)) ∧
+      |∫ r in Ioi (0:ℝ), S x r-S y r| ≤ P*L^2*|x-y| :=
+    r59_pure_scaled_difference L K Z r₀ x y hL hL1 hK hZ hr₀ hx hy
+      A A₂ chi theta mA mA₂ mc mt hA hA₂ hc hth hc1 hout
+  have hzero (r : ℝ) : S 0 r=0 := by
+    unfold S r56PureDensity r56G r56H
+    ring
+  have hSi (x : ℝ) (hx : |x-m| ≤ 1) : IntegrableOn (S x) (Ioi (0:ℝ)) := by
+    have h := (hPd x 0 (hxZ x hx) (by simpa only [abs_zero] using (show 0 ≤ Z by linarith))).1
+    simpa only [hzero,sub_zero] using h
+  have hSinit : |r58PureIntegral tau A A₂ chi theta m| ≤ (C/2)*tau^2 := by
+    have h := (hPd m 0 hmZ (by simpa only [abs_zero] using (show 0 ≤ Z by linarith))).2
+    simp only [hzero,sub_zero] at h
+    change |(c/L)*(∫ r in Ioi (0:ℝ), S m r)| ≤ (C/2)*L
+    rw [abs_mul,abs_div,abs_of_nonneg hL.le]
+    calc
+      _ ≤ (|c|/L)*(P*L^2*|m|) := mul_le_mul_of_nonneg_left h (by positivity)
+      _ = (|c| *P*L)*|m| := by field_simp [hL.ne']
+      _ ≤ (|c| *P*L)*Z := mul_le_mul_of_nonneg_left hmZ (by unfold P r63PureConstant; positivity)
+      _ = (|c| *P*Z)*L := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right hCS hL.le
+  have hSlip (x y : ℝ) (hx : |x-m| ≤ 1) (hy : |y-m| ≤ 1) :
+      |r58PureIntegral tau A A₂ chi theta x-r58PureIntegral tau A A₂ chi theta y|
+        ≤ (C/2)*tau^2*|x-y| := by
+    have h := (hPd x y (hxZ x hx) (hxZ y hy)).2
+    have heq : (∫ r in Ioi (0:ℝ), S x r-S y r) =
+        (∫ r in Ioi (0:ℝ), S x r)-(∫ r in Ioi (0:ℝ), S y r) :=
+      integral_sub (hSi x hx) (hSi y hy)
+    change |(c/L)*(∫ r in Ioi (0:ℝ), S x r)-
+      (c/L)*(∫ r in Ioi (0:ℝ), S y r)| ≤ (C/2)*L*|x-y|
+    rw [← mul_sub,← heq,abs_mul,abs_div,abs_of_nonneg hL.le]
+    calc
+      _ ≤ (|c|/L)*(P*L^2*|x-y|) := mul_le_mul_of_nonneg_left h (by positivity)
+      _ = (|c| *P)*L*|x-y| := by field_simp [hL.ne']
+      _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hCL hL.le) (abs_nonneg _)
+  obtain ⟨hi,hbi⟩ := r61_mixed_initial_integral tau K ht ht1 hK (p m) q zeta w e
+    (mp m) mq mz mw me hp hz hzre hw he hrem hwi hwb
+  obtain ⟨hMi₀,hMb₀⟩ := r62_mixed_initial_halfline tau (82*K^4) m₀ ht ht1
+    (p m) q zeta w e (mp m) mz hi hbi hlin hphase hpt hzt
+  have hMd (x y : ℝ) (hx : |x-m| ≤ 1) (hy : |y-m| ≤ 1) :
+      IntegrableOn (fun r => M x r-M y r) (Ioi (0:ℝ)) ∧
+      |∫ r in Ioi (0:ℝ), M x r-M y r| ≤ 40*tau*K^4*|x-y| :=
+    r54_mixed_center_integral tau K |x-y| (p x) (p y) zeta ht.le ht1 hK
+      (mp x) (mp y) mz
+      (fun r hr => ⟨hpall x hx r hr,hpall y hy r hr,hz r hr,
+        (Complex.abs_re_le_norm _).trans (hz r hr),hzre r hr,hpd x y hx hy r hr⟩)
+      (hpo x y hx hy)
+  have hMi (x : ℝ) (hx : |x-m| ≤ 1) : IntegrableOn (M x) (Ioi (0:ℝ)) := by
+    have hh := (hMd x m hx (by simp)).1.add hMi₀
+    change IntegrableOn (fun r => (M x r-M m r)+M m r) (Ioi (0:ℝ)) at hh
+    simpa only [sub_add_cancel] using hh
+  have hMinit : |r58MixedIntegral tau p zeta m-m| ≤ (C/2)*tau^2 := by
+    change |c*(∫ r in Ioi (0:ℝ), M m r)-m| ≤ _
+    have hmc : m=c*m₀ := hm
+    rw [hmc,← mul_sub,abs_mul]
+    calc
+      _ ≤ |c| *((82*K^4+17/3)*tau^2) := mul_le_mul_of_nonneg_left hMb₀ (abs_nonneg _)
+      _ = (|c| *(82*K^4+17/3))*tau^2 := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right hCM (sq_nonneg _)
+  have hMlip (x y : ℝ) (hx : |x-m| ≤ 1) (hy : |y-m| ≤ 1) :
+      |r58MixedIntegral tau p zeta x-r58MixedIntegral tau p zeta y|
+        ≤ (C/2)*tau*|x-y| := by
+    have heq : (∫ r in Ioi (0:ℝ), M x r-M y r) =
+        (∫ r in Ioi (0:ℝ), M x r)-(∫ r in Ioi (0:ℝ), M y r) :=
+      integral_sub (hMi x hx) (hMi y hy)
+    change |c*(∫ r in Ioi (0:ℝ), M x r)-c*(∫ r in Ioi (0:ℝ), M y r)| ≤ _
+    rw [← mul_sub,← heq,abs_mul]
+    calc
+      _ ≤ |c| *(40*tau*K^4*|x-y|) :=
+        mul_le_mul_of_nonneg_left (hMd x y hx hy).2 (abs_nonneg _)
+      _ = (|c| *(40*K^4))*tau*|x-y| := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hCD ht.le) (abs_nonneg _)
+  exact r58_calibration_from_integrals tau C m A A₂ chi theta p zeta
+    ht ht1 hC ha hk hb hSi hMi hSinit hMinit hSlip hMlip
+
+#print axioms r63_calibration_from_profiles
+end HBL.V7.Item50
+end
