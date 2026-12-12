@@ -3575,3 +3575,92 @@ theorem r61_mixed_initial_pointwise (tau r K p q : ℝ) (z w e : ℂ)
 #print axioms r61_mixed_initial_pointwise
 end HBL.V7.Item50
 end
+
+
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+
+/-- Direct actual initial mixed-center integral. The only weighted
+approximation is that of the physical real base; the singular
+cubic part uses the already verified regularized-scale estimate. -/
+theorem r61_mixed_initial_integral (tau K : ℝ)
+    (ht : 0 < tau) (ht1 : tau ≤ 1) (hK : 0 ≤ K)
+    (p q : ℝ → ℝ) (z w e : ℝ → ℂ)
+    (mp : Measurable p) (mq : Measurable q) (mz : Measurable z)
+    (mw : Measurable w) (me : Measurable e)
+    (hp : ∀ r ∈ Ioc (0:ℝ) 1, |p r| ≤ K/(r+tau^2))
+    (hz : ∀ r ∈ Ioc (0:ℝ) 1, ‖z r‖ ≤ K*r)
+    (hzre : ∀ r ∈ Ioc (0:ℝ) 1, |(z r).re| ≤ 2*K*r^2)
+    (hw : ∀ r ∈ Ioc (0:ℝ) 1, ‖w r‖ ≤ K*r)
+    (he : ∀ r ∈ Ioc (0:ℝ) 1, ‖e r‖ ≤ K)
+    (hrem : ∀ r ∈ Ioc (0:ℝ) 1, ‖z r-w r-(tau:ℂ)*e r‖ ≤ K*tau^2)
+    (hwi : IntegrableOn (fun r => r^3*|p r-q r|) (Ioc (0:ℝ) 1))
+    (hwb : (∫ r in Ioc (0:ℝ) 1, r^3*|p r-q r|) ≤ K*tau) :
+    IntegrableOn (fun r => r54MixedDensity tau (p r) (z r)-
+      r61LinearDensity tau (q r) (w r) (e r)) (Ioc (0:ℝ) 1) ∧
+    |∫ r in Ioc (0:ℝ) 1, r54MixedDensity tau (p r) (z r)-
+      r61LinearDensity tau (q r) (w r) (e r)| ≤ 82*K^4*tau^2 := by
+  let S := Ioc (0:ℝ) 1
+  let F : ℝ → ℝ := fun r => r54MixedDensity tau (p r) (z r)-
+    r61LinearDensity tau (q r) (w r) (e r)-4*tau^3*(p r)^3*(z r).re
+  let J : ℝ → ℝ := fun r => 4*tau^3*(p r)^3*(z r).re
+  let H : ℝ → ℝ := fun r => r^3*|p r-q r|
+  let c := 62*K^4*tau^2
+  let b := 4*tau*K^3
+  let G : ℝ → ℝ := fun r => c+b*H r
+  have hci : IntegrableOn (fun _ : ℝ => c) S := integrableOn_const (by simp [S])
+  have hbi : IntegrableOn (fun r => b*H r) S := hwi.const_mul _
+  have hGi : IntegrableOn G S := hci.add hbi
+  have hFm : Measurable F := by
+    unfold F r54MixedDensity r61LinearDensity
+    fun_prop
+  have hFG : ∀ᵐ r ∂volume.restrict S, ‖F r‖ ≤ G r := by
+    filter_upwards [ae_restrict_mem (μ := volume) (show MeasurableSet S from measurableSet_Ioc)] with r hr
+    have hrp : r*|p r| ≤ K := by
+      calc
+        _ ≤ r*(K/(r+tau^2)) := mul_le_mul_of_nonneg_left (hp r hr) hr.1.le
+        _ = K*(r/(r+tau^2)) := by ring
+        _ ≤ K*1 := mul_le_mul_of_nonneg_left
+          ((div_le_iff₀ (add_pos_of_pos_of_nonneg hr.1 (sq_nonneg tau))).2
+            (by linarith [sq_nonneg tau])) hK
+        _ = _ := mul_one _
+    rw [Real.norm_eq_abs]
+    exact r61_mixed_initial_pointwise tau r K (p r) (q r) (z r) (w r) (e r)
+      ht.le ht1 hr.1 hr.2 hK hrp (hz r hr) (hw r hr) (he r hr) (hrem r hr)
+  have hFi : IntegrableOn F S := hGi.mono' hFm.aestronglyMeasurable.restrict hFG
+  have hGc : (∫ r in S, G r) = c+b*(∫ r in S, H r) := by
+    have hh : (∫ r in S, c+b*H r) =
+        (∫ _ in S, c)+(∫ r in S, b*H r) := integral_add hci hbi
+    change (∫ r in S, c+b*H r) = _
+    rw [hh,integral_const_mul]
+    simp [S,integral_const,measureReal_def,Measure.restrict_apply,Real.volume_Ioc]
+  have hFb : |∫ r in S, F r| ≤ 66*K^4*tau^2 := by
+    calc
+      _ ≤ ∫ r in S, ‖F r‖ := by
+        rw [← Real.norm_eq_abs]
+        exact norm_integral_le_integral_norm F
+      _ ≤ ∫ r in S, G r := integral_mono_ae hFi.norm hGi hFG
+      _ = c+b*(∫ r in S, H r) := hGc
+      _ ≤ c+b*(K*tau) := add_le_add le_rfl (mul_le_mul_of_nonneg_left hwb (by unfold b; positivity))
+      _ = _ := by unfold c b; ring
+  obtain ⟨hJi,hJb⟩ := r56_cubic_center_integral tau K ht hK p z mp mz hp hzre
+  have hsum : (fun r => r54MixedDensity tau (p r) (z r)-
+      r61LinearDensity tau (q r) (w r) (e r)) = fun r => F r+J r := by
+    funext r
+    unfold F J
+    ring
+  rw [hsum]
+  have hadd : (∫ r in S, F r+J r) = (∫ r in S, F r)+(∫ r in S, J r) :=
+    integral_add hFi hJi
+  refine ⟨hFi.add hJi,?_⟩
+  change |∫ r in S, F r+J r| ≤ _
+  rw [hadd]
+  calc
+    _ ≤ |∫ r in S, F r| +|∫ r in S, J r| := abs_add_le _ _
+    _ ≤ 66*K^4*tau^2+16*K^4*tau^2 := add_le_add hFb hJb
+    _ = _ := by ring
+
+#print axioms r61_mixed_initial_integral
+end HBL.V7.Item50
+end
