@@ -3386,7 +3386,6 @@ theorem r59_pure_scaled_difference (L K Z r₀ z y : ℝ)
   have hlinear : |4*L*(z-y)| *(K/(r₀/L)) = (4*K/r₀)*L^2*|z-y| := by
     rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ 4*L)]
     field_simp [hL.ne',hr₀.ne']
-    <;> ring
   have hquad : |L^2*(z^2-y^2)| *((8*K+6*K^2)*(Real.pi/2)) ≤
       (2*Z*((8*K+6*K^2)*(Real.pi/2)))*L^2*|z-y| := by
     rw [abs_mul,abs_of_nonneg (sq_nonneg L)]
@@ -3400,7 +3399,6 @@ theorem r59_pure_scaled_difference (L K Z r₀ z y : ℝ)
     have he : (96*(b*L)^3*|z-y|+64*(b*L)^4*|z-y|)*L⁻¹ =
         (96*b^3+64*b^4*L)*L^2*|z-y| := by
       field_simp [hL.ne']
-      <;> ring
     rw [he]
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
       (add_le_add le_rfl
