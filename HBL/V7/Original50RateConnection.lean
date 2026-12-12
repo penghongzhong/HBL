@@ -3948,3 +3948,112 @@ theorem r63_calibration_from_profiles (tau C K Z r₀ m m₀ : ℝ)
 #print axioms r63_calibration_from_profiles
 end HBL.V7.Item50
 end
+
+
+/-! R64: actual inner residual integration. The centered-potential
+error from R37 has scaled gradient envelope tau/r²+tau²/r in the
+inner shells. Integrate that envelope in the physical Cartesian
+measure, rather than adding another shell summation hypothesis. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+
+theorem r64_inner_residual_gradient_integral {E : Type*} [NormedAddCommGroup E]
+    (tau K D : ℝ) (ht : 0 ≤ tau) (hK : 0 ≤ K) (hD : 1 ≤ D)
+    (hscale : tau^2*D ≤ 1)
+    (f : Item14.X → E) (hf : AEStronglyMeasurable f volume)
+    (hsmall : ∀ x, ‖x‖ ≤ 1 → ‖f x‖ ≤ K*tau)
+    (hmid : ∀ x, 1 < ‖x‖ → ‖x‖ ≤ D →
+      ‖f x‖ ≤ K*(tau/‖x‖^2+tau^2/‖x‖))
+    (hout : ∀ x, D < ‖x‖ → f x=0) :
+    Integrable (fun x => ‖f x‖^2) ∧
+    (∫ x, ‖f x‖^2) ≤ 24*Real.pi*K^2*tau^2 := by
+  let N : Item14.X → ℝ := fun x => nearKernelRadial 1 ‖x‖
+  let F : Item14.X → ℝ := fun x => farKernelSquareRadial 1 ‖x‖
+  let T : Item14.X → ℝ := fun x => nearKernelRadial D ‖x‖
+  let a := 2*K^2*tau^2
+  let b := 2*K^2*tau^4
+  let G : Item14.X → ℝ := fun x => a*(N x+F x)+b*T x
+  have hD0 : 0 < D := zero_lt_one.trans_le hD
+  have hn : Integrable N := near_kernel_integrable 1 one_pos
+  have hfar : Integrable F := far_kernel_square_integrable 1 one_pos
+  have hT : Integrable T := near_kernel_integrable D hD0
+  have hG : Integrable G := ((hn.add hfar).const_mul a).add (hT.const_mul b)
+  have hmajor : ∀ᵐ x ∂volume, ‖f x‖^2 ≤ G x := by
+    filter_upwards [Measure.ae_ne (volume : Measure Item14.X) 0] with x hx
+    let r := ‖x‖
+    have hr : 0 < r := norm_pos_iff.mpr hx
+    have hTn : 0 ≤ T x := by
+      unfold T nearKernelRadial
+      split_ifs <;> positivity
+    have hbn : 0 ≤ b*T x := mul_nonneg (by unfold b; positivity) hTn
+    by_cases hs : r ≤ 1
+    · have hr2 : r^2 ≤ 1 := by
+        simpa only [one_pow] using pow_le_pow_left₀ hr.le hs 2
+      have hi : 1 ≤ (r^2)⁻¹ := by
+        simpa only [one_div,inv_one] using one_div_le_one_div_of_le (sq_pos_of_pos hr) hr2
+      have hh : ‖f x‖^2 ≤ (K*tau)^2 :=
+        pow_le_pow_left₀ (norm_nonneg _) (hsmall x hs) 2
+      unfold G N F nearKernelRadial farKernelSquareRadial
+      change ‖f x‖^2 ≤ a*((if r ≤ 1 then (r^2)⁻¹ else 0)+
+        (if 1 < r then (r^4)⁻¹ else 0))+b*T x
+      rw [if_pos hs,if_neg (not_lt_of_ge hs),add_zero]
+      calc
+        _ ≤ (K*tau)^2 := hh
+        _ ≤ a := by unfold a; nlinarith [sq_nonneg (K*tau)]
+        _ = a*1 := by ring
+        _ ≤ a*(r^2)⁻¹ := mul_le_mul_of_nonneg_left hi (by unfold a; positivity)
+        _ ≤ _ := le_add_of_nonneg_right hbn
+    · have hs' : 1 < r := lt_of_not_ge hs
+      by_cases hd : r ≤ D
+      · have hh : ‖f x‖^2 ≤ (K*(tau/r^2+tau^2/r))^2 :=
+          pow_le_pow_left₀ (norm_nonneg _) (hmid x hs' hd) 2
+        have hab : (K*(tau/r^2+tau^2/r))^2 ≤
+            2*(K*(tau/r^2))^2+2*(K*(tau^2/r))^2 := by
+          nlinarith only [sq_nonneg (K*(tau/r^2)-K*(tau^2/r))]
+        unfold G N F T nearKernelRadial farKernelSquareRadial
+        change ‖f x‖^2 ≤ a*((if r ≤ 1 then (r^2)⁻¹ else 0)+
+          (if 1 < r then (r^4)⁻¹ else 0))+b*(if r ≤ D then (r^2)⁻¹ else 0)
+        rw [if_neg hs,if_pos hs',zero_add,if_pos hd]
+        calc
+          _ ≤ _ := hh.trans hab
+          _ = _ := by
+            unfold a b
+            simp only [div_pow,mul_pow,← pow_mul,show (2:ℕ)*2=4 by decide,div_eq_mul_inv]
+            ring
+      · have he : f x=0 := hout x (lt_of_not_ge hd)
+        unfold G N F T nearKernelRadial farKernelSquareRadial
+        change ‖f x‖^2 ≤ a*((if r ≤ 1 then (r^2)⁻¹ else 0)+
+          (if 1 < r then (r^4)⁻¹ else 0))+b*(if r ≤ D then (r^2)⁻¹ else 0)
+        rw [he,norm_zero,zero_pow (by decide : (2:ℕ) ≠ 0),if_neg hs,if_pos hs',if_neg hd]
+        unfold a b
+        positivity
+  have hfi : Integrable (fun x => ‖f x‖^2) := by
+    apply hG.mono' (hf.norm.pow 2)
+    filter_upwards [hmajor] with x hx
+    simpa only [Real.norm_of_nonneg (sq_nonneg ‖f x‖)] using hx
+  have hGi : (∫ x, G x) = 24*Real.pi*K^2*tau^2-
+      8*Real.pi*K^2*tau^2*(1-tau^2*D) := by
+    have he : (∫ x, G x) =
+        (∫ x, a*(N x+F x))+(∫ x, b*T x) :=
+      integral_add ((hn.add hfar).const_mul a) (hT.const_mul b)
+    rw [he]
+    have heN : (∫ x, N x+F x)=(∫ x, N x)+(∫ x, F x) := integral_add hn hfar
+    have h1 : (∫ x, a*(N x+F x))=a*(∫ x, N x+F x) := integral_const_mul _ _
+    have h2 : (∫ x, b*T x)=b*(∫ x, T x) := integral_const_mul _ _
+    rw [h1,h2,heN]
+    unfold N F T a b
+    rw [near_kernel_mass 1 one_pos,far_kernel_square_mass 1 one_pos,near_kernel_mass D hD0]
+    ring
+  refine ⟨hfi,?_⟩
+  calc
+    _ ≤ ∫ x, G x := integral_mono_ae hfi hG hmajor
+    _ = _ := hGi
+    _ ≤ _ := sub_le_self _ (by
+      apply mul_nonneg
+      · positivity
+      · exact sub_nonneg.mpr hscale)
+
+#print axioms r64_inner_residual_gradient_integral
+end HBL.V7.Item50
+end
