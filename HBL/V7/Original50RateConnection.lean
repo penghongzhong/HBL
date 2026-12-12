@@ -3011,6 +3011,8 @@ theorem r56_full_pure_difference (L z y K a M B : ℝ)
   have i2 : IntegrableOn (fun r => c₂*C₂ r) (Ioi (0:ℝ)) := hC₂.const_mul _
   have iR : IntegrableOn R (Ioi (0:ℝ)) := hR
   refine ⟨(iR.add i1).add i2,?_⟩
+  change |∫ r in Ioi (0:ℝ),
+    ((R+(fun r => c₁*C₁ r))+(fun r => c₂*C₂ r)) r| ≤ _
   rw [integral_add (iR.add i1) i2,integral_add iR i1,
     integral_const_mul,integral_const_mul]
   have hb1 : |c₁*(∫ r in Ioi (0:ℝ), C₁ r)| ≤ |c₁| *(K/a) := by
