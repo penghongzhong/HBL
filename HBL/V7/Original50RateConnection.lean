@@ -3175,7 +3175,6 @@ theorem r58_center_map_split (tau : ℝ) (ht : 0 < tau)
     change _ = (4*Real.pi*hartreeKappa)/(tau^2)*(∫ r in Ioi (0:ℝ), S r)+
       (4*Real.pi*hartreeKappa)*(∫ r in Ioi (0:ℝ), M r)
     field_simp [ht.ne']
-    <;> ring
 
 #print axioms r58_center_density_split
 #print axioms r58_center_map_split
@@ -3249,9 +3248,10 @@ theorem r58_calibration_from_integrals (tau C m : ℝ)
       _ ≤ (C/2)*tau^2*|x-y|+(C/2)*tau*|x-y| :=
         add_le_add (hS x y hx hy) (hM x y hx hy)
       _ ≤ (C/2)*tau*|x-y|+(C/2)*tau*|x-y| :=
-        add_le_add_right
+        add_le_add
           (mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_left ht2 (by positivity)) (abs_nonneg _)) _
+            (mul_le_mul_of_nonneg_left ht2 (show 0 ≤ C/2 by positivity))
+              (abs_nonneg (x-y))) le_rfl
       _ = _ := by ring
   exact r53_actual_center_defect tau C m A A₂ V ht hC ha hk hinit hlip
     (fun z hz => (hsplit z hz).1)
