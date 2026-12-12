@@ -3669,3 +3669,121 @@ theorem r61_mixed_initial_integral (tau K : ℝ)
 #print axioms r61_mixed_initial_integral
 end HBL.V7.Item50
 end
+
+
+/-! R62: close the entire physical mixed-center integral using the
+actual compensated tail, rather than a separate asymptotic expansion
+at spatial infinity. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+
+theorem r62_mixed_initial_halfline (tau B m₀ : ℝ)
+    (ht : 0 < tau) (ht1 : tau ≤ 1)
+    (p q : ℝ → ℝ) (z w e : ℝ → ℂ)
+    (mp : Measurable p) (mz : Measurable z)
+    (hlocal : IntegrableOn (fun r => r54MixedDensity tau (p r) (z r)-
+      r61LinearDensity tau (q r) (w r) (e r)) (Ioc (0:ℝ) 1))
+    (hbound : |∫ r in Ioc (0:ℝ) 1, r54MixedDensity tau (p r) (z r)-
+      r61LinearDensity tau (q r) (w r) (e r)| ≤ B*tau^2)
+    (hlin : IntegrableOn (fun r => r61LinearDensity tau (q r) (w r) (e r))
+      (Ioc (0:ℝ) 1))
+    (hphase : (∫ r in Ioc (0:ℝ) 1, r61LinearDensity tau (q r) (w r) (e r)) = m₀)
+    (hpt : ∀ r > 1, |p r| ≤ 1/r)
+    (hzt : ∀ r > 1, ‖z r‖ ≤ tau/r) :
+    IntegrableOn (fun r => r54MixedDensity tau (p r) (z r)) (Ioi (0:ℝ)) ∧
+    |(∫ r in Ioi (0:ℝ), r54MixedDensity tau (p r) (z r))-m₀| ≤
+      (B+17/3)*tau^2 := by
+  let F : ℝ → ℝ := fun r => r54MixedDensity tau (p r) (z r)
+  let Q : ℝ → ℝ := fun r => r61LinearDensity tau (q r) (w r) (e r)
+  let G : ℝ → ℝ := fun r => 17*tau^4*r^(-4:ℝ)
+  have hGi : IntegrableOn G (Ioi (1:ℝ)) :=
+    (integrableOn_Ioi_rpow_of_lt (by norm_num : (-4:ℝ) < -1) (by norm_num : (0:ℝ)<1)).const_mul _
+  have hFm : Measurable F := by unfold F r54MixedDensity; fun_prop
+  have hFG : ∀ᵐ r ∂volume.restrict (Ioi (1:ℝ)), ‖F r‖ ≤ G r := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+    have hr0 : 0 < r := zero_lt_one.trans hr
+    have hA : |tau*p r| ≤ tau/r := by
+      rw [abs_mul,abs_of_nonneg ht.le]
+      exact (mul_le_mul_of_nonneg_left (hpt r hr) ht.le).trans_eq (by ring)
+    have hB : ‖((tau*p r:ℝ):ℂ)+z r‖ ≤ 2*(tau/r) := by
+      calc
+        _ ≤ ‖((tau*p r:ℝ):ℂ)‖+‖z r‖ := norm_add_le _ _
+        _ ≤ tau/r+tau/r := by
+          rw [Complex.norm_real,Real.norm_eq_abs]
+          exact add_le_add hA (hzt r hr)
+        _ = _ := by ring
+    rw [Real.norm_eq_abs]
+    unfold F r54MixedDensity G
+    calc
+      _ ≤ |‖((tau*p r:ℝ):ℂ)+z r‖^4| +|(tau*p r)^4| := by
+        simpa only [sub_eq_add_neg,abs_neg] using
+          (abs_add_le (‖((tau*p r:ℝ):ℂ)+z r‖^4) (-((tau*p r)^4)))
+      _ ≤ (2*(tau/r))^4+(tau/r)^4 := by
+        rw [abs_of_nonneg (pow_nonneg (norm_nonneg _) 4),abs_pow]
+        exact add_le_add (pow_le_pow_left₀ (norm_nonneg _) hB 4)
+          (pow_le_pow_left₀ (abs_nonneg _) hA 4)
+      _ = _ := by
+        rw [Real.rpow_neg hr0.le,show (4:ℝ) = ((4:ℕ):ℝ) by norm_num,Real.rpow_natCast]
+        ring
+  have htail : IntegrableOn F (Ioi (1:ℝ)) :=
+    hGi.mono' hFm.aestronglyMeasurable.restrict hFG
+  have hGint : (∫ r in Ioi (1:ℝ), G r) = (17/3)*tau^4 := by
+    unfold G
+    rw [integral_const_mul,integral_Ioi_rpow_of_lt (a := -4) (by norm_num) (by norm_num)]
+    norm_num <;> ring
+  have htailb : |∫ r in Ioi (1:ℝ), F r| ≤ (17/3)*tau^2 := by
+    have ht2 : tau^2 ≤ 1 := by
+      simpa only [one_pow] using pow_le_pow_left₀ ht.le ht1 2
+    have ht4 : tau^4 ≤ tau^2 := by
+      nlinarith only [mul_le_mul_of_nonneg_left ht2 (sq_nonneg tau)]
+    calc
+      _ ≤ ∫ r in Ioi (1:ℝ), ‖F r‖ := by
+        rw [← Real.norm_eq_abs]
+        exact norm_integral_le_integral_norm F
+      _ ≤ ∫ r in Ioi (1:ℝ), G r := integral_mono_ae htail.norm hGi hFG
+      _ = (17/3)*tau^4 := hGint
+      _ ≤ _ := mul_le_mul_of_nonneg_left ht4 (by norm_num)
+  have hsub : IntegrableOn (fun r => F r-Q r) (Ioc (0:ℝ) 1) := hlocal
+  have hQi : IntegrableOn Q (Ioc (0:ℝ) 1) := hlin
+  have hFi : IntegrableOn F (Ioc (0:ℝ) 1) := by
+    have h := hsub.add hQi
+    change IntegrableOn (fun r => (F r-Q r)+Q r) (Ioc (0:ℝ) 1) at h
+    simpa only [sub_add_cancel] using h
+  have hlocb : |(∫ r in Ioc (0:ℝ) 1, F r)-m₀| ≤ B*tau^2 := by
+    have he : (∫ r in Ioc (0:ℝ) 1, F r-Q r) =
+        (∫ r in Ioc (0:ℝ) 1, F r)-(∫ r in Ioc (0:ℝ) 1, Q r) :=
+      integral_sub hFi hQi
+    have hb : |∫ r in Ioc (0:ℝ) 1, F r-Q r| ≤ B*tau^2 := hbound
+    have hq : (∫ r in Ioc (0:ℝ) 1, Q r) = m₀ := hphase
+    rwa [he,hq] at hb
+  have hu : Ioc (0:ℝ) 1 ∪ Ioi 1 = Ioi 0 := by
+    ext r
+    simp only [mem_union,mem_Ioc,mem_Ioi]
+    constructor
+    · rintro (h|h)
+      · exact h.1
+      · linarith
+    · intro h
+      by_cases hr : r ≤ 1
+      · exact Or.inl ⟨h,hr⟩
+      · exact Or.inr (lt_of_not_ge hr)
+  have hd : Disjoint (Ioc (0:ℝ) 1) (Ioi 1) := by
+    refine Set.disjoint_left.mpr ?_
+    intro r hr hr'
+    exact (not_lt_of_ge hr.2) hr'
+  have hall : IntegrableOn F (Ioi (0:ℝ)) := hu ▸ hFi.union htail
+  have hint := setIntegral_union hd measurableSet_Ioi hFi htail
+  rw [hu] at hint
+  refine ⟨hall,?_⟩
+  change |(∫ r in Ioi (0:ℝ), F r)-m₀| ≤ _
+  rw [hint,show (∫ r in Ioc (0:ℝ) 1, F r)+(∫ r in Ioi (1:ℝ), F r)-m₀ =
+      ((∫ r in Ioc (0:ℝ) 1, F r)-m₀)+(∫ r in Ioi (1:ℝ), F r) by ring]
+  calc
+    _ ≤ |(∫ r in Ioc (0:ℝ) 1, F r)-m₀| +|∫ r in Ioi (1:ℝ), F r| := abs_add_le _ _
+    _ ≤ B*tau^2+(17/3)*tau^2 := add_le_add hlocb htailb
+    _ = _ := by ring
+
+#print axioms r62_mixed_initial_halfline
+end HBL.V7.Item50
+end
