@@ -3025,5 +3025,79 @@ theorem r56_full_pure_difference (L z y K a M B : ℝ)
 #print axioms r56_cutoff_integrals
 #print axioms r56_pure_density_exact
 #print axioms r56_full_pure_difference
+
+/-- The potentially singular cubic cross term in the initial mixed
+center integral. The true regularized scale tau² and quadratic
+flatness of the real radiation suffice; no logarithmic asymptotic
+of the radiation at the origin is required for this step. -/
+theorem r56_cubic_center_integral (tau K : ℝ) (ht : 0 < tau) (hK : 0 ≤ K)
+    (p : ℝ → ℝ) (z : ℝ → ℂ) (mp : Measurable p) (mz : Measurable z)
+    (hp : ∀ r ∈ Ioc (0:ℝ) 1, |p r| ≤ K/(r+tau^2))
+    (hz : ∀ r ∈ Ioc (0:ℝ) 1, |(z r).re| ≤ 2*K*r^2) :
+    IntegrableOn (fun r => 4*tau^3*(p r)^3*(z r).re) (Ioc (0:ℝ) 1) ∧
+    |∫ r in Ioc (0:ℝ) 1, 4*tau^3*(p r)^3*(z r).re| ≤
+      16*K^4*tau^2 := by
+  let F : ℝ → ℝ := fun r => 4*tau^3*(p r)^3*(z r).re
+  let G : ℝ → ℝ := fun r => 8*K^4*tau^2*r^(-1/2:ℝ)
+  have hG : IntegrableOn G (Ioc (0:ℝ) 1) :=
+    ((intervalIntegral.intervalIntegrable_rpow'
+      (a := (0:ℝ)) (b := 1) (r := (-1/2:ℝ)) (by norm_num)).1).const_mul _
+  have hm : Measurable F := by unfold F; fun_prop
+  have hb : ∀ᵐ r ∂volume.restrict (Ioc (0:ℝ) 1), ‖F r‖ ≤ G r := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with r hr
+    let a := r+tau^2
+    have ha : 0 < a := by unfold a; positivity
+    have hsr : 0 < Real.sqrt r := Real.sqrt_pos.2 hr.1
+    have hsq : r^2 ≤ a^2 :=
+      pow_le_pow_left₀ hr.1.le (by unfold a; linarith [sq_nonneg tau]) 2
+    have hden : tau*Real.sqrt r ≤ a := by
+      unfold a
+      nlinarith [Real.sq_sqrt hr.1.le,sq_nonneg (tau-Real.sqrt r),
+        mul_nonneg ht.le hsr.le]
+    have hratio : tau/a ≤ 1/Real.sqrt r :=
+      (div_le_div_iff₀ ha hsr).2 (by simpa only [one_mul] using hden)
+    have hfrac : r^2/a^3 ≤ 1/a := by
+      apply (div_le_div_iff₀ (pow_pos ha 3) ha).2
+      calc
+        r^2*a ≤ a^2*a := mul_le_mul_of_nonneg_right hsq ha.le
+        _ = 1*a^3 := by ring
+    have hp3 : |p r|^3 ≤ K^3/a^3 := by
+      have h := pow_le_pow_left₀ (abs_nonneg (p r)) (hp r hr) 3
+      rwa [div_pow] at h
+    unfold F G
+    simp only [Real.norm_eq_abs,abs_mul,abs_pow,
+      abs_of_nonneg (by norm_num : 0 ≤ (4:ℝ)),abs_of_nonneg ht.le]
+    calc
+      _ ≤ (4*tau^3*(K^3/a^3))*(2*K*r^2) :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hp3 (by positivity)) (hz r hr)
+          (abs_nonneg _) (by positivity)
+      _ = (8*K^4*tau^3)*(r^2/a^3) := by ring
+      _ ≤ (8*K^4*tau^3)*(1/a) :=
+        mul_le_mul_of_nonneg_left hfrac (by positivity)
+      _ = (8*K^4*tau^2)*(tau/a) := by ring
+      _ ≤ (8*K^4*tau^2)*(1/Real.sqrt r) :=
+        mul_le_mul_of_nonneg_left hratio (by positivity)
+      _ = _ := by
+        rw [show (-1/2:ℝ) = -(1/2) by ring,Real.rpow_neg hr.1.le,
+          ← Real.sqrt_eq_rpow,one_div]
+  have hi : IntegrableOn F (Ioc (0:ℝ) 1) :=
+    hG.mono' hm.aestronglyMeasurable.restrict hb
+  refine ⟨hi,?_⟩
+  change |∫ r in Ioc (0:ℝ) 1, F r| ≤ _
+  calc
+    _ ≤ ∫ r in Ioc (0:ℝ) 1, ‖F r‖ := by
+      rw [← Real.norm_eq_abs]
+      exact norm_integral_le_integral_norm F
+    _ ≤ ∫ r in Ioc (0:ℝ) 1, G r := integral_mono_ae hi.norm hG hb
+    _ = _ := by
+      unfold G
+      rw [integral_const_mul,
+        ← intervalIntegral.integral_of_le (show (0:ℝ) ≤ 1 by norm_num),
+        integral_rpow (Or.inl (by norm_num : -1 < (-1/2:ℝ))),
+        Real.one_rpow,Real.zero_rpow (by norm_num : (-1/2:ℝ)+1 ≠ 0),sub_zero]
+      ring
+
+#print axioms r56_cubic_center_integral
+
 end HBL.V7.Item50
 end
