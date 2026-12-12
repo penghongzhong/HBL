@@ -3340,8 +3340,8 @@ theorem r59_pure_scaled_difference (L K Z r₀ z y : ℝ)
     have hH (x : ℝ) (hx : |x| ≤ Z) : |r56H L x A₂ theta r| ≤ b*L := by
       unfold r56H
       rw [show (L*x)^2*theta r*A₂ r=L*x^2*(L*(theta r*A₂ r)) by ring,
-        abs_mul,abs_mul,abs_mul,abs_of_nonneg hL.le,abs_of_nonneg (sq_nonneg x),
-        abs_of_nonneg hL.le]
+        abs_mul,abs_mul,abs_mul]
+      simp only [abs_of_nonneg hL.le,abs_of_nonneg (sq_nonneg x)]
       have hx2 : x^2 ≤ Z^2 := by
         simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg x) hx 2
       calc
@@ -3366,7 +3366,8 @@ theorem r59_pure_scaled_difference (L K Z r₀ z y : ℝ)
       unfold r56H
       rw [show (L*z)^2*theta r*A₂ r-(L*y)^2*theta r*A₂ r =
         L*(z^2-y^2)*(L*(theta r*A₂ r)) by ring,
-        abs_mul,abs_mul,abs_mul,abs_of_nonneg hL.le,abs_of_nonneg hL.le]
+        abs_mul,abs_mul,abs_mul]
+      simp only [abs_of_nonneg hL.le]
       calc
         _ ≤ L*(2*Z*|z-y|)*(2*K) := mul_le_mul
           (mul_le_mul_of_nonneg_left hdiff hL.le) hscaled₂ (by positivity) (by positivity)
@@ -3400,16 +3401,16 @@ theorem r59_pure_scaled_difference (L K Z r₀ z y : ℝ)
       <;> ring
     rw [he]
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (add_le_add_left
+      (add_le_add le_rfl
         (by
           calc
             64*b^4*L ≤ 64*b^4*1 := mul_le_mul_of_nonneg_left hL1 (by positivity)
-            _ = _ := mul_one _) _) (sq_nonneg L)) (abs_nonneg _)
+            _ = _ := mul_one _)) (sq_nonneg L)) (abs_nonneg _)
   rw [hlinear]
   calc
     _ ≤ 36*(b*L)^2*|z-y|*(Real.pi/2)+(96*b^3+64*b^4)*L^2*|z-y|+
         (4*K/r₀)*L^2*|z-y|+(2*Z*((8*K+6*K^2)*(Real.pi/2)))*L^2*|z-y| :=
-      add_le_add (add_le_add_right (add_le_add_left hpoly _) _) hquad
+      add_le_add (add_le_add (add_le_add le_rfl hpoly) le_rfl) hquad
     _ = _ := by ring
 
 #print axioms r59_pure_scaled_difference
