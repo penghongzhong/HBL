@@ -3259,3 +3259,159 @@ theorem r58_calibration_from_integrals (tau C m : ℝ)
 #print axioms r58_calibration_from_integrals
 end HBL.V7.Item50
 end
+
+
+/-! R59: instantiate the pure center estimate with the true moving
+cutoff scales. The amplitude and parameter-difference bounds are
+derived from the static profile envelopes, not passed in. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+theorem r59_pure_scaled_difference (L K Z r₀ z y : ℝ)
+    (hL : 0 < L) (hL1 : L ≤ 1) (hK : 0 ≤ K) (hZ : 1 ≤ Z)
+    (hr₀ : 0 < r₀) (hz : |z| ≤ Z) (hy : |y| ≤ Z)
+    (A A₂ chi theta : ℝ → ℝ)
+    (mA : Measurable A) (mA₂ : Measurable A₂)
+    (mc : Measurable chi) (mt : Measurable theta)
+    (hA : ∀ r > 0, |A r| ≤ K)
+    (hA₂ : ∀ r > 0, |A₂ r| ≤ K*(1+r))
+    (hc : ∀ r > 0, 0 ≤ chi r ∧ chi r ≤ 1)
+    (ht : ∀ r > 0, 0 ≤ theta r ∧ theta r ≤ 1)
+    (hc1 : ∀ r ∈ Ioc (0:ℝ) (r₀/L), chi r=1)
+    (hout : ∀ r > L⁻¹, chi r=0 ∧ theta r=0) :
+    let b := 4*K*Z^2
+    let C := 36*b^2*(Real.pi/2)+96*b^3+64*b^4+4*K/r₀+
+      2*Z*((8*K+6*K^2)*(Real.pi/2))
+    IntegrableOn (fun r => r56PureDensity L z A A₂ chi theta r-
+      r56PureDensity L y A A₂ chi theta r) (Ioi (0:ℝ)) ∧
+    |∫ r in Ioi (0:ℝ), r56PureDensity L z A A₂ chi theta r-
+      r56PureDensity L y A A₂ chi theta r| ≤ C*L^2*|z-y| := by
+  let b := 4*K*Z^2
+  have hZ0 : 0 ≤ Z := by linarith
+  have hb0 : 0 ≤ b := by unfold b; positivity
+  have hZ2 : Z ≤ Z^2 := by nlinarith [mul_nonneg hZ0 (sub_nonneg.mpr hZ)]
+  have hsum : |z+y| ≤ 2*Z := (abs_add_le _ _).trans (by linarith)
+  have hdiff : |z^2-y^2| ≤ 2*Z*|z-y| := by
+    rw [show z^2-y^2=(z+y)*(z-y) by ring,abs_mul]
+    exact mul_le_mul_of_nonneg_right hsum (abs_nonneg _)
+  have henv (r : ℝ) (hr : r ∈ Ioc (0:ℝ) L⁻¹) :
+      |r56G L z A chi r| ≤ b*L ∧ |r56H L z A₂ theta r| ≤ b*L ∧
+      |r56G L y A chi r| ≤ b*L ∧ |r56H L y A₂ theta r| ≤ b*L ∧
+      |r56G L z A chi r-r56G L y A chi r| ≤ b*L*|z-y| ∧
+      |r56H L z A₂ theta r-r56H L y A₂ theta r| ≤ b*L*|z-y| := by
+    have hchi : |chi r| ≤ 1 := by
+      rw [abs_of_nonneg (hc r hr.1).1]
+      exact (hc r hr.1).2
+    have htheta : |theta r| ≤ 1 := by
+      rw [abs_of_nonneg (ht r hr.1).1]
+      exact (ht r hr.1).2
+    have hbase : |chi r*A r| ≤ K := by
+      rw [abs_mul]
+      calc
+        _ ≤ 1*K := mul_le_mul hchi (hA r hr.1) (abs_nonneg _) zero_le_one
+        _ = _ := one_mul _
+    have hbase₂ : |theta r*A₂ r| ≤ K*(1+r) := by
+      rw [abs_mul]
+      calc
+        _ ≤ 1*(K*(1+r)) := mul_le_mul htheta (hA₂ r hr.1) (abs_nonneg _) zero_le_one
+        _ = _ := one_mul _
+    have hrL : L*r ≤ 1 := by
+      calc
+        _ ≤ L*L⁻¹ := mul_le_mul_of_nonneg_left hr.2 hL.le
+        _ = _ := mul_inv_cancel₀ hL.ne'
+    have hscale : L*(1+r) ≤ 2 := by nlinarith only [hrL,hL1]
+    have hscaled₂ : L*|theta r*A₂ r| ≤ 2*K := by
+      calc
+        _ ≤ L*(K*(1+r)) := mul_le_mul_of_nonneg_left hbase₂ hL.le
+        _ = K*(L*(1+r)) := by ring
+        _ ≤ K*2 := mul_le_mul_of_nonneg_left hscale hK
+        _ = _ := by ring
+    have hG (x : ℝ) (hx : |x| ≤ Z) : |r56G L x A chi r| ≤ b*L := by
+      unfold r56G
+      rw [show L*x*chi r*A r=L*x*(chi r*A r) by ring,abs_mul,abs_mul,abs_of_nonneg hL.le]
+      calc
+        _ ≤ L*Z*K := mul_le_mul
+          (mul_le_mul_of_nonneg_left hx hL.le) hbase (abs_nonneg _) (by positivity)
+        _ ≤ b*L := by
+          unfold b
+          nlinarith [mul_nonneg (mul_nonneg hL.le hK) (show Z ≤ 4*Z^2 by linarith)]
+    have hH (x : ℝ) (hx : |x| ≤ Z) : |r56H L x A₂ theta r| ≤ b*L := by
+      unfold r56H
+      rw [show (L*x)^2*theta r*A₂ r=L*x^2*(L*(theta r*A₂ r)) by ring,
+        abs_mul,abs_mul,abs_mul,abs_of_nonneg hL.le,abs_of_nonneg (sq_nonneg x),
+        abs_of_nonneg hL.le]
+      have hx2 : x^2 ≤ Z^2 := by
+        simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg x) hx 2
+      calc
+        _ ≤ L*Z^2*(2*K) := mul_le_mul (mul_le_mul_of_nonneg_left hx2 hL.le)
+          hscaled₂ (by positivity) (by positivity)
+        _ ≤ b*L := by unfold b; nlinarith [mul_nonneg (mul_nonneg hL.le hK) (sq_nonneg Z)]
+    have hGd : |r56G L z A chi r-r56G L y A chi r| ≤ b*L*|z-y| := by
+      unfold r56G
+      rw [show L*z*chi r*A r-L*y*chi r*A r=L*(z-y)*(chi r*A r) by ring,
+        abs_mul,abs_mul,abs_of_nonneg hL.le]
+      calc
+        _ ≤ L*|z-y|*K := mul_le_mul_of_nonneg_left hbase (by positivity)
+        _ ≤ b*L*|z-y| := by
+          have hbK : K ≤ b := by
+            unfold b
+            nlinarith [mul_nonneg hK (show 1 ≤ 4*Z^2 by nlinarith)]
+          calc
+            _ = K*(L*|z-y|) := by ring
+            _ ≤ b*(L*|z-y|) := mul_le_mul_of_nonneg_right hbK (by positivity)
+            _ = _ := by ring
+    have hHd : |r56H L z A₂ theta r-r56H L y A₂ theta r| ≤ b*L*|z-y| := by
+      unfold r56H
+      rw [show (L*z)^2*theta r*A₂ r-(L*y)^2*theta r*A₂ r =
+        L*(z^2-y^2)*(L*(theta r*A₂ r)) by ring,
+        abs_mul,abs_mul,abs_mul,abs_of_nonneg hL.le,abs_of_nonneg hL.le]
+      calc
+        _ ≤ L*(2*Z*|z-y|)*(2*K) := mul_le_mul
+          (mul_le_mul_of_nonneg_left hdiff hL.le) hscaled₂ (by positivity) (by positivity)
+        _ = (4*K*Z)*(L*|z-y|) := by ring
+        _ ≤ b*(L*|z-y|) := mul_le_mul_of_nonneg_right
+          (by unfold b; exact mul_le_mul_of_nonneg_left hZ2 (by positivity)) (by positivity)
+        _ = _ := by ring
+    exact ⟨hG z hz,hH z hz,hG y hy,hH y hy,hGd,hHd⟩
+  obtain ⟨hi,hbound⟩ := r56_full_pure_difference L z y K (r₀/L) L⁻¹ (b*L)
+    hK (div_pos hr₀ hL) (inv_pos.mpr hL) (mul_nonneg hb0 hL.le)
+    A A₂ chi theta mA mA₂ mc mt hA hA₂ hc ht hc1 henv hout
+  dsimp only
+  refine ⟨hi,hbound.trans ?_⟩
+  have hlinear : |4*L*(z-y)|*(K/(r₀/L)) = (4*K/r₀)*L^2*|z-y| := by
+    rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ 4*L)]
+    field_simp [hL.ne',hr₀.ne']
+    <;> ring
+  have hquad : |L^2*(z^2-y^2)|*((8*K+6*K^2)*(Real.pi/2)) ≤
+      (2*Z*((8*K+6*K^2)*(Real.pi/2)))*L^2*|z-y| := by
+    rw [abs_mul,abs_of_nonneg (sq_nonneg L)]
+    calc
+      _ ≤ (L^2*(2*Z*|z-y|))*((8*K+6*K^2)*(Real.pi/2)) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hdiff (sq_nonneg L))
+          (by positivity)
+      _ = _ := by ring
+  have hpoly : (96*(b*L)^3*|z-y|+64*(b*L)^4*|z-y|)*L⁻¹ ≤
+      (96*b^3+64*b^4)*L^2*|z-y| := by
+    have he : (96*(b*L)^3*|z-y|+64*(b*L)^4*|z-y|)*L⁻¹ =
+        (96*b^3+64*b^4*L)*L^2*|z-y| := by
+      field_simp [hL.ne']
+      <;> ring
+    rw [he]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+      (add_le_add_left
+        (by
+          calc
+            64*b^4*L ≤ 64*b^4*1 := mul_le_mul_of_nonneg_left hL1 (by positivity)
+            _ = _ := mul_one _) _) (sq_nonneg L)) (abs_nonneg _)
+  rw [hlinear]
+  calc
+    _ ≤ 36*(b*L)^2*|z-y|*(Real.pi/2)+(96*b^3+64*b^4)*L^2*|z-y|+
+        (4*K/r₀)*L^2*|z-y|+(2*Z*((8*K+6*K^2)*(Real.pi/2)))*L^2*|z-y| :=
+      add_le_add (add_le_add_right (add_le_add_left hpoly _) _) hquad
+    _ = _ := by ring
+
+#print axioms r59_pure_scaled_difference
+end HBL.V7.Item50
+end
