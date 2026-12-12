@@ -3921,7 +3921,10 @@ theorem r63_calibration_from_profiles (tau C K Z r₀ m m₀ : ℝ)
   have hMinit : |r58MixedIntegral tau p zeta m-m| ≤ (C/2)*tau^2 := by
     change |c*(∫ r in Ioi (0:ℝ), M m r)-m| ≤ _
     have hmc : m=c*m₀ := hm
-    rw [hmc,← mul_sub,abs_mul]
+    have hh : c*(∫ r in Ioi (0:ℝ), M m r)-m =
+        c*((∫ r in Ioi (0:ℝ), M m r)-m₀) := by
+      linarith only [hmc]
+    rw [hh,abs_mul]
     calc
       _ ≤ |c| *((82*K^4+17/3)*tau^2) := mul_le_mul_of_nonneg_left hMb₀ (abs_nonneg _)
       _ = (|c| *(82*K^4+17/3))*tau^2 := by ring
