@@ -3011,10 +3011,13 @@ theorem r56_full_pure_difference (L z y K a M B : ℝ)
   have i2 : IntegrableOn (fun r => c₂*C₂ r) (Ioi (0:ℝ)) := hC₂.const_mul _
   have iR : IntegrableOn R (Ioi (0:ℝ)) := hR
   refine ⟨(iR.add i1).add i2,?_⟩
-  change |∫ r in Ioi (0:ℝ),
-    ((R+(fun r => c₁*C₁ r))+(fun r => c₂*C₂ r)) r| ≤ _
-  rw [integral_add (iR.add i1) i2,integral_add iR i1,
-    integral_const_mul,integral_const_mul]
+  have he₂ : (∫ r in Ioi (0:ℝ), R r+c₁*C₁ r+c₂*C₂ r) =
+      (∫ r in Ioi (0:ℝ), R r+c₁*C₁ r)+(∫ r in Ioi (0:ℝ), c₂*C₂ r) := by
+    exact integral_add (iR.add i1) i2
+  have he₁ : (∫ r in Ioi (0:ℝ), R r+c₁*C₁ r) =
+      (∫ r in Ioi (0:ℝ), R r)+(∫ r in Ioi (0:ℝ), c₁*C₁ r) := by
+    exact integral_add iR i1
+  rw [he₂,he₁,integral_const_mul,integral_const_mul]
   have hb1 : |c₁*(∫ r in Ioi (0:ℝ), C₁ r)| ≤ |c₁| *(K/a) := by
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left bC₁ (abs_nonneg _)
@@ -3048,7 +3051,7 @@ theorem r56_cubic_center_integral (tau K : ℝ) (ht : 0 < tau) (hK : 0 ≤ K)
   have hb : ∀ᵐ r ∂volume.restrict (Ioc (0:ℝ) 1), ‖F r‖ ≤ G r := by
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with r hr
     let a := r+tau^2
-    have ha : 0 < a := by unfold a; positivity
+    have ha : 0 < a := add_pos_of_pos_of_nonneg hr.1 (sq_nonneg tau)
     have hsr : 0 < Real.sqrt r := Real.sqrt_pos.2 hr.1
     have hsq : r^2 ≤ a^2 :=
       pow_le_pow_left₀ hr.1.le (by unfold a; linarith [sq_nonneg tau]) 2
