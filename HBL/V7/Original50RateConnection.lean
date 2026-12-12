@@ -3731,7 +3731,7 @@ theorem r62_mixed_initial_halfline (tau B m₀ : ℝ)
   have hGint : (∫ r in Ioi (1:ℝ), G r) = (17/3)*tau^4 := by
     unfold G
     rw [integral_const_mul,integral_Ioi_rpow_of_lt (a := -4) (by norm_num) (by norm_num)]
-    norm_num <;> ring
+    norm_num; ring
   have htailb : |∫ r in Ioi (1:ℝ), F r| ≤ (17/3)*tau^2 := by
     have ht2 : tau^2 ≤ 1 := by
       simpa only [one_pow] using pow_le_pow_left₀ ht.le ht1 2
