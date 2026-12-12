@@ -3181,3 +3181,81 @@ theorem r58_center_map_split (tau : ℝ) (ht : 0 < tau)
 #print axioms r58_center_map_split
 end HBL.V7.Item50
 end
+
+
+/-! Direct final calibration assembly. The inputs are bounds for the
+two concrete spatial integrals, not a postulated bound for the
+center map or a fixed point. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+def r58PureIntegral (tau : ℝ) (A A₂ chi theta : ℝ → ℝ) (z : ℝ) : ℝ :=
+  (4*Real.pi*hartreeKappa)/(tau^2)*
+    (∫ r in Ioi (0:ℝ), r56PureDensity (tau^2) z A A₂ chi theta r)
+
+def r58MixedIntegral (tau : ℝ) (p : ℝ → ℝ → ℝ) (w : ℝ → ℂ) (z : ℝ) : ℝ :=
+  (4*Real.pi*hartreeKappa)*(∫ r in Ioi (0:ℝ), r54MixedDensity tau (p z r) (w r))
+
+theorem r58_calibration_from_integrals (tau C m : ℝ)
+    (A A₂ chi theta : ℝ → ℝ) (p : ℝ → ℝ → ℝ) (w : ℝ → ℂ)
+    (ht : 0 < tau) (ht1 : tau ≤ 1) (hC : 0 ≤ C)
+    (ha : C*tau^2 ≤ 1/2) (hk : C*tau ≤ 1/2)
+    (hb : ∀ z, |z-m| ≤ 1 → ∀ r, tau^2*p z (tau^2*r) =
+      bubble r+r56G (tau^2) z A chi r+r56H (tau^2) z A₂ theta r)
+    (hiS : ∀ z, |z-m| ≤ 1 →
+      IntegrableOn (r56PureDensity (tau^2) z A A₂ chi theta) (Ioi (0:ℝ)))
+    (hiM : ∀ z, |z-m| ≤ 1 →
+      IntegrableOn (fun r => r54MixedDensity tau (p z r) (w r)) (Ioi (0:ℝ)))
+    (hS0 : |r58PureIntegral tau A A₂ chi theta m| ≤ (C/2)*tau^2)
+    (hM0 : |r58MixedIntegral tau p w m-m| ≤ (C/2)*tau^2)
+    (hS : ∀ x y, |x-m| ≤ 1 → |y-m| ≤ 1 →
+      |r58PureIntegral tau A A₂ chi theta x-r58PureIntegral tau A A₂ chi theta y|
+        ≤ (C/2)*tau^2*|x-y|)
+    (hM : ∀ x y, |x-m| ≤ 1 → |y-m| ≤ 1 →
+      |r58MixedIntegral tau p w x-r58MixedIntegral tau p w y|
+        ≤ (C/2)*tau*|x-y|) :
+    let V := r58ActualAnsatz tau p w
+    let z := r53Three (r53CenterMap (tau^2) A A₂ V) m
+    |z-m| ≤ 2*C*tau^2 ∧
+      Integrable (fun x : Item14.X =>
+        physicalHartreeKernel x*r53CenterDensity (tau^2) A A₂ V z ‖x‖) ∧
+      |hartreeKappa*(∫ x : Item14.X,
+        physicalHartreeKernel x*r53CenterDensity (tau^2) A A₂ V z ‖x‖)
+        -tau^2*z| ≤ C^4*tau^7 := by
+  let V := r58ActualAnsatz tau p w
+  let F := r53CenterMap (tau^2) A A₂ V
+  let S := r58PureIntegral tau A A₂ chi theta
+  let M := r58MixedIntegral tau p w
+  have hsplit (z : ℝ) (hz : |z-m| ≤ 1) :
+      IntegrableOn (r53CenterDensity (tau^2) A A₂ V z) (Ioi (0:ℝ)) ∧
+      F z = S z+M z :=
+    r58_center_map_split tau ht A A₂ chi theta p w z (hb z hz) (hiS z hz) (hiM z hz)
+  have hinit : |F m-m| ≤ C*tau^2 := by
+    rw [(hsplit m (by simp)).2,add_sub_assoc]
+    calc
+      _ ≤ |S m|+|M m-m| := abs_add_le _ _
+      _ ≤ (C/2)*tau^2+(C/2)*tau^2 := add_le_add hS0 hM0
+      _ = _ := by ring
+  have hlip (x y : ℝ) (hx : |x-m| ≤ 1) (hy : |y-m| ≤ 1) :
+      |F x-F y| ≤ (C*tau)*|x-y| := by
+    rw [(hsplit x hx).2,(hsplit y hy).2,
+      show S x+M x-(S y+M y)=(S x-S y)+(M x-M y) by ring]
+    have ht2 : tau^2 ≤ tau := by
+      nlinarith [mul_nonneg ht.le (sub_nonneg.mpr ht1)]
+    calc
+      _ ≤ |S x-S y|+|M x-M y| := abs_add_le _ _
+      _ ≤ (C/2)*tau^2*|x-y|+(C/2)*tau*|x-y| :=
+        add_le_add (hS x y hx hy) (hM x y hx hy)
+      _ ≤ (C/2)*tau*|x-y|+(C/2)*tau*|x-y| :=
+        add_le_add_right
+          (mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_left ht2 (by positivity)) (abs_nonneg _)) _
+      _ = _ := by ring
+  exact r53_actual_center_defect tau C m A A₂ V ht hC ha hk hinit hlip
+    (fun z hz => (hsplit z hz).1)
+
+#print axioms r58_calibration_from_integrals
+end HBL.V7.Item50
+end
