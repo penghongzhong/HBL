@@ -3633,8 +3633,13 @@ theorem r61_mixed_initial_integral (tau K : ℝ)
     have hh : (∫ r in S, c+b*H r) =
         (∫ _ in S, c)+(∫ r in S, b*H r) := integral_add hci hbi
     change (∫ r in S, c+b*H r) = _
-    rw [hh,integral_const_mul]
-    simp [S,integral_const,measureReal_def,Measure.restrict_apply,Real.volume_Ioc]
+    rw [hh]
+    have hmass : (∫ _ in S, c) = c := by
+      simp [S,integral_const,measureReal_def,Measure.restrict_apply,Real.volume_Ioc]
+    rw [hmass]
+    have hscale : (∫ r in S, b*H r) = b*(∫ r in S, H r) :=
+      integral_const_mul b H
+    rw [hscale]
   have hFb : |∫ r in S, F r| ≤ 66*K^4*tau^2 := by
     calc
       _ ≤ ∫ r in S, ‖F r‖ := by
