@@ -2769,3 +2769,261 @@ theorem r55_integrated_pure_remainder (M B d : ℝ) (hM : 0 < M)
 #print axioms r55_integrated_pure_remainder
 end HBL.V7.Item50
 end
+
+
+/-! R56: retain the untruncated subtraction in the actual center
+density. The two cutoff coefficients are integrated against the true
+bubble; the pure quartic estimate R55 is then applied to the exact
+full density, rather than dropping these coefficients. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+private theorem r56_integral_major (f g : ℝ → ℝ) (hf : Measurable f)
+    (hg : IntegrableOn g (Ioi (0:ℝ)))
+    (hb : ∀ r > 0, |f r| ≤ g r) :
+    IntegrableOn f (Ioi (0:ℝ)) ∧
+      |∫ r in Ioi (0:ℝ), f r| ≤ ∫ r in Ioi (0:ℝ), g r := by
+  have he : ∀ᵐ r ∂volume.restrict (Ioi (0:ℝ)), ‖f r‖ ≤ g r := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+    rw [Real.norm_eq_abs]
+    exact hb r hr
+  have hi : IntegrableOn f (Ioi (0:ℝ)) :=
+    hg.mono' hf.aestronglyMeasurable.restrict he
+  refine ⟨hi,?_⟩
+  calc
+    _ ≤ ∫ r in Ioi (0:ℝ), ‖f r‖ := by
+      rw [← Real.norm_eq_abs]
+      exact norm_integral_le_integral_norm f
+    _ ≤ _ := integral_mono_ae hi.norm hg he
+
+private theorem r56_bubble_nonneg (r : ℝ) : 0 ≤ bubble r := by
+  unfold bubble
+  positivity
+
+private theorem r56_bubble_one (r : ℝ) : bubble r ≤ 1 :=
+  (le_abs_self _).trans (bubble_abs_le_one r)
+
+private theorem r56_bubble_radial_bound (r : ℝ) (hr : 0 ≤ r) :
+    (1+r)*bubble r ≤ 2 := by
+  have hw := r56_bubble_nonneg r
+  have hsq : (r*bubble r)^2 ≤ 1 := by
+    rw [mul_pow,bubble_sq,← div_eq_mul_inv]
+    exact (div_le_iff₀ (by positivity : 0 < 1+r^2)).2 (by linarith)
+  have hrw : r*bubble r ≤ 1 := by
+    apply (sq_le_sq₀ (mul_nonneg hr hw) zero_le_one).mp
+    simpa only [one_pow] using hsq
+  linarith only [hrw,r56_bubble_one r]
+
+def r56CutoffLinear (A chi : ℝ → ℝ) (r : ℝ) : ℝ :=
+  bubble r^3*(chi r-1)*A r
+
+def r56CutoffQuadratic (A A₂ chi theta : ℝ → ℝ) (r : ℝ) : ℝ :=
+  4*bubble r^3*(theta r-1)*A₂ r+
+    6*bubble r^2*(chi r^2-1)*(A r)^2
+
+/-- The three actual cutoff errors of the center subtraction, grouped
+into the linear and quadratic parameter coefficients. No limit or
+asymptotic expansion of A2 is used. -/
+theorem r56_cutoff_integrals (K a : ℝ) (hK : 0 ≤ K) (ha : 0 < a)
+    (A A₂ chi theta : ℝ → ℝ)
+    (mA : Measurable A) (mA₂ : Measurable A₂)
+    (mc : Measurable chi) (mt : Measurable theta)
+    (hA : ∀ r > 0, |A r| ≤ K)
+    (hA₂ : ∀ r > 0, |A₂ r| ≤ K*(1+r))
+    (hc : ∀ r > 0, 0 ≤ chi r ∧ chi r ≤ 1)
+    (ht : ∀ r > 0, 0 ≤ theta r ∧ theta r ≤ 1)
+    (hc1 : ∀ r ∈ Ioc (0:ℝ) a, chi r=1) :
+    (IntegrableOn (r56CutoffLinear A chi) (Ioi (0:ℝ)) ∧
+      |∫ r in Ioi (0:ℝ), r56CutoffLinear A chi r| ≤ K/a) ∧
+    (IntegrableOn (r56CutoffQuadratic A A₂ chi theta) (Ioi (0:ℝ)) ∧
+      |∫ r in Ioi (0:ℝ), r56CutoffQuadratic A A₂ chi theta r| ≤
+        (8*K+6*K^2)*(Real.pi/2)) := by
+  have mw : Measurable bubble := bubble_contDiff_infty.continuous.measurable
+  have hW : IntegrableOn (fun r : ℝ => bubble r^2) (Ioi (0:ℝ)) := by
+    simp_rw [bubble_sq]
+    exact integrable_inv_one_add_sq.integrableOn
+  let U : ℝ → ℝ := (Ioi a).indicator (fun r => K*r^(-2:ℝ))
+  have hU0 : IntegrableOn (fun r : ℝ => K*r^(-2:ℝ)) (Ioi a) :=
+    (integrableOn_Ioi_rpow_of_lt (by norm_num : (-2:ℝ) < -1) ha).const_mul K
+  have hU : IntegrableOn U (Ioi (0:ℝ)) :=
+    (hU0.integrable_indicator measurableSet_Ioi).integrableOn
+  have hUint : (∫ r in Ioi (0:ℝ), U r) = K/a := by
+    unfold U
+    have he : Ioi (0:ℝ) ∩ Ioi a = Ioi a := by
+      ext r
+      exact ⟨fun h => h.2,fun h => ⟨ha.trans h,h⟩⟩
+    rw [setIntegral_indicator measurableSet_Ioi,he,integral_const_mul,
+      integral_Ioi_rpow_of_lt (a := -2) (by norm_num) ha,
+      show (-2:ℝ)+1 = -1 by norm_num,Real.rpow_neg ha.le,Real.rpow_one]
+    ring
+  have hm1 : Measurable (r56CutoffLinear A chi) := by
+    unfold r56CutoffLinear
+    fun_prop
+  have hm2 : Measurable (r56CutoffQuadratic A A₂ chi theta) := by
+    unfold r56CutoffQuadratic
+    fun_prop
+  have h1 (r : ℝ) (hr : 0 < r) : |r56CutoffLinear A chi r| ≤ U r := by
+    by_cases h : r ≤ a
+    · unfold r56CutoffLinear U
+      rw [hc1 r ⟨hr,h⟩,sub_self,mul_zero,zero_mul,abs_zero,
+        indicator_of_notMem (show r ∉ Ioi a from not_lt_of_ge h)]
+    · have hw := r56_bubble_nonneg r
+      have hw3 : bubble r^3 ≤ r^(-2:ℝ) := by
+        calc
+          _ = bubble r^2*bubble r := by ring
+          _ ≤ bubble r^2*1 :=
+            mul_le_mul_of_nonneg_left (r56_bubble_one r) (sq_nonneg _)
+          _ = (1+r^2)⁻¹ := by rw [mul_one,bubble_sq]
+          _ ≤ (r^2)⁻¹ := by
+            simpa only [one_div] using
+              one_div_le_one_div_of_le (sq_pos_of_pos hr)
+                (by linarith : r^2 ≤ 1+r^2)
+          _ = _ := by rw [Real.rpow_neg hr.le,Real.rpow_two]
+      have hc' : |chi r-1| ≤ 1 := abs_le.mpr
+        ⟨by linarith [(hc r hr).1],by linarith [(hc r hr).2]⟩
+      unfold r56CutoffLinear U
+      rw [indicator_of_mem (show r ∈ Ioi a from lt_of_not_ge h),
+        abs_mul,abs_mul,abs_of_nonneg (pow_nonneg hw 3)]
+      calc
+        _ ≤ (bubble r^3*1)*K := mul_le_mul
+          (mul_le_mul_of_nonneg_left hc' (pow_nonneg hw 3))
+          (hA r hr) (abs_nonneg _) (by positivity)
+        _ = K*bubble r^3 := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left hw3 hK
+  have h2 (r : ℝ) (hr : 0 < r) :
+      |r56CutoffQuadratic A A₂ chi theta r| ≤
+        (8*K+6*K^2)*bubble r^2 := by
+    have hw := r56_bubble_nonneg r
+    have ht' : |theta r-1| ≤ 1 := abs_le.mpr
+      ⟨by linarith [(ht r hr).1],by linarith [(ht r hr).2]⟩
+    have hc2 : chi r^2 ≤ 1 := by
+      simpa only [one_pow] using
+        pow_le_pow_left₀ (hc r hr).1 (hc r hr).2 2
+    have hc' : |chi r^2-1| ≤ 1 :=
+      abs_le.mpr ⟨by linarith [sq_nonneg (chi r)],by linarith⟩
+    have hAsq : (A r)^2 ≤ K^2 := by
+      have hh := pow_le_pow_left₀ (abs_nonneg (A r)) (hA r hr) 2
+      rwa [sq_abs] at hh
+    have hf : |4*bubble r^3*(theta r-1)*A₂ r| ≤ 8*K*bubble r^2 := by
+      simp only [abs_mul,abs_of_nonneg (by norm_num : 0 ≤ (4:ℝ)),
+        abs_of_nonneg (pow_nonneg hw 3)]
+      calc
+        _ ≤ (4*bubble r^3*1)*(K*(1+r)) := mul_le_mul
+          (mul_le_mul_of_nonneg_left ht' (by positivity))
+          (hA₂ r hr) (abs_nonneg _) (by positivity)
+        _ = (4*K*bubble r^2)*((1+r)*bubble r) := by ring
+        _ ≤ (4*K*bubble r^2)*2 :=
+          mul_le_mul_of_nonneg_left (r56_bubble_radial_bound r hr.le) (by positivity)
+        _ = _ := by ring
+    have hg : |6*bubble r^2*(chi r^2-1)*(A r)^2| ≤ 6*K^2*bubble r^2 := by
+      simp only [abs_mul,abs_of_nonneg (by norm_num : 0 ≤ (6:ℝ)),
+        abs_of_nonneg (sq_nonneg (bubble r)),abs_of_nonneg (sq_nonneg (A r))]
+      calc
+        _ ≤ (6*bubble r^2*1)*K^2 := mul_le_mul
+          (mul_le_mul_of_nonneg_left hc' (by positivity)) hAsq
+          (sq_nonneg _) (by positivity)
+        _ = _ := by ring
+    unfold r56CutoffQuadratic
+    exact (abs_add_le _ _).trans ((add_le_add hf hg).trans_eq (by ring))
+  obtain ⟨i1,b1⟩ := r56_integral_major _ U hm1 hU h1
+  obtain ⟨i2,b2⟩ := r56_integral_major _ _ hm2 (hW.const_mul (8*K+6*K^2)) h2
+  rw [hUint] at b1
+  rw [integral_const_mul] at b2
+  simp_rw [bubble_sq] at b2
+  rw [first_rational_integral] at b2
+  exact ⟨⟨i1,b1⟩,⟨i2,b2⟩⟩
+
+def r56G (L z : ℝ) (A chi : ℝ → ℝ) (r : ℝ) : ℝ :=
+  L*z*chi r*A r
+
+def r56H (L z : ℝ) (A₂ theta : ℝ → ℝ) (r : ℝ) : ℝ :=
+  (L*z)^2*theta r*A₂ r
+
+/-- The actual pure real center density, with the untruncated
+subtraction retained. It is exactly r53CenterDensity with the
+complex radiation set to zero. -/
+def r56PureDensity (L z : ℝ) (A A₂ chi theta : ℝ → ℝ) (r : ℝ) : ℝ :=
+  (bubble r+r56G L z A chi r+r56H L z A₂ theta r)^4-bubble r^4-
+    4*bubble r^3*(L*z*A r+(L*z)^2*A₂ r)-
+    6*(L*z)^2*bubble r^2*(A r)^2
+
+theorem r56_pure_density_exact (L z : ℝ) (A A₂ chi theta : ℝ → ℝ) (r : ℝ) :
+    r56PureDensity L z A A₂ chi theta r =
+      r55PureRemainder (bubble r) (r56G L z A chi r) (r56H L z A₂ theta r)+
+      4*L*z*r56CutoffLinear A chi r+(L*z)^2*r56CutoffQuadratic A A₂ chi theta r := by
+  unfold r56PureDensity r55PureRemainder r56G r56H r56CutoffLinear r56CutoffQuadratic
+  ring
+
+/-- Full actual pure-center difference, including all cutoff
+subtractions. The amplitude envelopes refer to the displayed
+g and h, not to an assumed estimate of the center integral. -/
+theorem r56_full_pure_difference (L z y K a M B : ℝ)
+    (hK : 0 ≤ K) (ha : 0 < a) (hM : 0 < M) (hB : 0 ≤ B)
+    (A A₂ chi theta : ℝ → ℝ)
+    (mA : Measurable A) (mA₂ : Measurable A₂)
+    (mc : Measurable chi) (mt : Measurable theta)
+    (hA : ∀ r > 0, |A r| ≤ K)
+    (hA₂ : ∀ r > 0, |A₂ r| ≤ K*(1+r))
+    (hc : ∀ r > 0, 0 ≤ chi r ∧ chi r ≤ 1)
+    (ht : ∀ r > 0, 0 ≤ theta r ∧ theta r ≤ 1)
+    (hc1 : ∀ r ∈ Ioc (0:ℝ) a, chi r=1)
+    (hb : ∀ r ∈ Ioc (0:ℝ) M,
+      |r56G L z A chi r| ≤ B ∧ |r56H L z A₂ theta r| ≤ B ∧
+      |r56G L y A chi r| ≤ B ∧ |r56H L y A₂ theta r| ≤ B ∧
+      |r56G L z A chi r-r56G L y A chi r| ≤ B*|z-y| ∧
+      |r56H L z A₂ theta r-r56H L y A₂ theta r| ≤ B*|z-y|)
+    (hout : ∀ r > M, chi r=0 ∧ theta r=0) :
+    IntegrableOn (fun r => r56PureDensity L z A A₂ chi theta r-
+      r56PureDensity L y A A₂ chi theta r) (Ioi (0:ℝ)) ∧
+    |∫ r in Ioi (0:ℝ), r56PureDensity L z A A₂ chi theta r-
+      r56PureDensity L y A A₂ chi theta r| ≤
+      36*B^2*|z-y| *(Real.pi/2)+(96*B^3*|z-y| +64*B^4*|z-y|)*M+
+      |4*L*(z-y)| *(K/a)+
+      |L^2*(z^2-y^2)| *((8*K+6*K^2)*(Real.pi/2)) := by
+  let R : ℝ → ℝ := fun r =>
+    r55PureRemainder (bubble r) (r56G L z A chi r) (r56H L z A₂ theta r)-
+    r55PureRemainder (bubble r) (r56G L y A chi r) (r56H L y A₂ theta r)
+  let C₁ := r56CutoffLinear A chi
+  let C₂ := r56CutoffQuadratic A A₂ chi theta
+  let c₁ := 4*L*(z-y)
+  let c₂ := L^2*(z^2-y^2)
+  have mg (x : ℝ) : Measurable (r56G L x A chi) := by unfold r56G; fun_prop
+  have mh (x : ℝ) : Measurable (r56H L x A₂ theta) := by unfold r56H; fun_prop
+  obtain ⟨hR,bR⟩ := r55_integrated_pure_remainder M B |z-y| hM hB
+    (abs_nonneg _) (r56G L z A chi) (r56H L z A₂ theta)
+    (r56G L y A chi) (r56H L y A₂ theta) (mg z) (mh z) (mg y) (mh y) hb
+    (fun r hr => by
+      obtain ⟨h1,h2⟩ := hout r hr
+      simp [r56G,r56H,h1,h2])
+  obtain ⟨⟨hC₁,bC₁⟩,⟨hC₂,bC₂⟩⟩ :=
+    r56_cutoff_integrals K a hK ha A A₂ chi theta mA mA₂ mc mt hA hA₂ hc ht hc1
+  have he : (fun r => r56PureDensity L z A A₂ chi theta r-
+      r56PureDensity L y A A₂ chi theta r) =
+      fun r => R r+c₁*C₁ r+c₂*C₂ r := by
+    funext r
+    rw [r56_pure_density_exact,r56_pure_density_exact]
+    unfold R c₁ c₂ C₁ C₂
+    ring
+  rw [he]
+  have i1 : IntegrableOn (fun r => c₁*C₁ r) (Ioi (0:ℝ)) := hC₁.const_mul _
+  have i2 : IntegrableOn (fun r => c₂*C₂ r) (Ioi (0:ℝ)) := hC₂.const_mul _
+  have iR : IntegrableOn R (Ioi (0:ℝ)) := hR
+  refine ⟨(iR.add i1).add i2,?_⟩
+  rw [integral_add (iR.add i1) i2,integral_add iR i1,
+    integral_const_mul,integral_const_mul]
+  have hb1 : |c₁*(∫ r in Ioi (0:ℝ), C₁ r)| ≤ |c₁| *(K/a) := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left bC₁ (abs_nonneg _)
+  have hb2 : |c₂*(∫ r in Ioi (0:ℝ), C₂ r)| ≤ |c₂| *((8*K+6*K^2)*(Real.pi/2)) := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left bC₂ (abs_nonneg _)
+  exact (abs_add_le _ _).trans
+    (add_le_add ((abs_add_le _ _).trans (add_le_add bR hb1)) hb2)
+
+#print axioms r56_cutoff_integrals
+#print axioms r56_pure_density_exact
+#print axioms r56_full_pure_difference
+end HBL.V7.Item50
+end
