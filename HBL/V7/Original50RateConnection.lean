@@ -3418,3 +3418,162 @@ theorem r59_pure_scaled_difference (L K Z r₀ z y : ℝ)
 #print axioms r59_pure_scaled_difference
 end HBL.V7.Item50
 end
+
+
+/-! R61: the initial mixed center expansion, using only the low-order
+radiation envelopes and the weighted approximation of the real base. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+
+def r61LinearDensity (tau q : ℝ) (w e : ℂ) : ℝ :=
+  ‖w‖^4+4*tau*‖w‖^2*(w.re*e.re+w.im*e.im+q*w.re)
+
+set_option maxHeartbeats 1000000 in
+theorem r61_mixed_initial_pointwise (tau r K p q : ℝ) (z w e : ℂ)
+    (ht : 0 ≤ tau) (ht1 : tau ≤ 1) (hr : 0 < r) (hr1 : r ≤ 1)
+    (hK : 0 ≤ K) (hp : r*|p| ≤ K)
+    (hz : ‖z‖ ≤ K*r) (hw : ‖w‖ ≤ K*r)
+    (he : ‖e‖ ≤ K)
+    (hrem : ‖z-w-(tau:ℂ)*e‖ ≤ K*tau^2) :
+    |r54MixedDensity tau p z-r61LinearDensity tau q w e-
+      4*tau^3*p^3*z.re| ≤
+      62*K^4*tau^2+4*tau*K^3*(r^3*|p-q|) := by
+  have ht2 : tau^2 ≤ tau := by nlinarith [mul_nonneg ht (sub_nonneg.mpr ht1)]
+  have hd : ‖z-w‖ ≤ 2*K*tau := by
+    calc
+      _ = ‖(z-w-(tau:ℂ)*e)+(tau:ℂ)*e‖ := by congr 1; ring
+      _ ≤ ‖z-w-(tau:ℂ)*e‖+‖(tau:ℂ)*e‖ := norm_add_le _ _
+      _ ≤ K*tau^2+tau*K := by
+        rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg ht]
+        exact add_le_add hrem (mul_le_mul_of_nonneg_left he ht)
+      _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left ht2 hK]
+  have hzr := (Complex.abs_re_le_norm z).trans hz
+  have hwr := (Complex.abs_re_le_norm w).trans hw
+  have hwi := (Complex.abs_im_le_norm w).trans hw
+  have hdr := (Complex.abs_re_le_norm (z-w)).trans hd
+  have hnr : |‖z‖^2-‖w‖^2| ≤ 4*K^2*tau*r := by
+    rw [show ‖z‖^2-‖w‖^2=(‖z‖-‖w‖)*(‖z‖+‖w‖) by ring,
+      abs_mul,abs_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
+    calc
+      _ ≤ (2*K*tau)*(2*K*r) := mul_le_mul
+        ((abs_norm_sub_norm_le z w).trans hd) (by linarith only [hz,hw])
+        (add_nonneg (norm_nonneg _) (norm_nonneg _)) (by positivity)
+      _ = _ := by ring
+  let B := w.re*e.re+w.im*e.im
+  let u := z-w-(tau:ℂ)*e
+  have hu : ‖u‖ ≤ K*tau^2 := hrem
+  have huR := (Complex.abs_re_le_norm u).trans hu
+  have huI := (Complex.abs_im_le_norm u).trans hu
+  have hdot : |w.re*u.re+w.im*u.im| ≤ 2*K^2*tau^2*r := by
+    calc
+      _ ≤ |w.re*u.re| +|w.im*u.im| := abs_add_le _ _
+      _ ≤ (K*r)*(K*tau^2)+(K*r)*(K*tau^2) := by
+        rw [abs_mul,abs_mul]
+        exact add_le_add (mul_le_mul hwr huR (abs_nonneg _) (by positivity))
+          (mul_le_mul hwi huI (abs_nonneg _) (by positivity))
+      _ = _ := by ring
+  have hd2 : ‖z-w‖^2 ≤ (2*K*tau)^2 :=
+    pow_le_pow_left₀ (norm_nonneg _) hd 2
+  have hlin : |‖z‖^2-‖w‖^2-2*tau*B| ≤ 8*K^2*tau^2 := by
+    have hident : ‖z‖^2-‖w‖^2-2*tau*B =
+        ‖z-w‖^2+2*(w.re*u.re+w.im*u.im) := by
+      unfold B u
+      simp only [Complex.sq_norm,Complex.normSq_apply,Complex.sub_re,Complex.sub_im,
+        Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im]
+      ring
+    rw [hident]
+    calc
+      _ ≤ |‖z-w‖^2| +|2*(w.re*u.re+w.im*u.im)| := abs_add_le _ _
+      _ ≤ (2*K*tau)^2+2*(2*K^2*tau^2*r) := by
+        rw [abs_of_nonneg (sq_nonneg ‖z-w‖),abs_mul,abs_of_nonneg (by norm_num : 0 ≤ (2:ℝ))]
+        exact add_le_add hd2 (mul_le_mul_of_nonneg_left hdot (by norm_num))
+      _ ≤ _ := by nlinarith only [mul_le_mul_of_nonneg_left hr1 (show 0 ≤ 4*K^2*tau^2 by positivity)]
+  have hw2 : ‖w‖^2 ≤ K^2*r^2 := by
+    simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hw 2
+  have hz2 : ‖z‖^2 ≤ K^2*r^2 := by
+    simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hz 2
+  have hr2 : r^2 ≤ 1 := by nlinarith [mul_nonneg hr.le (sub_nonneg.mpr hr1)]
+  have hq4 : |‖z‖^4-‖w‖^4-4*tau*‖w‖^2*B| ≤ 32*K^4*tau^2 := by
+    rw [show ‖z‖^4-‖w‖^4-4*tau*‖w‖^2*B =
+      (‖z‖^2-‖w‖^2)^2+2*‖w‖^2*(‖z‖^2-‖w‖^2-2*tau*B) by ring]
+    calc
+      _ ≤ |(‖z‖^2-‖w‖^2)^2| +|2*‖w‖^2*(‖z‖^2-‖w‖^2-2*tau*B)| := abs_add_le _ _
+      _ ≤ (4*K^2*tau*r)^2+2*(K^2*r^2)*(8*K^2*tau^2) := by
+        rw [abs_pow,abs_mul,abs_of_nonneg (by positivity : 0 ≤ 2*‖w‖^2)]
+        exact add_le_add (pow_le_pow_left₀ (abs_nonneg _) hnr 2)
+          (mul_le_mul (mul_le_mul_of_nonneg_left hw2 (by norm_num)) hlin (abs_nonneg _) (by positivity))
+      _ = 32*K^4*tau^2*r^2 := by ring
+      _ ≤ _ := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hr2 (show 0 ≤ 32*K^4*tau^2 by positivity)
+  have hcubic : |‖z‖^2*z.re-‖w‖^2*w.re| ≤ 6*K^3*tau*r^2 := by
+    rw [show ‖z‖^2*z.re-‖w‖^2*w.re =
+      (‖z‖^2-‖w‖^2)*z.re+‖w‖^2*(z.re-w.re) by ring]
+    calc
+      _ ≤ |(‖z‖^2-‖w‖^2)*z.re| +|‖w‖^2*(z.re-w.re)| := abs_add_le _ _
+      _ ≤ (4*K^2*tau*r)*(K*r)+(K^2*r^2)*(2*K*tau) := by
+        rw [abs_mul,abs_mul,abs_of_nonneg (sq_nonneg ‖w‖)]
+        exact add_le_add (mul_le_mul hnr hzr (abs_nonneg _) (by positivity))
+          (mul_le_mul hw2 (by simpa only [Complex.sub_re] using hdr) (abs_nonneg _) (by positivity))
+      _ = _ := by ring
+  have hw3 : ‖w‖^2*|w.re| ≤ K^3*r^3 :=
+    (mul_le_mul hw2 hwr (abs_nonneg _) (by positivity)).trans_eq (by ring)
+  have hp1 : |p| *r ≤ K := by rwa [mul_comm]
+  have hc : |p*(‖z‖^2*z.re-‖w‖^2*w.re)| ≤ 6*K^4*tau := by
+    rw [abs_mul]
+    calc
+      _ ≤ |p| *(6*K^3*tau*r^2) := mul_le_mul_of_nonneg_left hcubic (abs_nonneg _)
+      _ = (6*K^3*tau*r)*(|p| *r) := by ring
+      _ ≤ (6*K^3*tau*r)*K := mul_le_mul_of_nonneg_left hp1 (by positivity)
+      _ = (6*K^4*tau)*r := by ring
+      _ ≤ _ := by simpa only [mul_one] using mul_le_mul_of_nonneg_left hr1 (show 0 ≤ 6*K^4*tau by positivity)
+  have hbase : |(p-q)*‖w‖^2*w.re| ≤ K^3*(r^3*|p-q|) := by
+    rw [show (p-q)*‖w‖^2*w.re=(p-q)*(‖w‖^2*w.re) by ring,
+      abs_mul,abs_mul,abs_of_nonneg (sq_nonneg ‖w‖)]
+    exact (mul_le_mul_of_nonneg_left hw3 (abs_nonneg _)).trans_eq (by ring)
+  have hcross : |4*tau*p*‖z‖^2*z.re-4*tau*q*‖w‖^2*w.re| ≤
+      24*K^4*tau^2+4*tau*K^3*(r^3*|p-q|) := by
+    rw [show 4*tau*p*‖z‖^2*z.re-4*tau*q*‖w‖^2*w.re =
+      (4*tau)*(p*(‖z‖^2*z.re-‖w‖^2*w.re)+(p-q)*‖w‖^2*w.re) by ring,
+      abs_mul,abs_of_nonneg (by positivity : 0 ≤ 4*tau)]
+    calc
+      _ ≤ (4*tau)*(|p*(‖z‖^2*z.re-‖w‖^2*w.re)| +|(p-q)*‖w‖^2*w.re|) :=
+        mul_le_mul_of_nonneg_left (abs_add_le _ _) (by positivity)
+      _ ≤ (4*tau)*(6*K^4*tau+K^3*(r^3*|p-q|)) :=
+        mul_le_mul_of_nonneg_left (add_le_add hc hbase) (by positivity)
+      _ = _ := by ring
+  have hzr2 : z.re^2 ≤ K^2*r^2 := by
+    simpa only [sq_abs,mul_pow] using pow_le_pow_left₀ (abs_nonneg _) hzr 2
+  have hp2 : p^2*r^2 ≤ K^2 := by
+    have h := pow_le_pow_left₀ (mul_nonneg (abs_nonneg p) hr.le) hp1 2
+    simpa only [mul_pow,sq_abs] using h
+  have hquad : |tau^2*p^2*(2*‖z‖^2+4*z.re^2)| ≤ 6*K^4*tau^2 := by
+    rw [abs_of_nonneg (by positivity)]
+    calc
+      _ ≤ tau^2*p^2*(6*K^2*r^2) := mul_le_mul_of_nonneg_left
+        (by linarith only [hz2,hzr2]) (by positivity)
+      _ = (6*K^2*tau^2)*(p^2*r^2) := by ring
+      _ ≤ (6*K^2*tau^2)*K^2 := mul_le_mul_of_nonneg_left hp2 (by positivity)
+      _ = _ := by ring
+  rw [r54_mixed_density_expand]
+  unfold r61LinearDensity
+  change |‖z‖^4+4*tau*p*‖z‖^2*z.re+
+    tau^2*p^2*(2*‖z‖^2+4*z.re^2)+4*tau^3*p^3*z.re-
+    (‖w‖^4+4*tau*‖w‖^2*(B+q*w.re))-4*tau^3*p^3*z.re| ≤ _
+  rw [show ‖z‖^4+4*tau*p*‖z‖^2*z.re+
+    tau^2*p^2*(2*‖z‖^2+4*z.re^2)+4*tau^3*p^3*z.re-
+    (‖w‖^4+4*tau*‖w‖^2*(B+q*w.re))-4*tau^3*p^3*z.re =
+    (‖z‖^4-‖w‖^4-4*tau*‖w‖^2*B)+
+    (4*tau*p*‖z‖^2*z.re-4*tau*q*‖w‖^2*w.re)+
+    tau^2*p^2*(2*‖z‖^2+4*z.re^2) by ring]
+  calc
+    _ ≤ |‖z‖^4-‖w‖^4-4*tau*‖w‖^2*B| +
+      |4*tau*p*‖z‖^2*z.re-4*tau*q*‖w‖^2*w.re| +
+      |tau^2*p^2*(2*‖z‖^2+4*z.re^2)| :=
+      (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
+    _ ≤ 32*K^4*tau^2+(24*K^4*tau^2+4*tau*K^3*(r^3*|p-q|))+6*K^4*tau^2 :=
+      add_le_add (add_le_add hq4 hcross) hquad
+    _ = _ := by ring
+
+#print axioms r61_mixed_initial_pointwise
+end HBL.V7.Item50
+end
