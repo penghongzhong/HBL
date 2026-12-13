@@ -4297,3 +4297,37 @@ theorem r66_density_weighted_tail (tau K D U B : ℝ)
 #print axioms r66_density_weighted_tail
 end HBL.V7.Item50
 end
+
+
+/-! R67: use the three actual R37 density regions in the Cartesian
+centered far convolution. No separate weighted tail integral bound
+or integrability is assumed. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+
+theorem r67_centered_far_from_density (tau K D U B A : ℝ)
+    (ht : 0 < tau) (hK : 0 ≤ K) (hD : 1 ≤ D) (hDU : D ≤ U)
+    (hDinv : D⁻¹ ≤ 2*tau) (hU : tau^2*U ≤ B) (hB : 0 ≤ B)
+    (hA : 1 < A) (f : ℝ → ℝ) (hf : Measurable f) (x : Item14.X)
+    (hx : 2*‖x‖ ≤ A)
+    (hinner : ∀ r > 1, r ≤ D → |f r| ≤ K*tau^2*(1+r))
+    (hmiddle : ∀ r > D, r ≤ U → |f r| ≤ K*(1+tau^3*r^2+tau^5*r^3))
+    (htail : ∀ r > U, |f r| ≤ K) :
+    Integrable (r65CenteredFarRow A f x) ∧
+    |∫ y, r65CenteredFarRow A f x y| ≤
+      24*Real.pi*‖x‖^2*(K*(4+B*(3+B))*tau) := by
+  obtain ⟨hi,hb⟩ := r66_density_weighted_tail tau K D U B ht hK hD hDU
+    hDinv hU hB f hf hinner hmiddle htail
+  have hsub : Ici A ⊆ Ioi (1:ℝ) := fun _ hr => hA.trans_le hr
+  have hia := hi.mono_set hsub
+  have hba : (∫ r in Ici A, |f r| / r^2) ≤
+      ∫ r in Ioi (1:ℝ), |f r| / r^2 :=
+    setIntegral_mono_set hi (Eventually.of_forall (fun r => div_nonneg (abs_nonneg _) (sq_nonneg r)))
+      (Eventually.of_forall hsub)
+  obtain ⟨hrow,hrowb⟩ := r65_centered_far_integral A (zero_lt_one.trans hA) f hf x hx hia
+  exact ⟨hrow,hrowb.trans (mul_le_mul_of_nonneg_left (hba.trans hb) (by positivity))⟩
+
+#print axioms r67_centered_far_from_density
+end HBL.V7.Item50
+end
