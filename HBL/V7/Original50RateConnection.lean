@@ -5848,7 +5848,7 @@ private theorem r78_hartree_memLp (v : H2) :
   let f : Item14.Field := r77PhysicalContinuous v
   let R := max (‖r77PhysicalContinuous‖ * ‖v‖) ‖r76PhysicalL2 v‖
   have hR : 0 ≤ R := (norm_nonneg _).trans (le_max_right _ _)
-  have hf : MemLp f 2 := (Lp.memLp (r76PhysicalL2 v)).congr (r77_physicalContinuous_ae v).symm
+  have hf : MemLp f 2 := MemLp.ae_eq (r77_physicalContinuous_ae v).symm (Lp.memLp (r76PhysicalL2 v))
   have hb : ∀ᵐ x, ‖f x‖ ≤ R :=
     Eventually.of_forall fun x => (r77_physicalContinuous_bound v x).trans (le_max_left _ _)
   have hn : (∫ x : Item14.X, ‖f x‖ ^ 2) ≤ R ^ 2 := by
@@ -5860,8 +5860,8 @@ private theorem r78_hartree_memLp (v : H2) :
         rw [hx]
       _ = ‖r76PhysicalL2 v‖ ^ 2 := lap_square _
       _ ≤ _ := pow_le_pow_left₀ (norm_nonneg _) (le_max_right _ _) 2
-  exact (HBL.RegularRadiation.hartree_L2_bound hartreeKappa f hf R hR hb hn).1.congr
-    (Eventually.of_forall (r78_hartree_formula f))
+  exact MemLp.ae_eq (Eventually.of_forall (r78_hartree_formula f))
+    (HBL.RegularRadiation.hartree_L2_bound hartreeKappa f hf R hR hb hn).1
 
 /-- The genuine Cartesian Hartree nonlinearity evaluated on the physical H² state. -/
 def r78HartreeL2 (v : H2) : H2 := (r78_hartree_memLp v).toLp _
@@ -5884,8 +5884,7 @@ theorem r78_kernel_split (x : Item14.X) :
   exact sub_add_cancel _ _
 
 theorem r78_smoothKernel_memLp : MemLp r78SmoothKernel 2 (volume : Measure Item14.X) := by
-  apply r77_besselWeight_two.norm.congr
-  exact Eventually.of_forall r76_besselWeight_norm
+  exact MemLp.ae_eq (Eventually.of_forall r76_besselWeight_norm) r77_besselWeight_two.norm
 
 theorem r78_integrableKernel_integrable :
     Integrable r78IntegrableKernel (volume : Measure Item14.X) := by
@@ -5901,13 +5900,14 @@ theorem r78_integrableKernel_integrable :
     have h₂ : ‖x‖ ^ 2 ≠ 0 := by positivity
     have h₁ : 1 + ‖x‖ ^ 2 ≠ 0 := by positivity
     field_simp [h₂,h₁]
+    ring
   change ‖r78IntegrableKernel x‖ ≤ nearKernelRadial 1 ‖x‖ + farKernelSquareRadial 1 ‖x‖
   rw [he, Real.norm_of_nonneg (by positivity)]
   by_cases h : ‖x‖ ≤ 1
-  · rw [nearKernelRadial, if_pos h, farKernelSquareRadial, if_neg (not_lt.mpr h), add_zero]
+  · rw [nearKernelRadial, ite_eq_left h, farKernelSquareRadial, ite_eq_right (not_lt.mpr h), add_zero]
     exact inv_anti₀ (by positivity)
       (le_mul_of_one_le_right (by positivity) (le_add_of_nonneg_right (sq_nonneg _)))
-  · rw [nearKernelRadial, if_neg h, farKernelSquareRadial, if_pos (lt_of_not_ge h), zero_add]
+  · rw [nearKernelRadial, ite_eq_right h, farKernelSquareRadial, ite_eq_left (lt_of_not_ge h), zero_add]
     apply inv_anti₀ (by positivity)
     calc
       ‖x‖ ^ 4 = ‖x‖ ^ 2 * ‖x‖ ^ 2 := by ring
@@ -5956,24 +5956,25 @@ theorem r79_convolution_memLp_two {𝕜 : Type*} [RCLike 𝕜] (f g : Item14.X �
   have hb : B < ∞ := by
     have h := (eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top
       (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num : (2 : ℝ≥0∞) ≠ ∞)
-      hg.aestronglyMeasurable).mp hg.2
+      hg.aestronglyMeasurable).mp hg.eLpNorm_lt_top
     simpa only [B, ENNReal.toReal_ofNat, ENNReal.rpow_two] using h
-  have hF : AEMeasurable (fun y => ‖f y‖ₑ) μ := hf.aestronglyMeasurable.enorm.aemeasurable
+  have hF : AEMeasurable (fun y => ‖f y‖ₑ) μ := hf.aestronglyMeasurable.enorm
   have hG : AEMeasurable (fun x => ‖g x‖ₑ ^ (2:ℕ)) μ :=
-    hg.aestronglyMeasurable.enorm.aemeasurable.pow_const _
+    hg.aestronglyMeasurable.enorm.pow_const _
   have hM : AEMeasurable (fun p : Item14.X × Item14.X => ‖f p.2‖ₑ * ‖g (p.1-p.2)‖ₑ ^ (2:ℕ))
       (μ.prod μ) := by
     have ht : AEStronglyMeasurable (fun p : Item14.X × Item14.X => g (p.1-p.2)) (μ.prod μ) :=
       hg.aestronglyMeasurable.comp_quasiMeasurePreserving
         (quasiMeasurePreserving_sub_of_right_invariant μ μ)
-    exact (hf.aestronglyMeasurable.comp_snd.enorm.aemeasurable).mul
-      (ht.enorm.aemeasurable.pow_const _)
+    exact (hf.aestronglyMeasurable.comp_snd.enorm).mul
+      (ht.enorm.pow_const _)
   have hC : (∫⁻ x, C x ∂μ) = A * B := by
     have hrow (y : Item14.X) :
         (∫⁻ x, ‖f y‖ₑ * ‖g (x-y)‖ₑ ^ (2:ℕ) ∂μ) = ‖f y‖ₑ * B := by
       have ht : AEMeasurable (fun x => ‖g (x-y)‖ₑ ^ (2:ℕ)) μ :=
-        hG.comp_quasiMeasurePreserving (μ.measurePreserving_sub_right y).quasiMeasurePreserving
-      rw [lintegral_const_mul'' _ ht, lintegral_sub_right_eq_self]
+        hG.comp_quasiMeasurePreserving (measurePreserving_sub_right μ y).quasiMeasurePreserving
+      rw [lintegral_const_mul'' _ ht,
+        lintegral_sub_right_eq_self (μ := μ) (fun x : Item14.X => ‖g x‖ₑ ^ (2:ℕ)) y]
     change (∫⁻ x, ∫⁻ y, ‖f y‖ₑ * ‖g (x-y)‖ₑ ^ (2:ℕ) ∂μ ∂μ) = _
     rw [lintegral_lintegral_swap hM]
     simp_rw [hrow]
@@ -5983,7 +5984,7 @@ theorem r79_convolution_memLp_two {𝕜 : Type*} [RCLike 𝕜] (f g : Item14.X �
       hG.comp_quasiMeasurePreserving (μ.measurePreserving_sub_left x).quasiMeasurePreserving
     have hcs := ENNReal.lintegral_mul_norm_pow_le (p := (1/2 : ℝ)) (q := (1/2 : ℝ))
       hF (hF.mul hGx) (by norm_num) (by norm_num) (by norm_num)
-    simp only [r79_sqrt_product] at hcs
+    simp only [Pi.mul_apply,r79_sqrt_product] at hcs
     have hconv : ‖r79Convolution f g x‖ₑ ≤ ∫⁻ y, ‖f y‖ₑ * ‖g (x-y)‖ₑ ∂μ := by
       simpa only [r79Convolution, enorm_mul] using
         (enorm_integral_le_lintegral_enorm (μ := μ) (fun y => f y * g (x-y)))
@@ -5999,8 +6000,7 @@ theorem r79_convolution_memLp_two {𝕜 : Type*} [RCLike 𝕜] (f g : Item14.X �
     have h := hf.aestronglyMeasurable.convolution (L := ContinuousLinearMap.mul 𝕜 𝕜)
       hg.aestronglyMeasurable
     exact h
-  refine ⟨hm, (eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top (by norm_num) (by norm_num)
-    hm).mpr ?_⟩
+  apply (eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top (by norm_num) (by norm_num) hm).mpr
   simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two] using hFin
 
 #print axioms r79_convolution_memLp_two
@@ -6060,7 +6060,7 @@ private theorem r80_frequency_memLp (v : H2) :
 
 private theorem r80_weightedFrequency_memLp (v : H2) :
     MemLp (r80Weighted (r77FrequencyL1 v)) 2 (volume : Measure Item14.X) := by
-  apply (Lp.memLp v).congr
+  refine MemLp.ae_eq ?_ (Lp.memLp v)
   filter_upwards [r80_frequency_ae v] with x hx
   rw [r80Weighted, hx, ← mul_assoc, r80_weight_cancel, one_mul]
 
@@ -6068,10 +6068,7 @@ private theorem r80_convolution_comm (f g : Item14.X → ℝ) :
     r79Convolution f g = r79Convolution g f := by
   have h := convolution_flip (f := g) (g := f) (L := ContinuousLinearMap.mul ℝ ℝ)
     (μ := (volume : Measure Item14.X))
-  have hflip : (ContinuousLinearMap.mul ℝ ℝ).flip = ContinuousLinearMap.mul ℝ ℝ := by
-    ext x y
-    exact mul_comm y x
-  rw [hflip] at h
+  rw [ContinuousLinearMap.flip_mul] at h
   exact h
 
 private theorem r80_row_integrable {𝕜 : Type*} [RCLike 𝕜] {f g : Item14.X → 𝕜}
@@ -6115,7 +6112,8 @@ private theorem r80_weightedConvolution_memLp (v w : H2) :
     change _ ≤ 2 * (‖r80Weighted f y‖ * b (x-y) + a y * ‖r80Weighted g (x-y)‖)
     simp only [r80Weighted, norm_mul, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos (r80_bracket_pos _), a, b]
-    convert hn using 1 <;> ring
+    convert hn using 1
+    ring
   change ‖r80Weighted (r79Convolution f g) x‖ ≤
     2 * ‖r79Convolution F b x + r79Convolution a G x‖
   calc
@@ -6167,7 +6165,8 @@ private theorem r80_physical_injective : Function.Injective r77PhysicalContinuou
   filter_upwards [Lp.coeFn_lpSMul (r := 2) m v, Lp.coeFn_lpSMul (r := 2) m w,
     r76_besselWeight_top.coeFn_toLp] with x hv hw hx
   have hval := congrArg (fun u : H2 => u x) hmul
-  rw [hv, hw, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul] at hval
+  rw [hv,hw] at hval
+  simp only [Pi.smul_apply',smul_eq_mul] at hval
   change (r76_besselWeight_top.toLp r76BesselWeight) x * v x =
     (r76_besselWeight_top.toLp r76BesselWeight) x * w x at hval
   rw [hx] at hval
@@ -6219,7 +6218,7 @@ theorem r81_bessel_two_graph (u : 𝓢'(Item14.X, ℂ)) :
     simp [g]
   have hb : besselPotential Item14.X ℂ 2 u = u + fourierMultiplierCLM ℂ g u := by
     rw [besselPotential, hs, fourierMultiplierCLM_apply, smulLeftCLM_add h1 hg,
-      fourierInv_add, smulLeftCLM_const, one_smul, fourierInv_fourier_eq,
+      add_apply, fourierInv_add, smulLeftCLM_const, one_smul, fourierInv_fourier_eq,
       fourierMultiplierCLM_apply]
   have hc : (4*Real.pi^2 : ℝ)⁻¹ * (2*Real.pi)^2 = 1 := by
     field_simp [Real.pi_ne_zero] <;> ring
