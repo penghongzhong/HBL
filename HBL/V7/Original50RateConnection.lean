@@ -4497,3 +4497,166 @@ theorem r68_far_radial_derivative :
 #print axioms r68_far_radial_derivative
 end HBL.V7.Item50
 end
+
+
+/-! R69: identify the actual Cartesian centered integral with the
+differentiated radial integral. The common even kernel is integrated
+before any subtraction of potentially infinite integrals. -/
+noncomputable section
+open MeasureTheory Set Filter Metric
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.V7.Spherical HBL.V7.TwoRadius HBL.V7.Angular
+
+private theorem r69_angle_reflect (r t : ℝ) :
+    angularIntegral axis r (-t) = angularIntegral axis r t := by
+  let F : ℝ → ℝ := fun u => (denominator r t u)⁻¹
+  have hm : Measurable F := by unfold F denominator; fun_prop
+  have hn : Measurable (fun u : ℝ => -u) := measurable_id.neg
+  have he (ω : S2) : pointKernel axis r (-t) ω = F (-coord ω) := by
+    rw [pointKernel_axis]
+    unfold F denominator
+    congr 1
+    ring
+  have hmap : coordMeasure.map (fun u : ℝ => -u) = coordMeasure := by
+    apply Measure.ext
+    intro s hs
+    rw [Measure.map_apply hn hs,coordMeasure_reflection s hs]
+  unfold angularIntegral
+  simp_rw [he,show ∀ ω : S2, pointKernel axis r t ω=F (coord ω) from pointKernel_axis r t]
+  have h1 := integral_map_of_stronglyMeasurable (μ := surface)
+    coord_measurable (hm.comp hn).stronglyMeasurable
+  have h2 := integral_map_of_stronglyMeasurable (μ := surface)
+    coord_measurable hm.stronglyMeasurable
+  have h3 := integral_map_of_stronglyMeasurable (μ := coordMeasure)
+    hn hm.stronglyMeasurable
+  change (∫ u, F (-u) ∂coordMeasure) = _ at h1
+  change (∫ u, F u ∂coordMeasure) = _ at h2
+  rw [hmap] at h3
+  exact h1.symm.trans (h3.symm.trans h2)
+
+private theorem r69_angle_comm (r t : ℝ) :
+    angularIntegral axis r t = angularIntegral axis t r := by
+  unfold angularIntegral
+  apply integral_congr_ae
+  filter_upwards with ω
+  rw [pointKernel_axis,pointKernel_axis]
+  unfold denominator
+  congr 1
+  ring
+
+private theorem r69_angle_integrable (r t u : ℝ) (hr : 0 < r) (hrt : r < t)
+    (hu : |u|=t) : Integrable (pointKernel axis r u) surface := by
+  have hn (ω : S2) : ‖r • axis-u • (ω : E3)‖ ≠ 0 := by
+    intro hz
+    have he := congrArg norm (sub_eq_zero.mp (norm_eq_zero.mp hz))
+    simp only [norm_smul,axis_norm,norm_sphere_point,Real.norm_eq_abs,
+      abs_of_pos hr,hu,mul_one] at he
+    exact hrt.ne he
+  have hc : Continuous (fun ω : S2 => ‖r • axis-u • (ω : E3)‖) := by fun_prop
+  have hk : Continuous (pointKernel axis r u) := (hc.inv₀ hn).pow 2
+  exact integrableOn_univ.mp (hk.continuousOn.integrableOn_compact isCompact_univ)
+
+set_option maxHeartbeats 1000000 in
+theorem r69_cartesian_radial (A : ℝ) (f : ℝ → ℝ) (hf : Measurable f)
+    (hi : IntegrableOn (fun t => |f t| / t^2) (Ici A))
+    (x : Item14.X) (hx : x ≠ 0) (hsep : 2*‖x‖ < A) :
+    (∫ y, r65CenteredFarRow A f x y) = r68FarRadial A f ‖x‖ := by
+  let r := ‖x‖
+  have hr : 0 < r := norm_pos_iff.mpr hx
+  have hA : 0 < A := by linarith
+  let z : Item14.X := r • axis
+  have hz : ‖z‖=r := by simp [z,norm_smul,axis_norm,abs_of_pos hr]
+  let F := r65CenteredFarRow A f z
+  have hFi : Integrable F := (r65_centered_far_integral A hA f hf z
+    (by rw [hz]; exact hsep.le) hi).1
+  let R : Item14.X ≃ₗᵢ[ℝ] Item14.X := (Submodule.span ℝ {x-z})ᗮ.reflection
+  have hRx : R x=z := Submodule.reflection_sub (by rw [hz])
+  have hRrow : (fun y : Item14.X => F (R y))=r65CenteredFarRow A f x := by
+    funext y
+    unfold F r65CenteredFarRow
+    rw [R.norm_map,← hRx,← map_sub,← map_add,R.norm_map,R.norm_map]
+  have hRint : (∫ y, r65CenteredFarRow A f x y) = ∫ y, F y := by
+    rw [← R.measurePreserving.integral_comp R.toHomeomorph.measurableEmbedding F,hRrow]
+  let Ray := Ioi (0:ℝ)
+  let G : S2 × Ray → ℝ := fun p => F ((p.2:ℝ) • (p.1:E3))
+  let H := homeomorphUnitSphereProd Item14.X
+  have hdim : Module.finrank ℝ Item14.X-1=2 := by simp [Item14.X]
+  have hH : MeasurePreserving H ((volume : Measure Item14.X).comap Subtype.val)
+      (surface.prod (Measure.volumeIoiPow 2)) := by
+    simpa only [H,surface,hdim] using
+      (volume : Measure Item14.X).measurePreserving_homeomorphUnitSphereProd
+  have hcomp : (fun u : ({0}ᶜ : Set Item14.X) => G (H u)) =
+      (fun u : ({0}ᶜ : Set Item14.X) => F (u:Item14.X)) := by
+    funext u
+    change F ((H.symm (H u) : ({0}ᶜ : Set Item14.X)):Item14.X)=F (u:Item14.X)
+    rw [H.symm_apply_apply]
+  have hFsub : Integrable (fun u : ({0}ᶜ : Set Item14.X) => F (u:Item14.X))
+      ((volume : Measure Item14.X).comap Subtype.val) :=
+    (integrableOn_iff_comap_subtypeVal (measurableSet_singleton (0:Item14.X)).compl).mp hFi.integrableOn
+  have hGi : Integrable G (surface.prod (Measure.volumeIoiPow 2)) :=
+    (hH.integrable_comp_emb H.measurableEmbedding).mp (by rw [hcomp]; exact hFsub)
+  have hpolar : (∫ y, F y)=∫ p, G p ∂surface.prod (Measure.volumeIoiPow 2) := by
+    calc
+      _ = ∫ u : ({0}ᶜ : Set Item14.X), F (u:Item14.X) ∂(volume : Measure Item14.X).comap Subtype.val := by
+        rw [integral_subtype_comap (measurableSet_singleton _).compl F,restrict_compl_singleton]
+      _ = _ := by rw [← hH.integral_comp H.measurableEmbedding G,hcomp]
+  let L : ℝ → ℝ := (Ici A).indicator (fun t => f t*r68Angular t r)
+  have hav (t : Ray) : (∫ ω : S2, G (ω,t) ∂surface) = L t := by
+    have ht : 0 < (t:ℝ) := t.property
+    by_cases htA : A ≤ (t:ℝ)
+    · have hrt : r < (t:ℝ) := by linarith
+      have hp := r69_angle_integrable r (t:ℝ) (t:ℝ) hr hrt (abs_of_pos ht)
+      have hm := r69_angle_integrable r (t:ℝ) (-(t:ℝ)) hr hrt (by rw [abs_neg,abs_of_pos ht])
+      have hrow (ω : S2) : G (ω,t)=
+          ((pointKernel axis r t ω+pointKernel axis r (-t) ω)/2-((t:ℝ)^2)⁻¹)*f t := by
+        unfold G F r65CenteredFarRow z pointKernel
+        rw [norm_smul,norm_sphere_point,Real.norm_eq_abs,abs_of_pos ht,mul_one,
+          ite_eq_left htA,neg_smul,sub_neg_eq_add,inv_pow,inv_pow]
+      simp_rw [hrow]
+      rw [integral_mul_const]
+      have hs : Integrable (fun ω : S2 => (pointKernel axis r t ω+pointKernel axis r (-t) ω)/2) surface :=
+        (hp.add hm).div_const 2
+      rw [integral_sub hs (integrable_const _),integral_div,integral_add hp hm,
+        integral_const,surface_mass,smul_eq_mul]
+      change ((angularIntegral axis r t+angularIntegral axis r (-t))/2-
+        4*Real.pi*((t:ℝ)^2)⁻¹)*f t=L t
+      rw [r69_angle_reflect,r69_angle_comm r t]
+      unfold L
+      rw [indicator_of_mem (show (t:ℝ) ∈ Ici A from htA)]
+      rw [r68_angular_eq (t:ℝ) r hr hrt]
+      unfold angularRemainder
+      rw [show HBL.V7.Multipole.partialSum 0 (r/(t:ℝ))=1 by
+        simp [HBL.V7.Multipole.partialSum,HBL.V7.Multipole.coeff],
+        mul_one,inv_pow]
+      ring
+    · have hrow (ω : S2) : G (ω,t)=0 := by
+        unfold G F r65CenteredFarRow
+        rw [norm_smul,norm_sphere_point,Real.norm_eq_abs,abs_of_pos ht,mul_one,ite_eq_right htA]
+      simp_rw [hrow]
+      unfold L
+      rw [indicator_of_notMem (show (t:ℝ) ∉ Ici A from htA)]
+      simp
+  rw [hRint,hpolar,integral_prod_symm G hGi]
+  simp_rw [hav]
+  unfold Measure.volumeIoiPow
+  rw [integral_withDensity_eq_integral_smul,
+    integral_subtype_comap measurableSet_Ioi (fun t => Real.toNNReal (t^2) • L t)]
+  · have hrow : (fun t : ℝ => Real.toNNReal (t^2) • L t) =
+        (Ici A).indicator (fun t => t^2*f t*r68Angular t r) := by
+      funext t
+      unfold L
+      rw [NNReal.smul_def,Real.coe_toNNReal _ (sq_nonneg t),smul_eq_mul]
+      by_cases ht : t ∈ Ici A
+      · rw [indicator_of_mem ht,indicator_of_mem ht]
+        ring
+      · rw [indicator_of_notMem ht,indicator_of_notMem ht,mul_zero]
+    rw [hrow,setIntegral_indicator measurableSet_Ici,
+      show Ioi (0:ℝ) ∩ Ici A=Ici A by
+        ext t; exact ⟨fun h => h.2,fun h => ⟨hA.trans_le h,h⟩⟩]
+    rfl
+  · exact (measurable_subtype_coe.pow_const _).real_toNNReal
+
+#print axioms r69_cartesian_radial
+end HBL.V7.Item50
+end
