@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Distribution.Sobolev
 import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -5462,5 +5463,342 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
 #print axioms r75_interaction_lip
 #print axioms r75_local_flow
 #print axioms r75_local_duhamel
+end HBL.V7.Item50
+end
+
+
+/-! Realize the R74 free orbit and its distributional Laplacian in
+unweighted physical L². The Bessel weight here uses Mathlib's Fourier
+normalization, while the Laplacian symbol uses the physical 4π² factor. -/
+noncomputable section
+open MeasureTheory Set Filter FourierTransform TemperedDistribution
+open scoped ENNReal SchwartzMap Laplacian Topology
+namespace HBL.V7.Item50
+
+private def r76BesselWeight (x : Item14.X) : ℂ :=
+  Complex.ofReal ((1 + ‖x‖ ^ 2) ^ ((-2 : ℝ) / 2))
+
+private def r76LaplacianWeight (x : Item14.X) : ℂ :=
+  Complex.ofReal (-r74Frequency x) * r76BesselWeight x
+
+private theorem r76_besselWeight_growth : r76BesselWeight.HasTemperateGrowth := by
+  unfold r76BesselWeight
+  fun_prop
+
+private theorem r76_laplacianWeight_growth : r76LaplacianWeight.HasTemperateGrowth := by
+  unfold r76LaplacianWeight r74Frequency r76BesselWeight
+  fun_prop
+
+private theorem r76_besselWeight_norm (x : Item14.X) :
+    ‖r76BesselWeight x‖ = (1 + ‖x‖ ^ 2)⁻¹ := by
+  have hx : 0 ≤ 1 + ‖x‖ ^ 2 := by positivity
+  rw [r76BesselWeight, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (Real.rpow_nonneg hx _), show (-2 : ℝ) / 2 = -1 by norm_num,
+    Real.rpow_neg hx, Real.rpow_one]
+
+private theorem r76_besselWeight_top :
+    MemLp r76BesselWeight ∞ (volume : Measure Item14.X) := by
+  refine memLp_top_of_bound r76_besselWeight_growth.1.continuous.aestronglyMeasurable 1
+    (Eventually.of_forall fun x => ?_)
+  rw [r76_besselWeight_norm, inv_le_one₀ (by positivity)]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+private theorem r76_laplacianWeight_norm_le (x : Item14.X) :
+    ‖r76LaplacianWeight x‖ ≤ 4 * Real.pi ^ 2 := by
+  have hfreq : 0 ≤ r74Frequency x := by unfold r74Frequency; positivity
+  rw [r76LaplacianWeight, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_neg,
+    abs_of_nonneg hfreq, r76_besselWeight_norm, r74Frequency, mul_assoc, ← div_eq_mul_inv]
+  exact mul_le_of_le_one_right (by positivity)
+    ((div_le_one (by positivity)).2 (le_add_of_nonneg_left zero_le_one))
+
+private theorem r76_laplacianWeight_top :
+    MemLp r76LaplacianWeight ∞ (volume : Measure Item14.X) :=
+  memLp_top_of_bound r76_laplacianWeight_growth.1.continuous.aestronglyMeasurable
+    (4 * Real.pi ^ 2) (Eventually.of_forall r76_laplacianWeight_norm_le)
+
+private def r76WeightedInverse {g : Item14.X → ℂ}
+    (hg : MemLp g ∞ (volume : Measure Item14.X)) (v : H2) : H2 :=
+  𝓕⁻ ((hg.toLp g) • v : H2)
+
+private theorem r76_weightedInverse_toDistr {g : Item14.X → ℂ}
+    (hGrowth : g.HasTemperateGrowth) (hg : MemLp g ∞ (volume : Measure Item14.X))
+    (v : H2) :
+    (r76WeightedInverse hg v : 𝓢'(Item14.X, ℂ)) = 𝓕⁻ (smulLeftCLM ℂ g (v : 𝓢'(Item14.X, ℂ))) := by
+  rw [r76WeightedInverse, ← Lp.fourierInv_toTemperedDistribution_eq,
+    Lp.toTemperedDistribution_smul_eq hGrowth hg v]
+
+/-- The physical L² representative associated with a Fourier Bessel coordinate. -/
+def r76PhysicalL2 (v : H2) : H2 := r76WeightedInverse r76_besselWeight_top v
+
+/-- The physical L² representative of the distributional Laplacian. -/
+def r76LaplacianL2 (v : H2) : H2 := r76WeightedInverse r76_laplacianWeight_top v
+
+theorem r76_physicalL2_toDistr (t : ℝ) (v : H2) :
+    (r76PhysicalL2 (r74Free t v) : 𝓢'(Item14.X, ℂ)) = r74PhysicalH2 t v := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  rw [r76PhysicalL2, r76_weightedInverse_toDistr r76_besselWeight_growth,
+    r74PhysicalH2, besselPotential, fourierMultiplierCLM_apply,
+    Lp.fourier_toTemperedDistribution_eq]
+  change _ = 𝓕⁻ (smulLeftCLM ℂ r76BesselWeight (F (F.symm (r74Free t v)) : H2))
+  rw [F.apply_symm_apply]
+
+theorem r76_laplacianL2_toDistr (t : ℝ) (v : H2) :
+    (r76LaplacianL2 (r74Free t v) : 𝓢'(Item14.X, ℂ)) = Δ (r74PhysicalH2 t v) := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  rw [r76LaplacianL2, r76_weightedInverse_toDistr r76_laplacianWeight_growth,
+    r74PhysicalH2, besselPotential]
+  change _ = Δ (fourierMultiplierCLM ℂ r76BesselWeight (F.symm (r74Free t v) : H2))
+  have hNorm : (fun x : Item14.X => Complex.ofReal (‖x‖ ^ 2)).HasTemperateGrowth := by
+    fun_prop
+  rw [laplacian_eq_fourierMultiplierCLM,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply r76_besselWeight_growth hNorm,
+    ← Complex.coe_smul (-(2 * Real.pi) ^ 2), ← ContinuousLinearMap.smul_apply,
+    ← fourierMultiplierCLM_smul (r76_besselWeight_growth.mul hNorm)]
+  have hsymbol :
+      (Complex.ofReal (-(2 * Real.pi) ^ 2)) •
+        (r76BesselWeight * fun x : Item14.X => Complex.ofReal (‖x‖ ^ 2)) =
+        r76LaplacianWeight := by
+    funext x
+    simp only [Pi.smul_apply, smul_eq_mul, Pi.mul_apply, r76LaplacianWeight, r74Frequency,
+      Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_ofNat]
+    ring
+  rw [hsymbol, fourierMultiplierCLM_apply, Lp.fourier_toTemperedDistribution_eq]
+  change _ = 𝓕⁻ (smulLeftCLM ℂ r76LaplacianWeight (F (F.symm (r74Free t v)) : H2))
+  rw [F.apply_symm_apply]
+
+private theorem r76_phase_deriv (x : Item14.X) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => r74Phase s x)
+      (r74Phase t x * (Complex.ofReal (-r74Frequency x) * Complex.I)) t := by
+  have h := (((hasDerivAt_id t).neg.mul_const (r74Frequency x)).ofReal_comp.mul_const
+    Complex.I).cexp
+  simpa only [r74Phase, neg_one_mul] using h
+
+private theorem r76_phase_increment (x : Item14.X) (t h : ℝ) :
+    ‖r74Phase (t + h) x - r74Phase t x‖ ≤ |h| * r74Frequency x := by
+  have hfreq : 0 ≤ r74Frequency x := by unfold r74Frequency; positivity
+  rw [r74_phase_add, show r74Phase t x * r74Phase h x - r74Phase t x =
+    r74Phase t x * (r74Phase h x - 1) by ring, norm_mul, r74_phase_norm, one_mul]
+  unfold r74Phase
+  rw [mul_comm _ Complex.I]
+  simpa only [Real.norm_eq_abs, abs_mul, abs_neg, abs_of_nonneg hfreq] using
+    (Real.norm_exp_I_mul_ofReal_sub_one_le (x := -h * r74Frequency x))
+
+private def r76WeightedFree (t : ℝ) (v : H2) : H2 :=
+  (r76_besselWeight_top.toLp r76BesselWeight) • r74Free t v
+
+private def r76WeightedDerivative (t : ℝ) (v : H2) : H2 :=
+  Complex.I • ((r76_laplacianWeight_top.toLp r76LaplacianWeight) • r74Free t v : H2)
+
+private theorem r76_weightedFree_ae (t : ℝ) (v : H2) :
+    ∀ᵐ x ∂(volume : Measure Item14.X),
+      r76WeightedFree t v x = r76BesselWeight x * (r74Phase t x * v x) := by
+  filter_upwards [Lp.coeFn_lpSMul (r := 2) (r76_besselWeight_top.toLp r76BesselWeight)
+    (r74Free t v), r76_besselWeight_top.coeFn_toLp, r74_free_ae t v] with x h₁ h₂ h₃
+  rw [r76WeightedFree, h₁, Pi.smul_apply, smul_eq_mul, h₂, h₃]
+
+private theorem r76_weightedDerivative_ae (t : ℝ) (v : H2) :
+    ∀ᵐ x ∂(volume : Measure Item14.X),
+      r76WeightedDerivative t v x =
+        Complex.I * (r76LaplacianWeight x * (r74Phase t x * v x)) := by
+  let w : Lp ℂ ∞ (volume : Measure Item14.X) := r76_laplacianWeight_top.toLp r76LaplacianWeight
+  filter_upwards [Lp.coeFn_smul Complex.I (w • r74Free t v : H2),
+    Lp.coeFn_lpSMul (r := 2) w (r74Free t v),
+    r76_laplacianWeight_top.coeFn_toLp, r74_free_ae t v] with x h₁ h₂ h₃ h₄
+  change (Complex.I • (w • r74Free t v : H2)) x = _
+  rw [h₁, Pi.smul_apply, h₂, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
+  change _ * ((r76_laplacianWeight_top.toLp r76LaplacianWeight) x * r74Free t v x) = _
+  rw [h₃, h₄]
+
+set_option maxHeartbeats 1500000 in
+private theorem r76_weightedFree_hasDerivAt (t : ℝ) (v : H2) :
+    HasDerivAt (fun s : ℝ => r76WeightedFree s v) (r76WeightedDerivative t v) t := by
+  apply hasDerivAt_iff_tendsto_slope_zero.mpr
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  let C : ℝ := 4 * Real.pi ^ 2
+  let J (h : ℝ) (x : Item14.X) : ℂ := h⁻¹ • (r74Phase (t+h) x - r74Phase t x)
+  let D (x : Item14.X) : ℂ := Complex.I * (r76LaplacianWeight x * (r74Phase t x * v x))
+  let E (h : ℝ) (x : Item14.X) : ℝ := ‖r76BesselWeight x * (J h x * v x) - D x‖ ^ 2
+  have hJ (h : ℝ) (x : Item14.X) : ‖J h x‖ ≤ r74Frequency x := by
+    have hfreq : 0 ≤ r74Frequency x := by unfold r74Frequency; positivity
+    by_cases hh : h = 0
+    · simp only [J, hh, inv_zero, zero_smul, norm_zero]
+      exact hfreq
+    rw [J, norm_smul, Real.norm_eq_abs, abs_inv]
+    calc
+      _ ≤ |h|⁻¹ * (|h| * r74Frequency x) :=
+        mul_le_mul_of_nonneg_left (r76_phase_increment x t h) (by positivity)
+      _ = r74Frequency x := by rw [← mul_assoc, inv_mul_cancel₀ (abs_ne_zero.mpr hh), one_mul]
+  have hW (x : Item14.X) : ‖r76BesselWeight x‖ * r74Frequency x = ‖r76LaplacianWeight x‖ := by
+    have hfreq : 0 ≤ r74Frequency x := by unfold r74Frequency; positivity
+    rw [r76LaplacianWeight, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_neg,
+      abs_of_nonneg hfreq, mul_comm]
+  have hD (x : Item14.X) : ‖D x‖ ≤ C * ‖v x‖ := by
+    rw [D, norm_mul, Complex.norm_I, one_mul, norm_mul, norm_mul, r74_phase_norm, one_mul]
+    exact mul_le_mul_of_nonneg_right (r76_laplacianWeight_norm_le x) (norm_nonneg _)
+  have hbound (h : ℝ) (x : Item14.X) : ‖E h x‖ ≤ (2 * C) ^ 2 * ‖v x‖ ^ 2 := by
+    have hf : ‖r76BesselWeight x * (J h x * v x)‖ ≤ C * ‖v x‖ := by
+      rw [norm_mul, norm_mul, ← mul_assoc]
+      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+      calc
+        _ ≤ ‖r76BesselWeight x‖ * r74Frequency x :=
+          mul_le_mul_of_nonneg_left (hJ h x) (norm_nonneg _)
+        _ = ‖r76LaplacianWeight x‖ := hW x
+        _ ≤ C := r76_laplacianWeight_norm_le x
+    rw [E, Real.norm_of_nonneg (sq_nonneg _), ← mul_pow]
+    apply pow_le_pow_left₀ (norm_nonneg _) _ 2
+    exact (norm_sub_le _ _).trans ((add_le_add hf (hD x)).trans_eq (by ring))
+  have hm (h : ℝ) : AEStronglyMeasurable (E h) (volume : Measure Item14.X) := by
+    have hJc : Continuous (J h) := (r74_phase_continuous (t+h) |>.sub
+      (r74_phase_continuous t)).const_smul _
+    have hv := Lp.aestronglyMeasurable v
+    have hw : AEStronglyMeasurable r76BesselWeight (volume : Measure Item14.X) :=
+      r76_besselWeight_growth.1.continuous.aestronglyMeasurable
+    have hl : AEStronglyMeasurable r76LaplacianWeight (volume : Measure Item14.X) :=
+      r76_laplacianWeight_growth.1.continuous.aestronglyMeasurable
+    have hp : AEStronglyMeasurable (r74Phase t) (volume : Measure Item14.X) :=
+      (r74_phase_continuous t).aestronglyMeasurable
+    exact ((hw.mul (hJc.aestronglyMeasurable.mul hv)).sub
+      ((hl.mul (hp.mul hv)).const_mul Complex.I)).norm.pow 2
+  have hpoint (x : Item14.X) : Tendsto (fun h => E h x) (𝓝[≠] 0) (𝓝 0) := by
+    have hj := (r76_phase_deriv x t).tendsto_slope_zero
+    change Tendsto (fun h => J h x) _ _ at hj
+    have h' := ((hj.mul_const (v x)).const_mul (r76BesselWeight x)).sub_const (D x)
+    have hz : r76BesselWeight x *
+        ((r74Phase t x * (Complex.ofReal (-r74Frequency x) * Complex.I)) * v x) - D x = 0 := by
+      unfold D r76LaplacianWeight
+      ring
+    rw [hz] at h'
+    simpa only [E, norm_zero, zero_pow (by decide : (2:ℕ) ≠ 0)] using h'.norm.pow 2
+  have hvi : Integrable (fun x : Item14.X => ‖v x‖ ^ 2) := (Lp.memLp v).norm.integrable_sq
+  have hi := tendsto_integral_filter_of_dominated_convergence
+    (μ := (volume : Measure Item14.X)) (F := E) (f := fun _ => (0:ℝ))
+    (fun x => (2 * C) ^ 2 * ‖v x‖ ^ 2) (Eventually.of_forall hm)
+    (Eventually.of_forall fun h => Eventually.of_forall (hbound h))
+    (hvi.const_mul _) (Eventually.of_forall hpoint)
+  have he (h : ℝ) : ‖h⁻¹ • (r76WeightedFree (t+h) v - r76WeightedFree t v) -
+        r76WeightedDerivative t v‖ ^ 2 = ∫ x, E h x := by
+    rw [← lap_square]
+    apply integral_congr_ae
+    let a := r76WeightedFree (t+h) v
+    let b := r76WeightedFree t v
+    let d := r76WeightedDerivative t v
+    filter_upwards [Lp.coeFn_sub (h⁻¹ • (a-b)) d, Lp.coeFn_smul h⁻¹ (a-b),
+      Lp.coeFn_sub a b, r76_weightedFree_ae (t+h) v, r76_weightedFree_ae t v,
+      r76_weightedDerivative_ae t v] with x h₁ h₂ h₃ h₄ h₅ h₆
+    change ‖(h⁻¹ • (a-b) - d) x‖ ^ 2 = E h x
+    rw [h₁, Pi.sub_apply, h₂, Pi.smul_apply, h₃, Pi.sub_apply]
+    change ‖h⁻¹ • (r76WeightedFree (t+h) v x - r76WeightedFree t v x) -
+      r76WeightedDerivative t v x‖ ^ 2 = _
+    rw [h₄, h₅, h₆]
+    unfold E J D
+    congr 2
+    simp only [Complex.real_smul]
+    ring
+  simp only [integral_zero] at hi
+  have hsq : Tendsto (fun h : ℝ => ‖h⁻¹ • (r76WeightedFree (t+h) v - r76WeightedFree t v) -
+      r76WeightedDerivative t v‖ ^ 2) (𝓝[≠] 0) (𝓝 0) := by simpa only [he] using hi
+  have hroot := Real.continuous_sqrt.continuousAt.tendsto.comp hsq
+  simpa only [Function.comp_apply, Real.sqrt_zero, Real.sqrt_sq_eq_abs,
+    abs_of_nonneg (norm_nonneg _)] using hroot
+
+/-- The strong time derivative of the actual free orbit in physical L². -/
+theorem r76_free_hasDerivAt (t : ℝ) (v : H2) :
+    HasDerivAt (fun s : ℝ => r76PhysicalL2 (r74Free s v))
+      (Complex.I • r76LaplacianL2 (r74Free t v)) t := by
+  let F := (fourierInvCLM ℂ H2).restrictScalars ℝ
+  have hd := F.hasFDerivAt.comp_hasDerivAt (r76_weightedFree_hasDerivAt t v)
+  change HasDerivAt (fun s : ℝ => r76PhysicalL2 (r74Free s v))
+    (𝓕⁻ (r76WeightedDerivative t v)) t at hd
+  rw [r76WeightedDerivative, fourierInv_smul] at hd
+  exact hd
+
+#print axioms r76_physicalL2_toDistr
+#print axioms r76_laplacianL2_toDistr
+#print axioms r76_free_hasDerivAt
+end HBL.V7.Item50
+end
+
+
+/-! Use the inverse Fourier transform on L¹ to obtain the bounded
+continuous representative of the same physical H² state. -/
+noncomputable section
+open MeasureTheory Filter FourierTransform TemperedDistribution
+open scoped ENNReal SchwartzMap BoundedContinuousFunction InnerProductSpace
+namespace HBL.V7.Item50
+
+private theorem r77_besselWeight_two :
+    MemLp r76BesselWeight 2 (volume : Measure Item14.X) := by
+  apply (memLp_two_iff_integrable_sq_norm
+    r76_besselWeight_growth.1.continuous.aestronglyMeasurable).mpr
+  have hd : (Module.finrank ℝ Item14.X : ℝ) < (4 : ℝ) := by
+    norm_num [Item14.X, finrank_euclideanSpace_fin]
+  apply (integrable_rpow_neg_one_add_norm_sq (μ := (volume : Measure Item14.X)) hd).congr
+  filter_upwards with x
+  rw [show (-4 : ℝ) / 2 = -2 by norm_num, Real.rpow_neg (by positivity),
+    Real.rpow_two, r76_besselWeight_norm, inv_pow]
+
+private abbrev R77FrequencyL1 := Lp ℂ 1 (volume : Measure Item14.X)
+
+private def r77FrequencyL1 : H2 →L[ℂ] R77FrequencyL1 :=
+  (ContinuousLinearMap.lsmul ℂ ℂ).holderL (volume : Measure Item14.X) 2 2 1
+    (r77_besselWeight_two.toLp r76BesselWeight)
+
+private theorem r77_frequencyL1_toDistr (v : H2) :
+    (r77FrequencyL1 v : 𝓢'(Item14.X, ℂ)) = smulLeftCLM ℂ r76BesselWeight v := by
+  let w := r77_besselWeight_two.toLp r76BesselWeight
+  have hw : r77FrequencyL1 v = (w • v : R77FrequencyL1) := by
+    apply Lp.ext
+    filter_upwards [(ContinuousLinearMap.lsmul ℂ ℂ).coeFn_holder (r := 1) w v,
+      Lp.coeFn_lpSMul (r := 1) w v] with x hx hy
+    change ((ContinuousLinearMap.lsmul ℂ ℂ).holder 1 w v) x = _
+    rw [hx,hy]
+    rfl
+  rw [hw]
+  exact Lp.toTemperedDistribution_smul_eq r76_besselWeight_growth r77_besselWeight_two v
+
+/-- The bounded continuous physical representative, as a continuous linear map of Fourier
+Bessel coordinates. -/
+def r77PhysicalContinuous : H2 →L[ℂ] Item14.X →ᵇ ℂ :=
+  (Lp.fourierTransformInvCLM Item14.X ℂ).comp r77FrequencyL1
+
+private theorem r77_inverse_fourier_test (f : R77FrequencyL1) (φ : 𝓢(Item14.X, ℂ)) :
+    (∫ x, φ x • Lp.fourierTransformInv f x) = (𝓕⁻ (f : 𝓢'(Item14.X, ℂ))) φ := by
+  have hs := VectorFourier.integral_fourierIntegral_smul_eq_flip
+    (L := -innerₗ Item14.X) Real.continuous_fourierChar
+    (by fun_prop) φ.integrable (L1.integrable_coeFn f)
+  have hflip : (-innerₗ Item14.X).flip = -innerₗ Item14.X := by
+    ext x y
+    simp [real_inner_comm]
+  rw [hflip] at hs
+  change (∫ x, (𝓕⁻ (φ : Item14.X → ℂ)) x • f x) =
+    ∫ x, φ x • (𝓕⁻ (f : Item14.X → ℂ)) x at hs
+  rw [TemperedDistribution.fourierInv_apply, Lp.toTemperedDistribution_apply]
+  simpa only [Lp.fourierTransformInv_apply, SchwartzMap.fourierInv_coe] using hs.symm
+
+theorem r77_physicalContinuous_ae (v : H2) :
+    (r77PhysicalContinuous v : Item14.X → ℂ) =ᵐ[volume] (r76PhysicalL2 v : Item14.X → ℂ) := by
+  refine ae_eq_of_integral_contDiff_smul_eq
+    (r77PhysicalContinuous v).continuous.locallyIntegrable
+    ((Lp.memLp (r76PhysicalL2 v)).locallyIntegrable (by norm_num)) ?_
+  intro g hg hgc
+  have hgc' : HasCompactSupport (Complex.ofRealCLM ∘ g) := hgc.comp_left rfl
+  have hg' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ g) := by fun_prop
+  let φ := hgc'.toSchwartzMap hg'
+  have hdist : (𝓕⁻ (r77FrequencyL1 v : 𝓢'(Item14.X, ℂ))) =
+      (r76PhysicalL2 v : 𝓢'(Item14.X, ℂ)) := by
+    rw [r77_frequencyL1_toDistr, r76PhysicalL2,
+      r76_weightedInverse_toDistr r76_besselWeight_growth]
+  change (∫ x, φ x • r77PhysicalContinuous v x) = ∫ x, φ x • r76PhysicalL2 v x
+  simp only [r77PhysicalContinuous, ContinuousLinearMap.comp_apply, Lp.fourierTransformInvCLM_apply]
+  rw [r77_inverse_fourier_test, hdist, Lp.toTemperedDistribution_apply]
+
+/-- Uniform pointwise estimate in the Fourier Bessel norm. -/
+theorem r77_physicalContinuous_bound (v : H2) (x : Item14.X) :
+    ‖r77PhysicalContinuous v x‖ ≤ ‖r77PhysicalContinuous‖ * ‖v‖ :=
+  (BoundedContinuousFunction.norm_coe_le_norm (r77PhysicalContinuous v) x).trans
+    (r77PhysicalContinuous.le_opNorm v)
+
+#print axioms r77_physicalContinuous_ae
+#print axioms r77_physicalContinuous_bound
 end HBL.V7.Item50
 end
