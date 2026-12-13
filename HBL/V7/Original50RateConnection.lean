@@ -6256,11 +6256,11 @@ private theorem r82_temperate_mul_test_integrable {f : Item14.X → ℂ}
 private theorem r82_lineDeriv_toDistr {f df : Item14.X → ℂ} (d : Item14.X)
     (hf : f.HasTemperateGrowth) (hdf : df.HasTemperateGrowth)
     (hderiv : ∀ x, HasLineDerivAt ℝ f (df x) x d) :
-    ∂_{d} (hf.toTemperedDistribution volume) = hdf.toTemperedDistribution volume := by
+    ∂_{d} (hf.toTemperedDistribution (volume : Measure Item14.X)) =
+      hdf.toTemperedDistribution (volume : Measure Item14.X) := by
   ext φ
-  rw [TemperedDistribution.lineDerivOp_apply_apply, map_neg,
-    Function.HasTemperateGrowth.toTemperedDistribution_apply,
-    Function.HasTemperateGrowth.toTemperedDistribution_apply]
+  rw [TemperedDistribution.lineDerivOp_apply_apply, map_neg]
+  change -(∫ x : Item14.X, (∂_{d} φ) x • f x) = ∫ x : Item14.X, φ x • df x
   simp only [smul_eq_mul]
   have hi := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
     (B := ContinuousLinearMap.mul ℝ ℂ) (v := d)
@@ -6275,7 +6275,8 @@ private theorem r82_toLp_toDistr {f : Item14.X → ℂ}
     (hf : f.HasTemperateGrowth) (hm : MemLp f 2 (volume : Measure Item14.X)) :
     ((hm.toLp f : H2) : 𝓢'(Item14.X, ℂ)) = hf.toTemperedDistribution volume := by
   ext φ
-  rw [Lp.toTemperedDistribution_apply, Function.HasTemperateGrowth.toTemperedDistribution_apply]
+  rw [Lp.toTemperedDistribution_apply]
+  change (∫ x : Item14.X, φ x • (hm.toLp f) x) = ∫ x : Item14.X, φ x • f x
   apply integral_congr_ae
   filter_upwards [hm.coeFn_toLp] with x hx
   rw [hx]
@@ -6309,8 +6310,8 @@ private theorem r82_smoothKernel_deriv (x d : Item14.X) (t : ℝ) :
   have hp : (1 + ‖x+t • d‖ ^ 2 : ℝ) ≠ 0 := by positivity
   have h := ha.inv hp
   convert h using 1
-  simp only [r82First,r78SmoothKernel,div_eq_mul_inv,inv_pow]
-  ring
+  · rfl
+  · simp only [r82First,r78SmoothKernel,div_eq_mul_inv,inv_pow]; ring
 
 private theorem r82_first_deriv (x d : Item14.X) (t : ℝ) :
     HasDerivAt (fun s : ℝ => r82First d (x+s • d)) (r82Second d (x+t • d)) t := by
@@ -6321,8 +6322,9 @@ private theorem r82_first_deriv (x d : Item14.X) (t : ℝ) :
       using (innerSL ℝ d).hasFDerivAt.comp_hasDerivAt t hl
   have h := (hJ.const_mul (-2)).mul ((r82_smoothKernel_deriv x d t).pow 2)
   convert h using 1
-  unfold r82First r82Second
-  ring
+  · rfl
+  · unfold r82First r82Second
+    ring
 
 private theorem r82_smoothKernel_line (x d : Item14.X) :
     HasLineDerivAt ℝ (fun y => Complex.ofReal (r78SmoothKernel y))
@@ -6394,7 +6396,7 @@ theorem r82_smoothKernel_hasH2 :
   let f : Item14.X → ℂ := fun x => Complex.ofReal (r78SmoothKernel x)
   let g : Item14.X → ℂ := fun x => ∑ i, Complex.ofReal (r82Second (e i) x)
   have hf : MemLp f 2 := r78_smoothKernel_memLp.ofReal
-  have hg : MemLp g 2 := memLp_finset_sum _ (fun i _ => r82_second_memLp (e i))
+  have hg : MemLp g 2 := memLp_finsetSum _ (fun i _ => r82_second_memLp (e i))
   let f₂ := hf.toLp f
   let g₂ := hg.toLp g
   have hΔ : Δ (f₂ : 𝓢'(Item14.X, ℂ)) = (g₂ : 𝓢'(Item14.X, ℂ)) := by
@@ -6408,13 +6410,14 @@ theorem r82_smoothKernel_hasH2 :
         (fun x => r82_first_line x (e i))]
     simp_rw [h]
     ext φ
-    simp only [ContinuousLinearMap.sum_apply, Function.HasTemperateGrowth.toTemperedDistribution_apply,
-      Lp.toTemperedDistribution_apply]
-    rw [← integral_finset_sum]
+    rw [Lp.toTemperedDistribution_apply]
+    simp only [sum_apply]
+    change (∑ i, ∫ x : Item14.X, φ x • Complex.ofReal (r82Second (e i) x)) = _
+    rw [← integral_finsetSum]
     · apply integral_congr_ae
       filter_upwards [hg.coeFn_toLp] with x hx
       change _ = φ x • (hg.toLp g) x
-      rw [hx, smul_sum]
+      rw [hx, Finset.smul_sum]
     · intro i _
       simpa only [smul_eq_mul,mul_comm] using
         (r82_temperate_mul_test_integrable (r82_second_growth (e i)) φ)
@@ -6430,7 +6433,7 @@ theorem r82_smoothKernel_hasH2 :
   have hfa : (r76PhysicalL2 v : Item14.X → ℂ) =ᵐ[volume] f := by
     rw [hLp]
     exact hf.coeFn_toLp
-  have he := MeasureTheory.eq_of_ae_eq ((r77_physicalContinuous_ae v).trans hfa)
+  have he := Measure.eq_of_ae_eq ((r77_physicalContinuous_ae v).trans hfa)
     (r77PhysicalContinuous v).continuous r82_smooth_growth.1.continuous
   exact ⟨v,congrFun he⟩
 
@@ -6466,7 +6469,7 @@ private theorem r83_translate_mem (y : Item14.X) (v : H2) :
   apply (Lp.memLp v).of_le_mul (c := 1)
     ((r83_shiftPhase_continuous y).aestronglyMeasurable.mul (Lp.aestronglyMeasurable v))
   filter_upwards with ξ
-  rw [norm_mul,r83_shiftPhase_norm]
+  rw [Pi.mul_apply,norm_mul,r83_shiftPhase_norm]
 
 def r83Translate (y : Item14.X) (v : H2) : H2 := (r83_translate_mem y v).toLp _
 
@@ -6501,9 +6504,10 @@ theorem r83_translate_continuous (v : H2) : Continuous (fun y => r83Translate y 
         (mul_le_mul_of_nonneg_right he (norm_nonneg _)) 2
       _ = _ := by ring
   have hlim (ξ : Item14.X) : Tendsto (fun z => F z ξ) (𝓝 y) (𝓝 0) := by
-    have hc := (((r83_shiftPhase_continuous_parameter ξ).continuousAt.sub_const
-      (r83ShiftPhase y ξ)).mul_const (v ξ)).norm.pow 2
-    have hf : ContinuousAt (fun z => F z ξ) y := hc
+    have hc : ContinuousAt (fun z => r83ShiftPhase z ξ) y :=
+      (r83_shiftPhase_continuous_parameter ξ).continuousAt
+    have hf : ContinuousAt (fun z => F z ξ) y :=
+      ((hc.sub_const (r83ShiftPhase y ξ)).mul_const (v ξ)).norm.pow 2
     have hz : F y ξ = 0 := by simp [F]
     simpa only [hz] using hf.tendsto
   have hi := tendsto_integral_filter_of_dominated_convergence
@@ -6621,7 +6625,10 @@ def r84ConvolutionCLM : R77FrequencyL1 →L[ℂ] H2 →L[ℂ] H2 :=
   LinearMap.mkContinuous₂
     (.mk₂ ℂ r84Convolution r84_convolution_add_left r84_convolution_smul_left
       r84_convolution_add_right r84_convolution_smul_right)
-    1 (fun f v => by simpa only [one_mul] using r84_convolution_norm f v)
+    1 (fun f v => by
+      change ‖r84Convolution f v‖ ≤ 1 * ‖f‖ * ‖v‖
+      rw [one_mul]
+      exact r84_convolution_norm f v)
 
 theorem r84_convolution_realizes (f : R77FrequencyL1) (v : H2) (x : Item14.X) :
     r77PhysicalContinuous (r84ConvolutionCLM f v) x =
@@ -6691,6 +6698,7 @@ private theorem r85_conjugate_realizes (v : H2) (x : Item14.X) :
   filter_upwards with ξ
   simp only [g,neg_neg,smul_eq_mul,map_mul,← Complex.exp_conj,Complex.conj_ofReal,
     Complex.conj_I,inner_neg_left,mul_neg,Complex.ofReal_neg,neg_mul]
+  rfl
 
 /-- Bounded real-linear complex conjugation on H². -/
 def r85ConjugateCLM : H2 →L[ℝ] H2 :=
@@ -6705,9 +6713,14 @@ def r85ConjugateCLM : H2 →L[ℝ] H2 :=
         intro c v
         apply r80_physical_injective
         ext x
-        simp only [r85_conjugate_realizes,map_smul_of_tower,BoundedContinuousFunction.smul_apply,
-          RingHom.id_apply,Complex.real_smul,map_mul,Complex.conj_ofReal] }
-    1 (fun v => by simp only [one_mul,r85_conjugate_norm,le_refl])
+        rw [RingHom.id_apply,r85_conjugate_realizes,
+          r77PhysicalContinuous.map_smul_of_tower, r77PhysicalContinuous.map_smul_of_tower]
+        change starRingEnd ℂ ((c:ℂ) * r77PhysicalContinuous v x) =
+          (c:ℂ) * r77PhysicalContinuous (r85Conjugate v) x
+        rw [map_mul,Complex.conj_ofReal,r85_conjugate_realizes] }
+    1 (fun v => by
+      change ‖r85Conjugate v‖ ≤ 1 * ‖v‖
+      rw [one_mul,r85_conjugate_norm])
 
 theorem r85_conjugateCLM_realizes (v : H2) (x : Item14.X) :
     r77PhysicalContinuous (r85ConjugateCLM v) x = starRingEnd ℂ (r77PhysicalContinuous v x) :=
