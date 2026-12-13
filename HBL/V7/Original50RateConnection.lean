@@ -4956,7 +4956,9 @@ theorem r73_near_potential_derivative (R M B : ℝ) (hR : 0 < R)
         (ContinuousLinearMap.id ℝ Item14.X) v :=
       (hasFDerivAt_id v).const_add y
     have hc := (hdiff.comp v hadd).const_mul (k y)
-    simpa only [ContinuousLinearMap.comp_id] using hc
+    rw [ContinuousLinearMap.comp_id] at hc
+    change HasFDerivAt (fun z => F z y) (F' v y) v at hc
+    exact hc
   have hbound (v y : Item14.X) : ‖F' v y‖ ≤ M*k y := by
     unfold F'
     rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (hkn y),mul_comm M]
