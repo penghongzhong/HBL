@@ -4743,3 +4743,89 @@ theorem r70_far_derivative_from_density :
 #print axioms r70_far_derivative_from_density
 end HBL.V7.Item50
 end
+
+
+/-! R71: consume the actual far-potential derivative in the bubble
+weighted nonlinear residual, not another independent kernel bound. -/
+noncomputable section
+open MeasureTheory Set Filter
+open scoped Topology RealInnerProductSpace
+namespace HBL.V7.Item50
+
+def r71BubbleCube (x : Item14.X) : ℝ :=
+  (1+‖x‖^2)^(-(3/2):ℝ)
+
+def r71WeightedFar (A : ℝ) (f : ℝ → ℝ) (x : Item14.X) : ℝ :=
+  r71BubbleCube x*r70FarPotential A f x
+
+theorem r71_weighted_far_gradient :
+    ∃ C : ℝ, 0 < C ∧ ∀ (A : ℝ) (f : ℝ → ℝ), Measurable f →
+      IntegrableOn (fun t => |f t| / t^2) (Ici A) →
+      ∀ x : Item14.X, x ≠ 0 → 2*‖x‖ < A →
+      DifferentiableAt ℝ (r71WeightedFar A f) x ∧
+      ‖fderiv ℝ (r71WeightedFar A f) x‖ ≤
+        C*‖x‖*r71BubbleCube x*(∫ t in Ici A, |f t| / t^2) := by
+  obtain ⟨C,hC,h⟩ := r70_cartesian_far_derivative
+  refine ⟨C+72*Real.pi,by positivity,?_⟩
+  intro A f hf hi x hx hsep
+  obtain ⟨hJ,hJd⟩ := h A f hf hi x hx hsep
+  let r := ‖x‖
+  let b := 1+r^2
+  let w := b^(-(3/2):ℝ)
+  let q := b^(-(5/2):ℝ)
+  let M := ∫ t in Ici A, |f t| / t^2
+  have hr : 0 < r := norm_pos_iff.mpr hx
+  have hb : 0 < b := by unfold b; positivity
+  have hw : 0 ≤ w := Real.rpow_nonneg hb.le _
+  have hq : 0 ≤ q := Real.rpow_nonneg hb.le _
+  have hM : 0 ≤ M := integral_nonneg fun t => div_nonneg (abs_nonneg _) (sq_nonneg t)
+  have hA : 0 < A := by linarith
+  have hJb : |r70FarPotential A f x| ≤ 24*Real.pi*r^2*M :=
+    (r65_centered_far_integral A hA f hf x hsep.le hi).2
+  have hbq : b*q=w := by
+    unfold q w
+    calc
+      _ = b^(1:ℝ)*b^(-(5/2):ℝ) := by rw [Real.rpow_one]
+      _ = b^((1:ℝ)+ -(5/2)) := (Real.rpow_add hb _ _).symm
+      _ = _ := by norm_num
+  have hrq : r^2*q ≤ w := by
+    rw [← hbq]
+    exact mul_le_mul_of_nonneg_right (by unfold b; linarith) hq
+  have hbase : HasFDerivAt (fun y : Item14.X => 1+‖y‖^2)
+      (2 • innerSL ℝ x) x :=
+    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add 1
+  have hW0 := hbase.rpow_const (p := -(3/2:ℝ)) (Or.inl hb.ne')
+  have hW : HasFDerivAt r71BubbleCube ((-(3/2:ℝ)*q) • (2 • innerSL ℝ x)) x := by
+    change HasFDerivAt r71BubbleCube
+      ((-(3/2:ℝ)*b^(-(3/2:ℝ)-1)) • (2 • innerSL ℝ x)) x at hW0
+    rw [show -(3/2:ℝ)-1= -(5/2:ℝ) by norm_num] at hW0
+    exact hW0
+  have hWd : ‖fderiv ℝ r71BubbleCube x‖ = 3*r*q := by
+    rw [hW.fderiv,norm_smul,norm_smul,innerSL_apply_norm,Real.norm_eq_abs,Real.norm_eq_abs,
+      abs_mul,abs_of_nonneg hq,abs_of_neg (by norm_num : -(3/2:ℝ)<0),
+      abs_of_nonneg (by norm_num : (0:ℝ)≤2)]
+    ring
+  have hP : DifferentiableAt ℝ (r71WeightedFar A f) x :=
+    hW.differentiableAt.mul hJ
+  refine ⟨hP,?_⟩
+  unfold r71WeightedFar
+  rw [fderiv_fun_mul hW.differentiableAt hJ]
+  calc
+    _ ≤ ‖r71BubbleCube x • fderiv ℝ (r70FarPotential A f) x‖+
+        ‖r70FarPotential A f x • fderiv ℝ r71BubbleCube x‖ := norm_add_le _ _
+    _ = w*‖fderiv ℝ (r70FarPotential A f) x‖+
+        |r70FarPotential A f x| *(3*r*q) := by
+      rw [norm_smul,norm_smul,hWd,Real.norm_eq_abs,Real.norm_eq_abs]
+      change |w| * _ + _ = _
+      rw [abs_of_nonneg hw]
+    _ ≤ w*(C*r*M)+(24*Real.pi*r^2*M)*(3*r*q) :=
+      add_le_add (mul_le_mul_of_nonneg_left hJd hw)
+        (mul_le_mul_of_nonneg_right hJb (by positivity))
+    _ = (C*r*M)*w+(72*Real.pi*r*M)*(r^2*q) := by ring
+    _ ≤ (C*r*M)*w+(72*Real.pi*r*M)*w :=
+      add_le_add le_rfl (mul_le_mul_of_nonneg_left hrq (by positivity))
+    _ = _ := by change _ = (C+72*Real.pi)*r*w*M; ring
+
+#print axioms r71_weighted_far_gradient
+end HBL.V7.Item50
+end
