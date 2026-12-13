@@ -4921,7 +4921,7 @@ def r73NearPotential (R : ℝ) (g : Item14.X → ℝ) (x : Item14.X) : ℝ :=
 derivative existence and its operator norm follow from the actual
 kernel mass, without any derivative bound on the potential. -/
 theorem r73_near_potential_derivative (R M B : ℝ) (hR : 0 < R)
-    (hM : 0 ≤ M) (_hB : 0 ≤ B)
+    (_hM : 0 ≤ M) (_hB : 0 ≤ B)
     (g : Item14.X → ℝ) (hg : ContDiff ℝ 1 g)
     (hv : ∀ y, |g y| ≤ B)
     (hd : ∀ y, ‖fderiv ℝ g y‖ ≤ M) (x : Item14.X) :
