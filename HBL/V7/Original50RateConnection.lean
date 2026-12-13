@@ -5774,10 +5774,12 @@ def r77PhysicalContinuous : H2 →L[ℂ] Item14.X →ᵇ ℂ :=
 private theorem r77_inverse_fourier_test (f : R77FrequencyL1) (φ : 𝓢(Item14.X, ℂ)) :
     (∫ x, φ x • Real.Lp.fourierTransformInv f x) = (𝓕⁻ (f : 𝓢'(Item14.X, ℂ))) φ := by
   have hs := VectorFourier.integral_fourierIntegral_smul_eq_flip
+    (μ := (volume : Measure Item14.X)) (ν := (volume : Measure Item14.X))
     (L := -innerₗ Item14.X) Real.continuous_fourierChar
     (by
       change Continuous (fun p : Item14.X × Item14.X => -inner ℝ p.1 p.2)
-      exact continuous_inner.neg) φ.integrable (L1.integrable_coeFn f)
+      exact continuous_inner.neg) (φ.integrable (μ := (volume : Measure Item14.X)))
+    (L1.integrable_coeFn f)
   have hflip : (-innerₗ Item14.X).flip = -innerₗ Item14.X := by
     ext x y
     simp [real_inner_comm]
