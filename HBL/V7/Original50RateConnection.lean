@@ -4367,13 +4367,12 @@ theorem r68_angular_hasDerivAt (t r : ℝ) (hr : 0 < r) (hrt : r < t) :
   have hp : HasDerivAt (fun s : ℝ => t+s) 1 r := by
     simpa using (hasDerivAt_id r).const_add t
   have hm : HasDerivAt (fun s : ℝ => t-s) (-1) r := by
-    simpa using (hasDerivAt_const r t).sub (hasDerivAt_id r)
+    simpa only [Pi.sub_apply,id_eq,zero_sub] using (hasDerivAt_const r t).sub (hasDerivAt_id r)
   have hpl := (Real.hasDerivAt_log (by positivity : t+r ≠ 0)).comp r hp
   have hml := (Real.hasDerivAt_log (sub_ne_zero.mpr hrt.ne')).comp r hm
   have hd := ((hpl.sub hml).div (hasDerivAt_id r) hr.ne').const_mul (2*Real.pi/t)
   have h := hd.sub_const (4*Real.pi/t^2)
-  convert h using 1
-  simp only [r68AngularD,Function.comp_apply,id_eq,mul_one,mul_neg,sub_neg_eq_add]
+  convert h using 1 <;> simp [r68AngularD,Function.comp_apply,id_eq] <;> ring
 
 theorem r68_angular_bounds :
     ∃ C : ℝ, 0 < C ∧ ∀ t r : ℝ, 0 < r → 2*r ≤ t →
@@ -4404,10 +4403,10 @@ theorem r68_angular_bounds :
       _ ≤ max C₀ C₁*r^2/t^4 :=
         div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
           (by positivity)
-  · have heq : C₁*(t⁻¹)^2*(r/t)^2 = r*(C₁*r/t^4) := by field_simp [ht.ne']; ring
+  · have heq : C₁*(t⁻¹)^2*(r/t)^2 = r*(C₁*r/t^4) := by field_simp [ht.ne']
     rw [heq] at hder
     calc
-      _ ≤ C₁*r/t^4 := (mul_le_mul_left₀ hr).1 hder
+      _ ≤ C₁*r/t^4 := (le_of_mul_le_mul_left hder hr)
       _ ≤ max C₀ C₁*r/t^4 :=
         div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_right _ _) hr.le)
           (by positivity)
@@ -4453,12 +4452,12 @@ theorem r68_far_radial_derivative :
       rw [Real.norm_eq_abs,abs_mul,abs_mul,abs_of_nonneg (sq_nonneg t)]
       calc
         _ ≤ t^2*|f t| *(C*s^2/t^4) := mul_le_mul_of_nonneg_left h₀ (by positivity)
-        _ = _ := by unfold G; field_simp [ht0.ne']; ring
+        _ = _ := by unfold G; field_simp [ht0.ne']
     · unfold F'
       rw [Real.norm_eq_abs,abs_mul,abs_mul,abs_of_nonneg (sq_nonneg t)]
       calc
         _ ≤ t^2*|f t| *(C*s/t^4) := mul_le_mul_of_nonneg_left h₁ (by positivity)
-        _ = _ := by unfold G; field_simp [ht0.ne']; ring
+        _ = _ := by unfold G; field_simp [ht0.ne']
   have hFi : Integrable (F r) μ :=
     (hG.const_mul (C*r^2)).mono' (hFm r).aestronglyMeasurable (by
       filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with t ht
