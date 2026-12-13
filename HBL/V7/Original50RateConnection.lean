@@ -4143,3 +4143,154 @@ theorem r65_centered_far_integral (A : ℝ) (hA : 0 < A)
 #print axioms r65_centered_far_integral
 end HBL.V7.Item50
 end
+
+
+/-! R66: close the weighted far-tail budget of R37 directly.
+The inner logarithmic integral is replaced by
+tau²/r <= tau/r² + tau³, so no dyadic summation or logarithmic
+asymptotic is needed for this part of the actual residual. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+
+set_option maxHeartbeats 1000000 in
+theorem r66_density_weighted_tail (tau K D U B : ℝ)
+    (ht : 0 < tau) (hK : 0 ≤ K) (hD : 1 ≤ D) (hDU : D ≤ U)
+    (hDinv : D⁻¹ ≤ 2*tau) (hU : tau^2*U ≤ B) (hB : 0 ≤ B)
+    (f : ℝ → ℝ) (hf : Measurable f)
+    (hinner : ∀ r > 1, r ≤ D → |f r| ≤ K*tau^2*(1+r))
+    (hmiddle : ∀ r > D, r ≤ U → |f r| ≤ K*(1+tau^3*r^2+tau^5*r^3))
+    (htail : ∀ r > U, |f r| ≤ K) :
+    IntegrableOn (fun r => |f r| / r^2) (Ioi (1:ℝ)) ∧
+    (∫ r in Ioi (1:ℝ), |f r| / r^2) ≤
+      K*(4+B*(3+B))*tau := by
+  let P : ℝ → ℝ := fun r => r^(-2:ℝ)
+  let Q : ℝ → ℝ := (Ioi D).indicator P
+  let J : ℝ → ℝ := (Ioc (1:ℝ) U).indicator (fun _ => (1:ℝ))
+  let a := 2*K*tau
+  let b := K*(3+B)*tau^3
+  let G : ℝ → ℝ := fun r => a*P r+K*Q r+b*J r
+  have hD0 : 0 < D := zero_lt_one.trans_le hD
+  have hU1 : 1 ≤ U := hD.trans hDU
+  have hPi : IntegrableOn P (Ioi (1:ℝ)) :=
+    integrableOn_Ioi_rpow_of_lt (by norm_num : (-2:ℝ) < -1) one_pos
+  have hQi : IntegrableOn Q (Ioi (1:ℝ)) :=
+    ((integrableOn_Ioi_rpow_of_lt (by norm_num : (-2:ℝ) < -1) hD0).integrable_indicator
+      measurableSet_Ioi).integrableOn
+  have hJi : IntegrableOn J (Ioi (1:ℝ)) :=
+    ((integrableOn_const (by simp) : IntegrableOn (fun _ : ℝ => (1:ℝ)) (Ioc 1 U)).
+      integrable_indicator measurableSet_Ioc).integrableOn
+  have hGi : IntegrableOn G (Ioi (1:ℝ)) :=
+    ((hPi.const_mul a).add (hQi.const_mul K)).add (hJi.const_mul b)
+  have ha : 0 ≤ a := by unfold a; positivity
+  have hb : 0 ≤ b := by unfold b; positivity
+  have hmajor : ∀ᵐ r ∂volume.restrict (Ioi (1:ℝ)), ‖|f r| / r^2‖ ≤ G r := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+    have hr0 : 0 < r := zero_lt_one.trans hr
+    have hr2 : 0 < r^2 := sq_pos_of_pos hr0
+    have hP : P r = (r^2)⁻¹ := by
+      unfold P
+      rw [Real.rpow_neg hr0.le,Real.rpow_two]
+    have hP0 : 0 ≤ P r := by rw [hP]; positivity
+    rw [Real.norm_of_nonneg (div_nonneg (abs_nonneg _) hr2.le)]
+    by_cases hd : r ≤ D
+    · have hu : r ≤ U := hd.trans hDU
+      have htr : tau*r ≤ 1+(tau*r)^2 := by
+        nlinarith [sq_nonneg (tau*r-1/2)]
+      have hraw : |f r| ≤ (2*K*tau)*(1+(tau*r)^2) := by
+        calc
+          _ ≤ K*tau^2*(1+r) := hinner r hr hd
+          _ ≤ K*tau^2*(2*r) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+          _ = (2*K*tau)*(tau*r) := by ring
+          _ ≤ _ := mul_le_mul_of_nonneg_left htr ha
+      have hinner' : |f r| / r^2 ≤ a*P r+2*K*tau^3 := by
+        apply (div_le_iff₀ hr2).2
+        rw [hP]
+        calc
+          _ ≤ (2*K*tau)*(1+(tau*r)^2) := hraw
+          _ = _ := by
+            rw [add_mul,mul_assoc,inv_mul_cancel₀ hr2.ne',mul_one]
+            unfold a
+            ring
+      have hb2 : 2*K*tau^3 ≤ b := by
+        unfold b
+        nlinarith [mul_nonneg (mul_nonneg hK (pow_nonneg ht.le 3))
+          (show 0 ≤ 1+B by positivity)]
+      unfold G Q J
+      rw [indicator_of_notMem (show r ∉ Ioi D from not_lt_of_ge hd),
+        indicator_of_mem (show r ∈ Ioc (1:ℝ) U from ⟨hr,hu⟩),mul_zero,add_zero,mul_one]
+      exact hinner'.trans (add_le_add le_rfl hb2)
+    · have hd' : D < r := lt_of_not_ge hd
+      by_cases hu : r ≤ U
+      · have hru : tau^2*r ≤ B :=
+          (mul_le_mul_of_nonneg_left hu (sq_nonneg tau)).trans hU
+        have hmid : |f r| / r^2 ≤ K*P r+K*(1+B)*tau^3 := by
+          apply (div_le_iff₀ hr2).2
+          rw [hP,add_mul,mul_assoc,inv_mul_cancel₀ hr2.ne',mul_one]
+          have hh := mul_le_mul_of_nonneg_left hru (show 0 ≤ K*tau^3*r^2 by positivity)
+          nlinarith only [hmiddle r hd' hu,hh]
+        have hb2 : K*(1+B)*tau^3 ≤ b := by
+          unfold b
+          nlinarith [mul_nonneg hK (pow_nonneg ht.le 3)]
+        unfold G Q J
+        rw [indicator_of_mem (show r ∈ Ioi D from hd'),
+          indicator_of_mem (show r ∈ Ioc (1:ℝ) U from ⟨hr,hu⟩),mul_one]
+        exact hmid.trans ((add_le_add le_rfl hb2).trans
+          (by linarith only [mul_nonneg ha hP0]))
+      · have hu' : U < r := lt_of_not_ge hu
+        have htail' : |f r| / r^2 ≤ K*P r := by
+          rw [hP,← div_eq_mul_inv]
+          exact div_le_div_of_nonneg_right (htail r hu') hr2.le
+        unfold G Q J
+        rw [indicator_of_mem (show r ∈ Ioi D from hd'),
+          indicator_of_notMem (show r ∉ Ioc (1:ℝ) U from fun h => hu h.2),mul_zero,add_zero]
+        exact htail'.trans (le_add_of_nonneg_left (mul_nonneg ha hP0))
+  have hfi : IntegrableOn (fun r => |f r| / r^2) (Ioi (1:ℝ)) := by
+    have hm : Measurable (fun r => |f r| / r^2) := by fun_prop
+    exact hGi.mono' hm.aestronglyMeasurable.restrict hmajor
+  have hPint : (∫ r in Ioi (1:ℝ), P r) = 1 := by
+    unfold P
+    rw [integral_Ioi_rpow_of_lt (a := -2) (by norm_num) one_pos]
+    norm_num
+  have hQint : (∫ r in Ioi (1:ℝ), Q r) = D⁻¹ := by
+    unfold Q P
+    rw [setIntegral_indicator measurableSet_Ioi]
+    have hs : Ioi (1:ℝ) ∩ Ioi D=Ioi D := by
+      ext r
+      exact ⟨fun h => h.2,fun h => ⟨hD.trans_lt h,h⟩⟩
+    rw [hs,integral_Ioi_rpow_of_lt (a := -2) (by norm_num) hD0,
+      show (-2:ℝ)+1 = -1 by norm_num,Real.rpow_neg hD0.le,Real.rpow_one]
+    ring
+  have hJint : (∫ r in Ioi (1:ℝ), J r) = U-1 := by
+    unfold J
+    rw [setIntegral_indicator measurableSet_Ioc,
+      show Ioi (1:ℝ) ∩ Ioc 1 U=Ioc 1 U by ext r; simp only [mem_inter_iff,mem_Ioi,mem_Ioc]; tauto]
+    simp [integral_const,measureReal_def,Measure.restrict_apply,Real.volume_Ioc,hU1]
+  have hGint : (∫ r in Ioi (1:ℝ), G r)=a+K*D⁻¹+b*(U-1) := by
+    have he : (∫ r in Ioi (1:ℝ), G r)=
+        (∫ r in Ioi (1:ℝ), a*P r+K*Q r)+(∫ r in Ioi (1:ℝ), b*J r) :=
+      integral_add ((hPi.const_mul a).add (hQi.const_mul K)) (hJi.const_mul b)
+    have he2 : (∫ r in Ioi (1:ℝ), a*P r+K*Q r)=
+        (∫ r in Ioi (1:ℝ), a*P r)+(∫ r in Ioi (1:ℝ), K*Q r) :=
+      integral_add (hPi.const_mul a) (hQi.const_mul K)
+    rw [he,he2,integral_const_mul,integral_const_mul,integral_const_mul,hPint,hQint,hJint,mul_one]
+  have hlast : b*(U-1) ≤ K*(3+B)*B*tau := by
+    calc
+      _ ≤ b*U := mul_le_mul_of_nonneg_left (by linarith) hb
+      _ = (K*(3+B)*tau)*(tau^2*U) := by unfold b; ring
+      _ ≤ (K*(3+B)*tau)*B := mul_le_mul_of_nonneg_left hU (by positivity)
+      _ = _ := by ring
+  refine ⟨hfi,?_⟩
+  calc
+    _ ≤ ∫ r in Ioi (1:ℝ), G r := integral_mono_ae hfi hGi (by
+      filter_upwards [hmajor] with r hr
+      rw [Real.norm_of_nonneg (div_nonneg (abs_nonneg _) (sq_nonneg r))] at hr
+      exact hr)
+    _ = a+K*D⁻¹+b*(U-1) := hGint
+    _ ≤ a+K*(2*tau)+K*(3+B)*B*tau :=
+      add_le_add (add_le_add le_rfl (mul_le_mul_of_nonneg_left hDinv hK)) hlast
+    _ = _ := by unfold a; ring
+
+#print axioms r66_density_weighted_tail
+end HBL.V7.Item50
+end
