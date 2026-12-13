@@ -4368,12 +4368,17 @@ theorem r68_angular_hasDerivAt (t r : ℝ) (hr : 0 < r) (hrt : r < t) :
   have hp : HasDerivAt (fun s : ℝ => t+s) 1 r := by
     simpa using (hasDerivAt_id r).const_add t
   have hm : HasDerivAt (fun s : ℝ => t-s) (-1) r := by
-    simpa only [Pi.sub_apply,id_eq,zero_sub] using (hasDerivAt_const r t).sub (hasDerivAt_id r)
+    have hh := (hasDerivAt_const r t).sub (hasDerivAt_id r)
+    change HasDerivAt (fun s : ℝ => t-s) (0-1) r at hh
+    simpa only [zero_sub] using hh
   have hpl := (Real.hasDerivAt_log (by positivity : t+r ≠ 0)).comp r hp
   have hml := (Real.hasDerivAt_log (sub_ne_zero.mpr hrt.ne')).comp r hm
   have hd := ((hpl.sub hml).div (hasDerivAt_id r) hr.ne').const_mul (2*Real.pi/t)
   have h := hd.sub_const (4*Real.pi/t^2)
-  convert h using 1 <;> simp [r68AngularD,Function.comp_apply,id_eq] <;> ring
+  change HasDerivAt (r68Angular t)
+    ((2*Real.pi/t)*((((t+r)⁻¹*1-(t-r)⁻¹*(-1))*r-
+      (Real.log (t+r)-Real.log (t-r))*1)/r^2)) r at h
+  simpa only [r68AngularD,mul_one,mul_neg,sub_neg_eq_add] using h
 
 theorem r68_angular_bounds :
     ∃ C : ℝ, 0 < C ∧ ∀ t r : ℝ, 0 < r → 2*r ≤ t →
@@ -4595,7 +4600,10 @@ theorem r69_cartesian_radial (A : ℝ) (f : ℝ → ℝ) (hf : Measurable f)
       ((volume : Measure Item14.X).comap Subtype.val) :=
     (integrableOn_iff_comap_subtypeVal (measurableSet_singleton (0:Item14.X)).compl).mp hFi.integrableOn
   have hGi : Integrable G (surface.prod (Measure.volumeIoiPow 2)) :=
-    (hH.integrable_comp_emb H.measurableEmbedding).mp (by rw [hcomp]; exact hFsub)
+    (hH.integrable_comp_emb H.measurableEmbedding).mp (by
+      change Integrable (fun u => G (H u)) _
+      rw [hcomp]
+      exact hFsub)
   have hpolar : (∫ y, F y)=∫ p, G p ∂surface.prod (Measure.volumeIoiPow 2) := by
     calc
       _ = ∫ u : ({0}ᶜ : Set Item14.X), F (u:Item14.X) ∂(volume : Measure Item14.X).comap Subtype.val := by
@@ -4639,7 +4647,7 @@ theorem r69_cartesian_radial (A : ℝ) (f : ℝ → ℝ) (hf : Measurable f)
       simp
   rw [hRint,hpolar,integral_prod_symm G hGi]
   simp_rw [hav]
-  unfold Measure.volumeIoiPow
+  simp only [Measure.volumeIoiPow,ENNReal.ofReal]
   rw [integral_withDensity_eq_integral_smul,
     integral_subtype_comap measurableSet_Ioi (fun t => Real.toNNReal (t^2) • L t)]
   · have hrow : (fun t : ℝ => Real.toNNReal (t^2) • L t) =
@@ -4699,11 +4707,11 @@ theorem r70_cartesian_far_derivative :
   refine ⟨hder.differentiableAt,?_⟩
   rw [hder.fderiv]
   calc
-    _ ≤ ‖(1 : ℝ →L[ℝ] ℝ).smulRight d‖ *
+    _ ≤ ‖ContinuousLinearMap.toSpanSingleton ℝ d‖ *
         ‖fderiv ℝ (fun y : Item14.X => ‖y‖) x‖ :=
       ContinuousLinearMap.opNorm_comp_le _ _
-    _ = |d| := by rw [ContinuousLinearMap.norm_smulRight,ContinuousLinearMap.norm_one,
-        norm_fderiv_norm hn,Real.norm_eq_abs,one_mul,mul_one]
+    _ = |d| := by rw [ContinuousLinearMap.norm_toSpanSingleton,
+        norm_fderiv_norm hn,Real.norm_eq_abs,mul_one]
     _ ≤ _ := hb
 
 theorem r70_far_derivative_from_density :
