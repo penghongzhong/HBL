@@ -2,6 +2,8 @@ import HBL.V7.Original50Criterion
 import HBL.V7.R28SixModuleLedger
 import HBL.V7.Original50Virial
 import HBL.WeightedVolterraAMinus
+import HBL.V7.MultipoleTwoRadius
+import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -4328,5 +4330,170 @@ theorem r67_centered_far_from_density (tau K D U B A : ℝ)
   exact ⟨hrow,hrowb.trans (mul_le_mul_of_nonneg_left (hba.trans hb) (by positivity))⟩
 
 #print axioms r67_centered_far_from_density
+end HBL.V7.Item50
+end
+
+
+/-! R68: reuse the original v7 differentiated angular remainder.
+Integrate the actual separated radial row and its derivative with
+the same R66 density tail, not an assumed differentiated potential. -/
+noncomputable section
+open MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.V7.TwoRadius HBL.V7.Spherical
+
+def r68Angular (t r : ℝ) : ℝ :=
+  (2*Real.pi/t)*((Real.log (t+r)-Real.log (t-r))/r)-4*Real.pi/t^2
+
+def r68AngularD (t r : ℝ) : ℝ :=
+  (2*Real.pi/t)*((( (t+r)⁻¹+(t-r)⁻¹)*r-
+    (Real.log (t+r)-Real.log (t-r)))/r^2)
+
+theorem r68_angular_eq (t r : ℝ) (hr : 0 < r) (hrt : r < t) :
+    r68Angular t r = angularRemainder 0 t r := by
+  have ht : 0 < t := hr.trans hrt
+  unfold r68Angular angularRemainder
+  rw [explicit_angular_kernel t r ht hr hrt.ne',
+    abs_of_pos (sub_pos.mpr hrt),
+    Real.log_div (by positivity : t+r ≠ 0) (sub_ne_zero.mpr hrt.ne'),
+    show HBL.V7.Multipole.partialSum 0 (r/t)=1 by
+      simp [HBL.V7.Multipole.partialSum,HBL.V7.Multipole.coeff]]
+  field_simp [ht.ne',hr.ne']
+
+theorem r68_angular_hasDerivAt (t r : ℝ) (hr : 0 < r) (hrt : r < t) :
+    HasDerivAt (r68Angular t) (r68AngularD t r) r := by
+  have ht : 0 < t := hr.trans hrt
+  have hp : HasDerivAt (fun s : ℝ => t+s) 1 r := by
+    simpa using (hasDerivAt_id r).const_add t
+  have hm : HasDerivAt (fun s : ℝ => t-s) (-1) r := by
+    simpa using (hasDerivAt_const r t).sub (hasDerivAt_id r)
+  have hpl := (Real.hasDerivAt_log (by positivity : t+r ≠ 0)).comp r hp
+  have hml := (Real.hasDerivAt_log (sub_ne_zero.mpr hrt.ne')).comp r hm
+  have hd := ((hpl.sub hml).div (hasDerivAt_id r) hr.ne').const_mul (2*Real.pi/t)
+  have h := hd.sub_const (4*Real.pi/t^2)
+  convert h using 1
+  simp only [r68AngularD,Function.comp_apply,id_eq,mul_one,mul_neg,sub_neg_eq_add]
+
+theorem r68_angular_bounds :
+    ∃ C : ℝ, 0 < C ∧ ∀ t r : ℝ, 0 < r → 2*r ≤ t →
+      |r68Angular t r| ≤ C*r^2/t^4 ∧
+      |r68AngularD t r| ≤ C*r/t^4 := by
+  obtain ⟨C₀,hC₀,h₀⟩ := angular_Euler_remainder_bound 0 0 0 (1/2)
+    (by norm_num) (by norm_num)
+  obtain ⟨C₁,hC₁,h₁⟩ := angular_Euler_remainder_bound 0 0 1 (1/2)
+    (by norm_num) (by norm_num)
+  refine ⟨max C₀ C₁,hC₀.trans_le (le_max_left _ _),?_⟩
+  intro t r hr htr
+  have hrt : r < t := by linarith
+  have ht : 0 < t := hr.trans hrt
+  have hratio : r/t ≤ 1/2 := (div_le_iff₀ ht).2 (by linarith)
+  have hval := h₀ t r hr hrt hratio
+  change |angularRemainder 0 t r| ≤ C₀*(t⁻¹)^2*(r/t)^2 at hval
+  have he : (fun s => r68Angular t s) =ᶠ[𝓝 r] (fun s => angularRemainder 0 t s) := by
+    filter_upwards [isOpen_Ioo.mem_nhds (show r ∈ Ioo 0 t from ⟨hr,hrt⟩)] with s hs
+    exact r68_angular_eq t s hs.1 hs.2
+  have hder := h₁ t r hr hrt hratio
+  change |r*deriv (fun s => angularRemainder 0 t s) r| ≤ C₁*(t⁻¹)^2*(r/t)^2 at hder
+  rw [← he.deriv_eq,(r68_angular_hasDerivAt t r hr hrt).deriv,abs_mul,abs_of_pos hr] at hder
+  constructor
+  · rw [r68_angular_eq t r hr hrt]
+    calc
+      _ ≤ C₀*(t⁻¹)^2*(r/t)^2 := hval
+      _ = C₀*r^2/t^4 := by field_simp [ht.ne']
+      _ ≤ max C₀ C₁*r^2/t^4 :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
+          (by positivity)
+  · have heq : C₁*(t⁻¹)^2*(r/t)^2 = r*(C₁*r/t^4) := by field_simp [ht.ne']; ring
+    rw [heq] at hder
+    calc
+      _ ≤ C₁*r/t^4 := (mul_le_mul_left₀ hr).1 hder
+      _ ≤ max C₀ C₁*r/t^4 :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_right _ _) hr.le)
+          (by positivity)
+
+def r68FarRadial (A : ℝ) (f : ℝ → ℝ) (r : ℝ) : ℝ :=
+  ∫ t in Ici A, t^2*f t*r68Angular t r
+
+set_option maxHeartbeats 1000000 in
+theorem r68_far_radial_derivative :
+    ∃ C : ℝ, 0 < C ∧ ∀ (A : ℝ) (f : ℝ → ℝ), Measurable f →
+      IntegrableOn (fun t => |f t| / t^2) (Ici A) →
+      ∀ r : ℝ, 0 < r → 2*r < A →
+      ∃ d : ℝ, HasDerivAt (r68FarRadial A f) d r ∧
+        |d| ≤ C*r*(∫ t in Ici A, |f t| / t^2) := by
+  obtain ⟨C,hC,hrow⟩ := r68_angular_bounds
+  refine ⟨C,hC,?_⟩
+  intro A f hf hi r hr hrA
+  let μ := volume.restrict (Ici A)
+  let S := Ioo (0:ℝ) (A/2)
+  let F (s t : ℝ) := t^2*f t*r68Angular t s
+  let F' (s t : ℝ) := t^2*f t*r68AngularD t s
+  let G (t : ℝ) := |f t| / t^2
+  have hA : 0 < A := by linarith
+  have hrS : r ∈ S := ⟨hr,by linarith⟩
+  have hS : S ∈ 𝓝 r := isOpen_Ioo.mem_nhds hrS
+  have hFm (s : ℝ) : Measurable (F s) := by
+    unfold F r68Angular
+    fun_prop
+  have hF'm (s : ℝ) : Measurable (F' s) := by
+    unfold F' r68AngularD
+    fun_prop
+  have hG : Integrable G μ := hi
+  have hpoint (s t : ℝ) (hs : s ∈ S) (ht : t ∈ Ici A) :
+      ‖F s t‖ ≤ (C*s^2)*G t ∧ ‖F' s t‖ ≤ (C*s)*G t := by
+    have ht0 : 0 < t := hA.trans_le ht
+    have hst : 2*s ≤ t := by
+      have hs' : s < A/2 := hs.2
+      have ht' : A ≤ t := ht
+      linarith
+    obtain ⟨h₀,h₁⟩ := hrow t s hs.1 hst
+    constructor
+    · unfold F
+      rw [Real.norm_eq_abs,abs_mul,abs_mul,abs_of_nonneg (sq_nonneg t)]
+      calc
+        _ ≤ t^2*|f t| *(C*s^2/t^4) := mul_le_mul_of_nonneg_left h₀ (by positivity)
+        _ = _ := by unfold G; field_simp [ht0.ne']; ring
+    · unfold F'
+      rw [Real.norm_eq_abs,abs_mul,abs_mul,abs_of_nonneg (sq_nonneg t)]
+      calc
+        _ ≤ t^2*|f t| *(C*s/t^4) := mul_le_mul_of_nonneg_left h₁ (by positivity)
+        _ = _ := by unfold G; field_simp [ht0.ne']; ring
+  have hFi : Integrable (F r) μ :=
+    (hG.const_mul (C*r^2)).mono' (hFm r).aestronglyMeasurable (by
+      filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with t ht
+      exact (hpoint r t hrS ht).1)
+  have hbd : ∀ᵐ t ∂μ, ∀ s ∈ S, ‖F' s t‖ ≤ (C*(A/2))*G t := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with t ht
+    intro s hs
+    exact (hpoint s t hs ht).2.trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left hs.2.le hC.le) (by unfold G; positivity))
+  have hdiff : ∀ᵐ t ∂μ, ∀ s ∈ S, HasDerivAt (fun v => F v t) (F' s t) s := by
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with t ht
+    intro s hs
+    have hst : s < t := by
+      have h1 : s < A/2 := hs.2
+      have h2 : A ≤ t := ht
+      linarith
+    exact (r68_angular_hasDerivAt t s hs.1 hst).const_mul (t^2*f t)
+  obtain ⟨hdi,hd⟩ := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (μ := μ) (F := F) hS
+    (Eventually.of_forall (fun s => (hFm s).aestronglyMeasurable)) hFi
+    (hF'm r).aestronglyMeasurable hbd (hG.const_mul (C*(A/2))) hdiff
+  refine ⟨∫ t, F' r t ∂μ,hd,?_⟩
+  calc
+    _ ≤ ∫ t, ‖F' r t‖ ∂μ := by
+      rw [← Real.norm_eq_abs]
+      exact norm_integral_le_integral_norm _
+    _ ≤ ∫ t, (C*r)*G t ∂μ := integral_mono_ae hdi.norm (hG.const_mul _)
+      (by
+        filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ici] with t ht
+        exact (hpoint r t hrS ht).2)
+    _ = _ := integral_const_mul _ _
+
+#print axioms r68_angular_eq
+#print axioms r68_angular_hasDerivAt
+#print axioms r68_angular_bounds
+#print axioms r68_far_radial_derivative
 end HBL.V7.Item50
 end
