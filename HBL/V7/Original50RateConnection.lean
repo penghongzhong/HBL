@@ -5235,3 +5235,52 @@ theorem r74_physical_H2 (t : ℝ) (v : H2) :
 #print axioms r74_physical_H2
 end HBL.V7.Item50
 end
+
+
+noncomputable section
+open MeasureTheory Filter Set
+open scoped Topology SchwartzMap
+namespace HBL.V7.Item50
+open TemperedDistribution FourierTransform
+
+/-- The coordinate realization is onto the full H² Sobolev space,
+not merely a special class of smooth Fourier profiles. -/
+theorem r74_physical_zero_surjective (u : 𝓢'(Item14.X, ℂ))
+    (hu : MemSobolev 2 2 u) : ∃ v : H2, r74PhysicalH2 0 v=u := by
+  obtain ⟨a,ha⟩ := hu
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  refine ⟨F a,?_⟩
+  unfold r74PhysicalH2
+  rw [r74_free_zero]
+  change besselPotential Item14.X ℂ (-2) (F.symm (F a) : H2)=u
+  rw [F.symm_apply_apply]
+  rw [← ha,besselPotential_besselPotential_apply,
+    show (2:ℝ)+(-2)=0 by norm_num,besselPotential_zero]
+  rfl
+
+theorem r74_bessel_coordinate (t : ℝ) (v : H2) :
+    besselPotential Item14.X ℂ 2 (r74PhysicalH2 t v) =
+      ((Lp.fourierTransformₗᵢ Item14.X ℂ).symm (r74Free t v) : H2) := by
+  unfold r74PhysicalH2
+  rw [besselPotential_besselPotential_apply,show (-2:ℝ)+2=0 by norm_num,
+    besselPotential_zero]
+  rfl
+
+/-- Strong continuity and isometry for the actual H² norm coordinate.
+This is the free flow needed for the local nonlinear Duhamel problem,
+not a substitute for the unstable-mode terminal evolution. -/
+theorem r74_bessel_path (v : H2) :
+    ∃ a : ℝ → H2, Continuous a ∧
+      (∀ t, besselPotential Item14.X ℂ 2 (r74PhysicalH2 t v)=a t) ∧
+      ∀ t, ‖a t‖=‖v‖ := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  refine ⟨fun t => F.symm (r74Free t v),F.symm.continuous.comp (r74_free_continuous v),
+    r74_bessel_coordinate · v,?_⟩
+  intro t
+  rw [F.symm.norm_map,r74_free_norm]
+
+#print axioms r74_physical_zero_surjective
+#print axioms r74_bessel_coordinate
+#print axioms r74_bessel_path
+end HBL.V7.Item50
+end
