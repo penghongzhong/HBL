@@ -4920,7 +4920,7 @@ def r73NearPotential (R : ℝ) (g : Item14.X → ℝ) (x : Item14.X) : ℝ :=
 derivative existence and its operator norm follow from the actual
 kernel mass, without any derivative bound on the potential. -/
 theorem r73_near_potential_derivative (R M B : ℝ) (hR : 0 < R)
-    (hM : 0 ≤ M) (hB : 0 ≤ B)
+    (hM : 0 ≤ M) (_hB : 0 ≤ B)
     (g : Item14.X → ℝ) (hg : ContDiff ℝ 1 g)
     (hv : ∀ y, |g y| ≤ B)
     (hd : ∀ y, ‖fderiv ℝ g y‖ ≤ M) (x : Item14.X) :
@@ -5001,5 +5001,61 @@ theorem r73_near_actual (R U : ℝ) (g : Item14.X → ℝ) (x : Item14.X)
 
 #print axioms r73_near_potential_derivative
 #print axioms r73_near_actual
+end HBL.V7.Item50
+end
+
+
+noncomputable section
+open MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation.Monopole
+
+def r73CenteredPotential (A : ℝ) (g : Item14.X → ℝ) (f : ℝ → ℝ)
+    (x : Item14.X) : ℝ :=
+  (∫ y : Item14.X, physicalHartreeKernel (y-x)*g y)-
+    (∫ y : Item14.X, physicalHartreeKernel y*g y)+r70FarPotential A f x
+
+/-- The actual centered near and far contributions can now be
+differentiated together, with a fixed source decomposition. The
+remaining application is to instantiate the spatial cutoff densities
+of the explicit approximate orbit. -/
+theorem r73_near_far_gradient :
+    ∃ C : ℝ, 0 < C ∧ ∀ (A R U M B : ℝ), 0 < R → 0 ≤ M → 0 ≤ B →
+      ∀ (g : Item14.X → ℝ), ContDiff ℝ 1 g →
+      (∀ y, |g y| ≤ B) → (∀ y, ‖fderiv ℝ g y‖ ≤ M) →
+      (∀ y, U < ‖y‖ → g y=0) →
+      ∀ (f : ℝ → ℝ), Measurable f →
+      IntegrableOn (fun t => |f t| / t^2) (Ici A) →
+      ∀ x : Item14.X, x ≠ 0 → 2*‖x‖ < A → ‖x‖+U < R →
+      DifferentiableAt ℝ (r73CenteredPotential A g f) x ∧
+      ‖fderiv ℝ (r73CenteredPotential A g f) x‖ ≤
+        4*Real.pi*R*M+C*‖x‖*(∫ t in Ici A, |f t| / t^2) := by
+  obtain ⟨C,hC,hfar⟩ := r70_cartesian_far_derivative
+  refine ⟨C,hC,?_⟩
+  intro A R U M B hR hM hB g hg hv hd hs f hf hi x hx hxA hxR
+  let J : Item14.X → ℝ := fun v =>
+    ∫ y : Item14.X, physicalHartreeKernel (y-v)*g y
+  have hopen : IsOpen {v : Item14.X | ‖v‖+U < R} :=
+    isOpen_lt (continuous_norm.add continuous_const) continuous_const
+  have he : r73NearPotential R g =ᶠ[𝓝 x] J := by
+    filter_upwards [hopen.mem_nhds (show ‖x‖+U < R from hxR)] with v hv'
+    exact r73_near_actual R U g v hs (show ‖v‖+U ≤ R from hv'.le)
+  obtain ⟨hn,hnb⟩ := r73_near_potential_derivative R M B hR hM hB g hg hv hd x
+  have hJn := hn.hasFDerivAt.congr_of_eventuallyEq he.symm
+  have hJnb : ‖fderiv ℝ J x‖ ≤ 4*Real.pi*R*M := by
+    rw [hJn.fderiv]
+    exact hnb
+  obtain ⟨hF,hFb⟩ := hfar A f hf hi x hx hxA
+  have hJc := hJn.differentiableAt.hasFDerivAt.sub_const
+    (∫ y : Item14.X, physicalHartreeKernel y*g y)
+  have hE : HasFDerivAt (r73CenteredPotential A g f)
+      (fderiv ℝ J x+fderiv ℝ (r70FarPotential A f) x) x :=
+    hJc.fun_add hF.hasFDerivAt
+  refine ⟨hE.differentiableAt,?_⟩
+  rw [hE.fderiv]
+  exact (norm_add_le _ _).trans (add_le_add hJnb hFb)
+
+#print axioms r73_near_far_gradient
 end HBL.V7.Item50
 end
