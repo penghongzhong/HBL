@@ -3997,7 +3997,7 @@ theorem r64_inner_residual_gradient_integral {E : Type*} [NormedAddCommGroup E]
       unfold G N F nearKernelRadial farKernelSquareRadial
       change ‖f x‖^2 ≤ a*((if r ≤ 1 then (r^2)⁻¹ else 0)+
         (if 1 < r then (r^4)⁻¹ else 0))+b*T x
-      rw [if_pos hs,if_neg (not_lt_of_ge hs),add_zero]
+      rw [ite_eq_left hs,ite_eq_right (not_lt_of_ge hs),add_zero]
       calc
         _ ≤ (K*tau)^2 := hh
         _ ≤ a := by unfold a; nlinarith [sq_nonneg (K*tau)]
@@ -4014,24 +4014,26 @@ theorem r64_inner_residual_gradient_integral {E : Type*} [NormedAddCommGroup E]
         unfold G N F T nearKernelRadial farKernelSquareRadial
         change ‖f x‖^2 ≤ a*((if r ≤ 1 then (r^2)⁻¹ else 0)+
           (if 1 < r then (r^4)⁻¹ else 0))+b*(if r ≤ D then (r^2)⁻¹ else 0)
-        rw [if_neg hs,if_pos hs',zero_add,if_pos hd]
+        rw [ite_eq_right hs,ite_eq_left hs',zero_add,ite_eq_left hd]
         calc
           _ ≤ _ := hh.trans hab
           _ = _ := by
             unfold a b
-            simp only [div_pow,mul_pow,← pow_mul,show (2:ℕ)*2=4 by decide,div_eq_mul_inv]
+            simp only [mul_pow,← pow_mul,show (2:ℕ)*2=4 by decide,div_eq_mul_inv]
             ring
       · have he : f x=0 := hout x (lt_of_not_ge hd)
         unfold G N F T nearKernelRadial farKernelSquareRadial
         change ‖f x‖^2 ≤ a*((if r ≤ 1 then (r^2)⁻¹ else 0)+
           (if 1 < r then (r^4)⁻¹ else 0))+b*(if r ≤ D then (r^2)⁻¹ else 0)
-        rw [he,norm_zero,zero_pow (by decide : (2:ℕ) ≠ 0),if_neg hs,if_pos hs',if_neg hd]
+        rw [he,norm_zero,zero_pow (by decide : (2:ℕ) ≠ 0),ite_eq_right hs,ite_eq_left hs',ite_eq_right hd]
         unfold a b
         positivity
   have hfi : Integrable (fun x => ‖f x‖^2) := by
     apply hG.mono' (hf.norm.pow 2)
     filter_upwards [hmajor] with x hx
-    simpa only [Real.norm_of_nonneg (sq_nonneg ‖f x‖)] using hx
+    change ‖‖f x‖^2‖ ≤ G x
+    rw [Real.norm_of_nonneg (sq_nonneg ‖f x‖)]
+    exact hx
   have hGi : (∫ x, G x) = 24*Real.pi*K^2*tau^2-
       8*Real.pi*K^2*tau^2*(1-tau^2*D) := by
     have he : (∫ x, G x) =
