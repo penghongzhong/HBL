@@ -8123,7 +8123,7 @@ namespace HBL.V7.Item50
 open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
 
 private theorem r102_model_weighted_memLp (f : ℝ → ℝ) (hf : Continuous f)
-    (D : ℝ) (hD : 0 ≤ D) (hb : ∀ r ≥ 0, |r99SecondProfileModel f r| ≤ 4*D*r^(5/4:ℝ)) :
+    (D : ℝ) (_hD : 0 ≤ D) (hb : ∀ r ≥ 0, |r99SecondProfileModel f r| ≤ 4*D*r^(5/4:ℝ)) :
     MemLp (fun r => weightedGreenDecay r * r99SecondProfileModel f r) 2 halfLineMeasure := by
   let q := r99SecondProfileModel f
   let g : ℝ → ℝ := fun r => weightedGreenDecay r*q r
@@ -8206,7 +8206,7 @@ theorem r102_second_profile_reconstructed (f : ℝ → ℝ) (hf : Continuous f) 
         unfold potential weightedGreenDecay
         rw [norm_mul,norm_mul,Real.norm_of_nonneg (by norm_num : 0 ≤ (9:ℝ)),
           Real.norm_of_nonneg (by positivity : 0 ≤ (1+r^2)⁻¹)]
-        field_simp
+        field_simp; ring
   have hgn : InWeightedL2 σ (nonlocalApply p) :=
     general_nonlocal_source_weighted σ (by norm_num [σ]) p hpw
   have hgw : InWeightedL2 σ g := by
@@ -8248,7 +8248,7 @@ theorem r102_second_profile_reconstructed (f : ℝ → ℝ) (hf : Continuous f) 
     have hi := nonlocalApply_integrable_of_weighted_memLp p hpw hr.le
     have hj := nonlocalApply_integrable_of_weighted_memLp u huw hr.le
     rw [HBL.V7.Item19RadialReturn.hPlus_add_positive p u hr (fun y _ => hp' y)
-      (fun y hy => (hdu y hy).1) (hpd r) hu'.2.1 hi hj,hu'.2.2.2.2]
+      (fun y hy => (hdu y hy).1) (hpd r) hu'.2.1 hi hj,hu'.2.2.2.2.1]
     change -deriv (deriv p) r - 3*potential r*p r - nonlocalApply p r + g r = f r
     rw [(he.2.2 r).deriv]
     unfold g
@@ -8334,17 +8334,18 @@ theorem r103_secondSource_continuous : Continuous r103SecondSourceExtension := b
     simp only [r103SecondSourceExtension, ite_eq_right (not_lt.mpr (show s ≤ 0 from hs.le))]
   · change Tendsto r103SecondSourceExtension (𝓝 (0:ℝ)) (𝓝 (r103SecondSourceExtension 0))
     rw [show r103SecondSourceExtension 0 = 0 by simp [r103SecondSourceExtension]]
-    apply squeeze_zero_norm (h := fun x : ℝ => D*|x|)
-    · intro x
+    have hdom (x : ℝ) : ‖r103SecondSourceExtension x‖ ≤ D*|x| := by
       rw [Real.norm_eq_abs]
       by_cases hx : 0 < x
       · rw [r103SecondSourceExtension,ite_eq_left hx,abs_of_pos hx]
         exact (hb x hx).2.2
       · simp only [r103SecondSourceExtension,ite_eq_right hx,abs_zero]
         positivity
-    · have h : Tendsto (fun y : ℝ => D*|y|) (𝓝 (0:ℝ)) (𝓝 (D*|0|)) :=
+    have hlim : Tendsto (fun y : ℝ => D*|y|) (𝓝 (0:ℝ)) (𝓝 0) := by
+      have h : Tendsto (fun y : ℝ => D*|y|) (𝓝 (0:ℝ)) (𝓝 (D*|0|)) :=
         (continuous_abs.const_mul D).continuousAt.tendsto
       simpa only [abs_zero,mul_zero] using h
+    exact squeeze_zero_norm hdom hlim
   · apply ((r103_secondSource_continuousOn r hr).continuousAt (Ioi_mem_nhds hr)).congr
     filter_upwards [Ioi_mem_nhds hr] with s hs
     simp only [r103SecondSourceExtension, ite_eq_left (show 0 < s from hs)]
