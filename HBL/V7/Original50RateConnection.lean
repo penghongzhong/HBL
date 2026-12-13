@@ -5417,16 +5417,24 @@ private theorem r75_free_interaction_integral (N : H2 → H2) (b : ℝ → H2) (
 set_option maxHeartbeats 1000000 in
 /-- Duhamel form of the same local interaction-picture solution.
 No nonlinear mild solution is an input. -/
-theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
+theorem r93_local_duhamel_family (N : H2 → H2) (hN : Continuous N)
     (R r L K : ℝ≥0) (d : ℝ) (hd : 0 < d)
     (hsize : (L:ℝ)*d ≤ (R:ℝ)-(r:ℝ))
     (hLip : LipschitzOnWith K N (closedBall (0:H2) R))
-    (hbd : ∀ v ∈ closedBall (0:H2) R, ‖N v‖ ≤ L)
-    (v : H2) (hv : v ∈ closedBall (0:H2) r) :
-    ∃ u : ℝ → H2, ContinuousOn u (Icc (-d) d) ∧ u 0=v ∧
-      ∀ t ∈ Icc (-d) d,
-        u t=r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (u s)) := by
+    (hbd : ∀ v ∈ closedBall (0:H2) R, ‖N v‖ ≤ L) :
+    ∃ u : H2 × ℝ → H2,
+      ContinuousOn u (closedBall (0:H2) r ×ˢ Icc (-d) d) ∧
+      ∀ v ∈ closedBall (0:H2) r, u (v,0) = v ∧
+        ∀ t ∈ Icc (-d) d,
+          u (v,t) = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (N (u (v,s))) := by
   obtain ⟨a,hac,ha⟩ := r75_local_flow N hN R r L K d hd hsize hLip hbd
+  let u : H2 × ℝ → H2 := fun p => r74Free p.2 (a p)
+  let D := closedBall (0:H2) r ×ˢ Icc (-d) d
+  have hp : ContinuousOn (fun p : H2 × ℝ => (p.2,a p)) D := continuous_snd.continuousOn.prodMk hac
+  have hc : ContinuousOn u D :=
+    r75_free_joint.comp_continuousOn (f := fun p : H2 × ℝ => (p.2,a p)) hp
+  refine ⟨u,hc,?_⟩
+  intro v hv
   let b : ℝ → H2 := fun s => a (v,s)
   let I : Set ℝ := Icc (-d) d
   have hpair : Continuous (fun s : ℝ => (v,s)) := continuous_const.prodMk continuous_id
@@ -5437,12 +5445,10 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
   let timeState : ℝ → ℝ × H2 := fun s => (s,b s)
   have htime : ContinuousOn timeState I :=
     (continuous_id.continuousOn : ContinuousOn (id : ℝ → ℝ) I).prodMk hbc
-  have huc := r75_free_joint.comp_continuousOn (f := timeState) htime
-  change ContinuousOn (fun s => r74Free s (b s)) I at huc
   have hF := (r75_interaction_continuous N hN).comp_continuousOn (f := timeState) htime
   change ContinuousOn (fun s => r75Interaction N s (b s)) I at hF
   have h0 : (0 : ℝ) ∈ I := ⟨neg_nonpos.mpr hd.le,hd.le⟩
-  refine ⟨fun s => r74Free s (b s),huc,(r74_free_zero (b 0)).trans hb0,?_⟩
+  refine ⟨(r74_free_zero (b 0)).trans hb0,?_⟩
   intro t ht
   have hi : IntervalIntegrable (fun s => r75Interaction N s (b s)) volume 0 t :=
     (hF.mono (uIcc_subset_Icc h0 ht)).intervalIntegrable
@@ -5460,6 +5466,23 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
       r74_free_linear_add t _ _
     _ = r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (r74Free s (b s))) :=
       congrArg (r74Free t v + ·) (r75_free_interaction_integral N b t hi)
+
+#print axioms r93_local_duhamel_family
+
+theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
+    (R r L K : ℝ≥0) (d : ℝ) (hd : 0 < d)
+    (hsize : (L:ℝ)*d ≤ (R:ℝ)-(r:ℝ))
+    (hLip : LipschitzOnWith K N (closedBall (0:H2) R))
+    (hbd : ∀ v ∈ closedBall (0:H2) R, ‖N v‖ ≤ L)
+    (v : H2) (hv : v ∈ closedBall (0:H2) r) :
+    ∃ u : ℝ → H2, ContinuousOn u (Icc (-d) d) ∧ u 0=v ∧
+      ∀ t ∈ Icc (-d) d,
+        u t=r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (u s)) := by
+  obtain ⟨u,huc,hu⟩ := r93_local_duhamel_family N hN R r L K d hd hsize hLip hbd
+  have hpair : Continuous (fun s : ℝ => (v,s)) := continuous_const.prodMk continuous_id
+  have ht : ContinuousOn (fun t : ℝ => u (v,t)) (Icc (-d) d) :=
+    huc.comp hpair.continuousOn (fun _ hs => ⟨hv,hs⟩)
+  exact ⟨(fun t => u (v,t)),ht,(hu v hv).1,(hu v hv).2⟩
 
 #print axioms r75_free_joint
 #print axioms r75_interaction_lip
@@ -7208,5 +7231,164 @@ theorem r89_local_hartree_strong (v : H2) :
     abel
 
 #print axioms r89_local_hartree_strong
+end HBL.V7.Item50
+end
+
+/-! Rotation covariance of the exact Fourier free group and Cartesian nonlinearity. -/
+noncomputable section
+open MeasureTheory FourierTransform HBL.Modulation
+open scoped BoundedContinuousFunction ENNReal
+namespace HBL.V7.Item50
+
+private def r90Rotation (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) : H2 →L[ℂ] H2 :=
+  (Lp.compMeasurePreservingₗᵢ ℂ U U.measurePreserving).toContinuousLinearMap
+
+private theorem r90_rotation_ae (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (v : H2) :
+    ∀ᵐ x ∂(volume : Measure Item14.X), r90Rotation U v x = v (U x) :=
+  Lp.coeFn_compMeasurePreserving v U.measurePreserving
+
+private theorem r90_rotation_norm (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (v : H2) :
+    ‖r90Rotation U v‖ = ‖v‖ :=
+  Lp.norm_compMeasurePreserving v U.measurePreserving
+
+private theorem r90_rotation_realizes (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r90Rotation U v) x = r77PhysicalContinuous v (U x) := by
+  let f : Item14.X → ℂ := r77FrequencyL1 v
+  have hrot := U.measurePreserving.quasiMeasurePreserving.ae_eq_comp (r80_frequency_ae v)
+  have hf : (r77FrequencyL1 (r90Rotation U v) : Item14.X → ℂ) =ᵐ[volume] f ∘ U := by
+    filter_upwards [r80_frequency_ae (r90Rotation U v), r90_rotation_ae U v, hrot]
+      with ξ h₁ h₂ h₃
+    change f (U ξ) = r76BesselWeight (U ξ) * v (U ξ) at h₃
+    change _ = f (U ξ)
+    rw [h₁,h₂,h₃]
+    simp only [r76BesselWeight,U.norm_map]
+  simp only [r77PhysicalContinuous,ContinuousLinearMap.comp_apply,
+    Real.Lp.fourierTransformInvCLM_apply,Real.Lp.fourierTransformInv_apply]
+  rw [Real.fourierInv_congr_ae hf x]
+  exact Real.fourierInv_comp_linearIsometry U f x
+
+private theorem r90_rotation_free (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (t : ℝ) (v : H2) :
+    r90Rotation U (r74Free t v) = r74Free t (r90Rotation U v) := by
+  apply Lp.ext
+  have hrot := U.measurePreserving.quasiMeasurePreserving.ae_eq_comp (r74_free_ae t v)
+  filter_upwards [r90_rotation_ae U (r74Free t v),r74_free_ae t (r90Rotation U v),
+    r90_rotation_ae U v,hrot] with ξ h₁ h₂ h₃ h₄
+  change r74Free t v (U ξ) = r74Phase t (U ξ) * v (U ξ) at h₄
+  rw [h₁,h₂,h₃,h₄]
+  simp only [r74Phase,r74Frequency,U.norm_map]
+
+private theorem r90_hartree_comp_equiv (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (v : Item14.Field)
+    (x : Item14.X) : Item14.hartree (v ∘ U) x = Item14.hartree v (U x) := by
+  have hrow (y : Item14.X) : Item14.densityRow (v ∘ U) x y = Item14.densityRow v (U x) (U y) := by
+    simp only [Item14.densityRow,Function.comp_apply,← U.map_sub,physicalHartreeKernel,U.norm_map]
+  unfold Item14.hartree
+  simp_rw [hrow]
+  rw [show (∫ y : Item14.X, Item14.densityRow v (U x) (U y)) =
+      ∫ y : Item14.X, Item14.densityRow v (U x) y from
+    U.measurePreserving.integral_comp U.toHomeomorph.measurableEmbedding _]; rfl
+
+private theorem r90_rotation_hartree (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (v : H2) :
+    r90Rotation U (r86Hartree v) = r86Hartree (r90Rotation U v) := by
+  apply r80_physical_injective
+  ext x
+  have hre : (r77PhysicalContinuous (r90Rotation U v) : Item14.Field) =
+      (r77PhysicalContinuous v : Item14.Field) ∘ U :=
+    funext (r90_rotation_realizes U v)
+  rw [r90_rotation_realizes,r86_hartree_realizes,r86_hartree_realizes,hre,r90_hartree_comp_equiv]
+
+private theorem r90_rotation_interaction (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (t : ℝ) (v : H2) :
+    r90Rotation U (r75Interaction r87HartreeRhs t v) =
+      r75Interaction r87HartreeRhs t (r90Rotation U v) := by
+  simp only [r75Interaction,r87HartreeRhs,r90_rotation_free,map_smul,r90_rotation_hartree]
+
+#print axioms r90_rotation_realizes
+#print axioms r90_rotation_interaction
+end HBL.V7.Item50
+end
+
+/-! The physical symmetry is preserved by the unique interaction-coordinate trajectory. -/
+noncomputable section
+open MeasureTheory Set Filter Metric
+open scoped NNReal Topology
+namespace HBL.V7.Item50
+
+def r91IsRadial (v : H2) : Prop :=
+  ∀ (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (x : Item14.X),
+    r77PhysicalContinuous v (U x) = r77PhysicalContinuous v x
+
+set_option maxHeartbeats 2000000 in
+theorem r91_radial_of_mild (d : ℝ) (hd : 0 < d) (v : H2) (u : ℝ → H2)
+    (hv : r91IsRadial v) (hu0 : u 0 = v) (huc : ContinuousOn u (Icc (-d) d))
+    (hu : ∀ t ∈ Icc (-d) d,
+      u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) :
+    ∀ t ∈ Icc (-d) d, r91IsRadial (u t) := by
+  let I := Icc (-d) d
+  let J := Ioo (-d) d
+  let b : ℝ → H2 := fun t => r74Free (-t) (u t)
+  have hb0 : b 0 = v := by simp only [b,neg_zero,r74_free_zero,hu0]
+  have hf (s : ℝ) : r74Free s (b s) = u s := by
+    change r74Free s (r74Free (-s) (u s)) = u s
+    rw [← r74_free_add_time,add_neg_cancel,r74_free_zero]
+  have hc : ContinuousOn b I := by
+    have hp : ContinuousOn (fun t : ℝ => (-t,u t)) I :=
+      continuous_neg.continuousOn.prodMk huc
+    exact r75_free_joint.comp_continuousOn (f := fun t : ℝ => (-t,u t)) hp
+  obtain ⟨C,hC⟩ := (isCompact_Icc : IsCompact I).exists_bound_of_continuousOn hc
+  let R : ℝ≥0 := C.toNNReal
+  have hR (s : ℝ) (hs : s ∈ I) : ‖b s‖ ≤ (R:ℝ) :=
+    (hC s hs).trans (Real.le_coe_toNNReal C)
+  have hder : ∀ s ∈ J, HasDerivAt b (r75Interaction r87HartreeRhs s (b s)) s :=
+    r89_interaction_of_mild d hd v u huc hu
+  have hL (s : ℝ) : LipschitzOnWith (r87_hartree_bounds.lipBound R)
+      (r75Interaction r87HartreeRhs s) (closedBall (0:H2) R) :=
+    r75_interaction_lip r87HartreeRhs R _ (r87_hartree_bounds.lipschitzOn R) s
+  have hzero : (0 : ℝ) ∈ J := ⟨neg_lt_zero.mpr hd,hd⟩
+  intro t ht U x
+  let g : ℝ → H2 := fun s => r90Rotation U (b s)
+  have hvrot : r90Rotation U v = v := by
+    apply r80_physical_injective
+    ext y
+    rw [r90_rotation_realizes]
+    exact hv U y
+  have hrot : ∀ s ∈ J, HasDerivAt g (r75Interaction r87HartreeRhs s (g s)) s := by
+    intro s hs
+    let L := (r90Rotation U).restrictScalars ℝ
+    have h := L.hasFDerivAt.comp_hasDerivAt s (hder s hs)
+    change HasDerivAt g (r90Rotation U (r75Interaction r87HartreeRhs s (b s))) s at h
+    rw [r90_rotation_interaction] at h
+    exact h
+  have hCrot : ContinuousOn g I := (r90Rotation U).continuous.comp_continuousOn hc
+  have hin (s : ℝ) (hs : s ∈ J) : b s ∈ closedBall (0:H2) R := by
+    rw [mem_closedBall,dist_zero_right]
+    exact hR s (Ioo_subset_Icc_self hs)
+  have hinrot (s : ℝ) (hs : s ∈ J) : g s ∈ closedBall (0:H2) R := by
+    rw [mem_closedBall,dist_zero_right]
+    change ‖r90Rotation U (b s)‖ ≤ (R:ℝ)
+    rw [r90_rotation_norm]
+    exact hR s (Ioo_subset_Icc_self hs)
+  have heq0 : b 0 = g 0 := by
+    change b 0 = r90Rotation U (b 0)
+    rw [hb0,hvrot]
+  have heq : EqOn b g I := ODE_solution_unique_of_mem_Icc
+    (fun s _ => hL s) hzero hc hder hin hCrot hrot hinrot heq0
+  have huRot : r90Rotation U (u t) = u t := by
+    rw [← hf t, r90_rotation_free]
+    exact congrArg (r74Free t) (heq ht).symm
+  rw [← r90_rotation_realizes U (u t) x,huRot]
+
+theorem r91_local_radial_hartree_strong (v : H2) (hv : r91IsRadial v) :
+    ∃ d : ℝ, 0 < d ∧ ∃ u : ℝ → H2,
+      u 0 = v ∧ ContinuousOn u (Icc (-d) d) ∧
+      (∀ t ∈ Icc (-d) d, r91IsRadial (u t)) ∧
+      (∀ t ∈ Icc (-d) d,
+        u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) ∧
+      ContDiffOn ℝ 1 (fun t => r76PhysicalL2 (u t)) (Ioo (-d) d) ∧
+      (∀ t ∈ Ioo (-d) d,
+        HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t ∧
+        Complex.I • r89TimeDerivative (u t) + r76LaplacianL2 (u t) + r76PhysicalL2 (r86Hartree (u t)) = 0) := by
+  obtain ⟨d,hd,u,hu0,huc,hu,hud,he⟩ := r89_local_hartree_strong v
+  exact ⟨d,hd,u,hu0,huc,r91_radial_of_mild d hd v u hv hu0 huc hu,hu,hud,he⟩
+
+#print axioms r91_local_radial_hartree_strong
 end HBL.V7.Item50
 end
