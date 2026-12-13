@@ -5407,10 +5407,12 @@ private theorem r75_free_interaction_integral (N : H2 → H2) (b : ℝ → H2) (
     _ = _ := by
       apply intervalIntegral.integral_congr
       intro s _
-      change r74Free t (r74Free (-s) (N (r74Free s (b s)))) = _
+      change r74Free t (r74Free (-s) (N (r74Free s (b s)))) =
+        r74Free (t-s) (N (r74Free s (b s)))
       rw [← r74_free_add_time,sub_eq_add_neg]
 
-set_option maxHeartbeats 4000000 in
+set_option diagnostics true in
+set_option maxHeartbeats 8000000 in
 /-- Duhamel form of the same local interaction-picture solution.
 No nonlinear mild solution is an input. -/
 theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
@@ -5422,27 +5424,36 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
     ∃ u : ℝ → H2, ContinuousOn u (Icc (-d) d) ∧ u 0=v ∧
       ∀ t ∈ Icc (-d) d,
         u t=r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (u s)) := by
+  run_tac Lean.logInfo "R75 Duhamel: start"
   obtain ⟨a,hac,ha⟩ := r75_local_flow N hN R r L K d hd hsize hLip hbd
+  run_tac Lean.logInfo "R75 Duhamel: interaction flow"
   let b : ℝ → H2 := fun s => a (v,s)
   let I : Set ℝ := Icc (-d) d
   have hpair : Continuous (fun s : ℝ => (v,s)) := continuous_const.prodMk continuous_id
   have hbc : ContinuousOn b I :=
     hac.comp hpair.continuousOn (fun _ hs => ⟨hv,hs⟩)
+  run_tac Lean.logInfo "R75 Duhamel: initial-data restriction"
   have hb0 : b 0=v := (ha v hv).1
   have hderiv : ∀ s ∈ I, HasDerivWithinAt b (r75Interaction N s (b s)) I s := (ha v hv).2
   have htime : ContinuousOn (fun s : ℝ => (s,b s)) I := continuous_id.continuousOn.prodMk hbc
   have huc : ContinuousOn (fun s => r74Free s (b s)) I := r75_free_joint.comp_continuousOn htime
   have hF : ContinuousOn (fun s => r75Interaction N s (b s)) I :=
     (r75_interaction_continuous N hN).comp_continuousOn htime
-  have h0 : (0 : ℝ) ∈ I := ⟨by linarith,hd.le⟩
+  run_tac Lean.logInfo "R75 Duhamel: time continuity"
+  have h0 : (0 : ℝ) ∈ I := ⟨neg_nonpos.mpr hd.le,hd.le⟩
   refine ⟨fun s => r74Free s (b s),huc,(r74_free_zero (b 0)).trans hb0,?_⟩
   intro t ht
+  run_tac Lean.logInfo "R75 Duhamel: open integral goal"
   have hi : IntervalIntegrable (fun s => r75Interaction N s (b s)) volume 0 t :=
     (hF.mono (uIcc_subset_Icc h0 ht)).intervalIntegrable
-  have hint := r75_integral_of_within_deriv hd ht hbc hderiv hi
+  run_tac Lean.logInfo "R75 Duhamel: integrability"
+  have hint : (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) = b t-b 0 :=
+    r75_integral_of_within_deriv hd ht hbc hderiv hi
   have hb : b t=v+∫ s in (0:ℝ)..t, r75Interaction N s (b s) := by
-    rw [hint,hb0]
-    abel
+    have hsub : b t-v = ∫ s in (0:ℝ)..t, r75Interaction N s (b s) := by
+      rw [hint,hb0]
+    exact (sub_eq_iff_eq_add.mp hsub).trans (add_comm _ _)
+  run_tac Lean.logInfo "R75 Duhamel: integral identity"
   calc
     r74Free t (b t) = r74Free t (v+∫ s in (0:ℝ)..t, r75Interaction N s (b s)) :=
       congrArg (r74Free t) hb
