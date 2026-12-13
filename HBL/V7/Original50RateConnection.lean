@@ -6250,8 +6250,9 @@ namespace HBL.V7.Item50
 private theorem r82_temperate_mul_test_integrable {f : Item14.X → ℂ}
     (hf : f.HasTemperateGrowth) (φ : 𝓢(Item14.X, ℂ)) :
     Integrable (fun x => f x * φ x) := by
-  simpa only [SchwartzMap.smulLeftCLM_apply_apply hf, smul_eq_mul] using
-    (SchwartzMap.smulLeftCLM ℂ f φ).integrable
+  have hi : Integrable (fun x : Item14.X => SchwartzMap.smulLeftCLM ℂ f φ x)
+      (volume : Measure Item14.X) := (SchwartzMap.smulLeftCLM ℂ f φ).integrable
+  simpa only [SchwartzMap.smulLeftCLM_apply_apply hf, smul_eq_mul] using hi
 
 private theorem r82_lineDeriv_toDistr {f df : Item14.X → ℂ} (d : Item14.X)
     (hf : f.HasTemperateGrowth) (hdf : df.HasTemperateGrowth)
@@ -6324,6 +6325,7 @@ private theorem r82_first_deriv (x d : Item14.X) (t : ℝ) :
   convert h using 1
   · rfl
   · unfold r82First r82Second
+    simp only [Pi.pow_apply]
     ring
 
 private theorem r82_smoothKernel_line (x d : Item14.X) :
@@ -6684,7 +6686,6 @@ private theorem r85_conjugate_realizes (v : H2) (x : Item14.X) :
       (fun ξ => starRingEnd ℂ (f (-ξ))) := by
     filter_upwards [r80_frequency_ae (r85Conjugate v),r85_conjugate_ae v,hneg] with ξ h₁ h₂ h₃
     change f (-ξ) = r76BesselWeight (-ξ) * v (-ξ) at h₃
-    change _ = starRingEnd ℂ (f (-ξ))
     rw [h₁,h₂,h₃,map_mul]
     simp only [r76BesselWeight,norm_neg,Complex.conj_ofReal]
   simp only [r77PhysicalContinuous, ContinuousLinearMap.comp_apply,
