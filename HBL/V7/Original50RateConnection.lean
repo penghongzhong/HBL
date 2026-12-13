@@ -5,6 +5,7 @@ import HBL.WeightedVolterraAMinus
 import HBL.V7.MultipoleTwoRadius
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.FDeriv.Norm
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -4827,5 +4828,74 @@ theorem r71_weighted_far_gradient :
     _ = _ := by change _ = (C+72*Real.pi)*r*w*M; ring
 
 #print axioms r71_weighted_far_gradient
+end HBL.V7.Item50
+end
+
+
+/-! R72: consume the weighted gradient in the actual Cartesian L²
+residual norm, uniformly in the separation radius. -/
+noncomputable section
+open MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+theorem r72_bubble_cube_moment (x : Item14.X) :
+    ‖x‖^2*(r71BubbleCube x)^2=virialMoment x := by
+  let b : ℝ := 1+‖x‖^2
+  have hb : 0 < b := by unfold b; positivity
+  unfold virialMoment virialGround
+  have he : (r71BubbleCube x)^2=b^(-3:ℝ) := by
+    change (b^(-(3/2):ℝ))^2=_
+    rw [← Real.rpow_mul_natCast hb.le (-(3/2):ℝ) 2]
+    norm_num
+  rw [he,show bubble ‖x‖^6=(bubble ‖x‖^2)^3 by ring,bubble_sq]
+  change ‖x‖^2*b^(-3:ℝ)=‖x‖^2*(b⁻¹)^3
+  rw [Real.rpow_neg hb.le,show (3:ℝ)=((3:ℕ):ℝ) by norm_num,Real.rpow_natCast,inv_pow]
+
+def r72FarDomain (A : ℝ) : Set Item14.X :=
+  {x | x ≠ 0 ∧ 2*‖x‖ < A}
+
+theorem r72_far_residual_L2 :
+    ∃ C : ℝ, 0 < C ∧ ∀ (A : ℝ) (f : ℝ → ℝ), Measurable f →
+      IntegrableOn (fun t => |f t| / t^2) (Ici A) →
+      IntegrableOn (fun x => ‖fderiv ℝ (r71WeightedFar A f) x‖^2) (r72FarDomain A) ∧
+      (∫ x in r72FarDomain A, ‖fderiv ℝ (r71WeightedFar A f) x‖^2) ≤
+        (C*(∫ t in Ici A, |f t| / t^2))^2*(∫ x, virialMoment x) := by
+  obtain ⟨C,hC,h⟩ := r71_weighted_far_gradient
+  refine ⟨C,hC,?_⟩
+  intro A f hf hi
+  let M := ∫ t in Ici A, |f t| / t^2
+  let S := r72FarDomain A
+  let F : Item14.X → ℝ := fun x => ‖fderiv ℝ (r71WeightedFar A f) x‖^2
+  let G : Item14.X → ℝ := fun x => (C*M)^2*virialMoment x
+  have hS : MeasurableSet S := by
+    apply IsOpen.measurableSet
+    exact (isOpen_ne : IsOpen {x : Item14.X | x ≠ 0}).inter
+      (isOpen_lt (continuous_const.mul continuous_norm) continuous_const)
+  have hGi : Integrable G := virialMoment_integrable.const_mul _
+  have hFm : Measurable F :=
+    (measurable_fderiv ℝ (r71WeightedFar A f)).norm.pow_const 2
+  have hmajor : ∀ᵐ x ∂volume.restrict S, F x ≤ G x := by
+    filter_upwards [ae_restrict_mem (μ := volume) hS] with x hx
+    have hpt := (h A f hf hi x hx.1 hx.2).2
+    calc
+      F x ≤ (C*‖x‖*r71BubbleCube x*M)^2 :=
+        pow_le_pow_left₀ (norm_nonneg _) hpt 2
+      _ = (C*M)^2*(‖x‖^2*(r71BubbleCube x)^2) := by ring
+      _ = G x := by rw [r72_bubble_cube_moment]; rfl
+  have hFi : IntegrableOn F S :=
+    hGi.integrableOn.mono' hFm.aestronglyMeasurable.restrict (by
+      filter_upwards [hmajor] with x hx
+      rw [Real.norm_of_nonneg (show 0 ≤ F x by unfold F; positivity)]
+      exact hx)
+  refine ⟨hFi,?_⟩
+  calc
+    _ ≤ ∫ x in S, G x := integral_mono_ae hFi hGi.integrableOn hmajor
+    _ ≤ ∫ x, G x := setIntegral_le_integral hGi
+      (Eventually.of_forall fun x => by unfold G virialMoment; positivity)
+    _ = _ := integral_const_mul _ _
+
+#print axioms r72_far_residual_L2
 end HBL.V7.Item50
 end
