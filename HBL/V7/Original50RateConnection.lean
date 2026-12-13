@@ -7280,7 +7280,8 @@ private theorem r90_rotation_free (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (t : �
 private theorem r90_hartree_comp_equiv (U : Item14.X ≃ₗᵢ[ℝ] Item14.X) (v : Item14.Field)
     (x : Item14.X) : Item14.hartree (v ∘ U) x = Item14.hartree v (U x) := by
   have hrow (y : Item14.X) : Item14.densityRow (v ∘ U) x y = Item14.densityRow v (U x) (U y) := by
-    simp only [Item14.densityRow,Function.comp_apply,← U.map_sub,physicalHartreeKernel,U.norm_map]
+    simp only [Item14.densityRow,Function.comp_apply,← U.map_sub,
+      HBL.Modulation.Monopole.physicalHartreeKernel,U.norm_map]
   unfold Item14.hartree
   simp_rw [hrow]
   rw [show (∫ y : Item14.X, Item14.densityRow v (U x) (U y)) =
