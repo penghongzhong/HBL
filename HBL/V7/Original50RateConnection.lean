@@ -4108,7 +4108,6 @@ theorem r65_centered_far_integral (A : ℝ) (hA : 0 < A)
           unfold physicalHartreeKernel
           rw [show ‖y‖^4=(‖y‖^2)^2 by ring]
           field_simp [hy0.ne']
-          <;> ring
     · unfold r65CenteredFarRow G n
       rw [ite_eq_right h,indicator_of_notMem (show ‖y‖ ∉ Ici A from h)]
       simp
