@@ -4059,3 +4059,86 @@ theorem r64_inner_residual_gradient_integral {E : Type*} [NormedAddCommGroup E]
 #print axioms r64_inner_residual_gradient_integral
 end HBL.V7.Item50
 end
+
+
+/-! R65: integrate the actual centered inverse-square far kernel.
+The even pair is retained before integration, so the estimate also
+works for bounded radial densities whose separate center and
+off-center integrals need not converge. -/
+noncomputable section
+open MeasureTheory Set Filter
+namespace HBL.V7.Item50
+
+def r65CenteredFarRow (A : ℝ) (f : ℝ → ℝ) (x y : Item14.X) : ℝ :=
+  if A ≤ ‖y‖ then
+    (((‖x-y‖^2)⁻¹+(‖x+y‖^2)⁻¹)/2-(‖y‖^2)⁻¹)*f ‖y‖
+  else 0
+
+theorem r65_centered_far_integral (A : ℝ) (hA : 0 < A)
+    (f : ℝ → ℝ) (hf : Measurable f) (x : Item14.X)
+    (hx : 2*‖x‖ ≤ A)
+    (hi : IntegrableOn (fun r => |f r| / r^2) (Ici A)) :
+    Integrable (r65CenteredFarRow A f x) ∧
+    |∫ y, r65CenteredFarRow A f x y| ≤
+      24*Real.pi*‖x‖^2*(∫ r in Ici A, |f r| / r^2) := by
+  let n : ℝ → ℝ := (Ici A).indicator (fun r => |f r| / r^2)
+  have hn : IntegrableOn n (Ioi (0:ℝ)) :=
+    (hi.integrable_indicator measurableSet_Ici).integrableOn
+  let G : Item14.X → ℝ := fun y =>
+    6*‖x‖^2*(physicalHartreeKernel y*n ‖y‖)
+  obtain ⟨hrow, _⟩ := r53_origin_density n hn
+  have hG : Integrable G := hrow.const_mul _
+  have hF : Measurable (r65CenteredFarRow A f x) := by
+    unfold r65CenteredFarRow
+    fun_prop
+  have hmajor (y : Item14.X) : ‖r65CenteredFarRow A f x y‖ ≤ G y := by
+    by_cases h : A ≤ ‖y‖
+    · have hy0 : 0 < ‖y‖ := hA.trans_le h
+      have hy : y ≠ 0 := norm_pos_iff.mp hy0
+      have hk := centered_physical_kernel x y hy (hx.trans h)
+      unfold r65CenteredFarRow G n
+      rw [ite_eq_left h,indicator_of_mem (show ‖y‖ ∈ Ici A from h),Real.norm_eq_abs,abs_mul]
+      calc
+        _ ≤ (6*‖x‖^2/‖y‖^4)*|f ‖y‖| :=
+          mul_le_mul_of_nonneg_right hk (abs_nonneg _)
+        _ = _ := by
+          unfold physicalHartreeKernel
+          rw [show ‖y‖^4=(‖y‖^2)^2 by ring]
+          field_simp [hy0.ne']
+          <;> ring
+    · unfold r65CenteredFarRow G n
+      rw [ite_eq_right h,indicator_of_notMem (show ‖y‖ ∉ Ici A from h)]
+      simp
+  have hni : (∫ r in Ioi (0:ℝ), n r) = ∫ r in Ici A, |f r| / r^2 := by
+    unfold n
+    rw [setIntegral_indicator measurableSet_Ici]
+    have he : Ioi (0:ℝ) ∩ Ici A = Ici A := by
+      ext r
+      exact ⟨fun h => h.2,fun h => ⟨hA.trans_le h,h⟩⟩
+    rw [he]
+  have hR : (∫ y : Item14.X, physicalHartreeKernel y*n ‖y‖) =
+      4*Real.pi*(∫ r in Ioi (0:ℝ), n r) := by
+    let N : ℝ → ℝ := fun r => (r^2)⁻¹*n r
+    have he : (fun r : ℝ => r^2*N r) =ᵐ[volume.restrict (Ioi (0:ℝ))] n := by
+      filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
+      have hp : 0 < r := hr
+      unfold N
+      rw [← mul_assoc,mul_inv_cancel₀ (pow_ne_zero 2 hp.ne'),one_mul]
+    change (∫ y : Item14.X, N ‖y‖) = _
+    rw [physicalRadial3_integral N,integral_congr_ae he]
+  have hGi : (∫ y, G y) = 24*Real.pi*‖x‖^2*(∫ r in Ici A, |f r| / r^2) := by
+    unfold G
+    rw [integral_const_mul,hR,hni]
+    ring
+  have hFi : Integrable (r65CenteredFarRow A f x) :=
+    hG.mono' hF.aestronglyMeasurable (Eventually.of_forall hmajor)
+  refine ⟨hFi,?_⟩
+  calc
+    _ ≤ ∫ y, G y := by
+      simpa only [Real.norm_eq_abs] using
+        norm_integral_le_of_norm_le hG (Eventually.of_forall hmajor)
+    _ = _ := hGi
+
+#print axioms r65_centered_far_integral
+end HBL.V7.Item50
+end
