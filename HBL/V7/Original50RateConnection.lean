@@ -4091,7 +4091,9 @@ theorem r65_centered_far_integral (A : ℝ) (hA : 0 < A)
   have hG : Integrable G := hrow.const_mul _
   have hF : Measurable (r65CenteredFarRow A f x) := by
     unfold r65CenteredFarRow
-    fun_prop
+    have hs : MeasurableSet {y : Item14.X | A ≤ ‖y‖} :=
+      measurableSet_le measurable_const continuous_norm.measurable
+    exact Measurable.ite hs (by fun_prop) measurable_const
   have hmajor (y : Item14.X) : ‖r65CenteredFarRow A f x y‖ ≤ G y := by
     by_cases h : A ≤ ‖y‖
     · have hy0 : 0 < ‖y‖ := hA.trans_le h
@@ -4178,15 +4180,16 @@ theorem r66_density_weighted_tail (tau K D U B : ℝ)
     ((integrableOn_Ioi_rpow_of_lt (by norm_num : (-2:ℝ) < -1) hD0).integrable_indicator
       measurableSet_Ioi).integrableOn
   have hJi : IntegrableOn J (Ioi (1:ℝ)) :=
-    ((integrableOn_const (by simp) : IntegrableOn (fun _ : ℝ => (1:ℝ)) (Ioc 1 U)).
-      integrable_indicator measurableSet_Ioc).integrableOn
+    ((integrableOn_const (by simp) : IntegrableOn (fun _ : ℝ => (1:ℝ)) (Ioc 1 U)).integrable_indicator
+      measurableSet_Ioc).integrableOn
   have hGi : IntegrableOn G (Ioi (1:ℝ)) :=
     ((hPi.const_mul a).add (hQi.const_mul K)).add (hJi.const_mul b)
   have ha : 0 ≤ a := by unfold a; positivity
   have hb : 0 ≤ b := by unfold b; positivity
   have hmajor : ∀ᵐ r ∂volume.restrict (Ioi (1:ℝ)), ‖|f r| / r^2‖ ≤ G r := by
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with r hr
-    have hr0 : 0 < r := zero_lt_one.trans hr
+    have hr1 : 1 < r := hr
+    have hr0 : 0 < r := zero_lt_one.trans hr1
     have hr2 : 0 < r^2 := sq_pos_of_pos hr0
     have hP : P r = (r^2)⁻¹ := by
       unfold P
@@ -4200,7 +4203,7 @@ theorem r66_density_weighted_tail (tau K D U B : ℝ)
       have hraw : |f r| ≤ (2*K*tau)*(1+(tau*r)^2) := by
         calc
           _ ≤ K*tau^2*(1+r) := hinner r hr hd
-          _ ≤ K*tau^2*(2*r) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+          _ ≤ K*tau^2*(2*r) := mul_le_mul_of_nonneg_left (by linarith only [hr1]) (by positivity)
           _ = (2*K*tau)*(tau*r) := by ring
           _ ≤ _ := mul_le_mul_of_nonneg_left htr ha
       have hinner' : |f r| / r^2 ≤ a*P r+2*K*tau^3 := by
@@ -4209,7 +4212,7 @@ theorem r66_density_weighted_tail (tau K D U B : ℝ)
         calc
           _ ≤ (2*K*tau)*(1+(tau*r)^2) := hraw
           _ = _ := by
-            rw [add_mul,mul_assoc,inv_mul_cancel₀ hr2.ne',mul_one]
+            rw [add_mul,mul_assoc a,inv_mul_cancel₀ hr2.ne',mul_one]
             unfold a
             ring
       have hb2 : 2*K*tau^3 ≤ b := by
@@ -4226,7 +4229,7 @@ theorem r66_density_weighted_tail (tau K D U B : ℝ)
           (mul_le_mul_of_nonneg_left hu (sq_nonneg tau)).trans hU
         have hmid : |f r| / r^2 ≤ K*P r+K*(1+B)*tau^3 := by
           apply (div_le_iff₀ hr2).2
-          rw [hP,add_mul,mul_assoc,inv_mul_cancel₀ hr2.ne',mul_one]
+          rw [hP,add_mul,mul_assoc K,inv_mul_cancel₀ hr2.ne',mul_one]
           have hh := mul_le_mul_of_nonneg_left hru (show 0 ≤ K*tau^3*r^2 by positivity)
           nlinarith only [hmiddle r hd' hu,hh]
         have hb2 : K*(1+B)*tau^3 ≤ b := by
