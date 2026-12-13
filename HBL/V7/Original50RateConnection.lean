@@ -5109,6 +5109,7 @@ theorem r74_phase_mem (t : ℝ) (v : H2) :
   apply (Lp.memLp v).of_le_mul (c := 1)
     ((r74_phase_continuous t).aestronglyMeasurable.mul (Lp.aestronglyMeasurable v))
   filter_upwards with x
+  change ‖r74Phase t x*v x‖ ≤ 1*‖v x‖
   rw [norm_mul,r74_phase_norm]
 
 /-- A free Schrödinger evolution in weighted Fourier L² coordinates.
@@ -5193,9 +5194,12 @@ theorem r74_free_continuous (v : H2) : Continuous (fun t => r74Free t v) := by
         (mul_le_mul_of_nonneg_right he (norm_nonneg _)) 2
       _ = _ := by ring
   have hlim (x : Item14.X) : Tendsto (fun s => F s x) (𝓝 t) (𝓝 0) := by
-    have hc := (r74_phase_time_continuous x).continuousAt
+    have hc : ContinuousAt (fun s : ℝ => r74Phase s x) t :=
+      (r74_phase_time_continuous x).continuousAt
     have h := (((hc.sub_const (r74Phase t x)).mul_const (v x)).norm).pow 2
-    simpa only [F,sub_self,zero_mul,norm_zero,zero_pow (by decide : (2:ℕ)≠0)] using h
+    have hh : ContinuousAt (fun s => F s x) t := h
+    have hz : F t x = 0 := by simp [F]
+    simpa only [hz] using hh.tendsto
   have hi := tendsto_integral_filter_of_dominated_convergence
     (μ := (volume : Measure Item14.X)) (F := F) (f := fun _ => (0:ℝ))
     (fun x => 4*‖v x‖^2) (Eventually.of_forall hm)
@@ -5212,9 +5216,9 @@ theorem r74_free_continuous (v : H2) : Continuous (fun t => r74Free t v) := by
   have ht : Tendsto (fun s => ‖r74Free s v-r74Free t v‖^2) (𝓝 t) (𝓝 0) := by
     simp only [integral_zero] at hi
     simpa only [hsq] using hi
-  have hroot := Real.continuous_sqrt.continuousAt.tendsto.comp ht
-  simpa only [Function.comp_apply,Real.sqrt_zero,Real.sqrt_sq_eq_abs,
-    abs_of_nonneg (norm_nonneg _)] using hroot
+  have hroot : Tendsto (fun s => Real.sqrt (‖r74Free s v-r74Free t v‖^2))
+      (𝓝 t) (𝓝 (Real.sqrt 0)) := Real.continuous_sqrt.continuousAt.tendsto.comp ht
+  simpa only [Real.sqrt_zero,Real.sqrt_sq_eq_abs,abs_of_nonneg (norm_nonneg _)] using hroot
 
 /-- The physical state is defined by the actual inverse Fourier
 isometry, followed by the Bessel inverse on tempered distributions. -/
@@ -5275,7 +5279,7 @@ theorem r74_bessel_path (v : H2) :
       ∀ t, ‖a t‖=‖v‖ := by
   let F := Lp.fourierTransformₗᵢ Item14.X ℂ
   refine ⟨fun t => F.symm (r74Free t v),F.symm.continuous.comp (r74_free_continuous v),
-    r74_bessel_coordinate · v,?_⟩
+    (fun t => r74_bessel_coordinate t v),?_⟩
   intro t
   rw [F.symm.norm_map,r74_free_norm]
 
