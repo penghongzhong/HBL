@@ -7431,8 +7431,8 @@ theorem r92_A_continuousOn : ContinuousOn r92A (Ici (0:ℝ)) := by
   · intro r hr
     exact (monopoleRadialProfile_hasDerivAt (show 0 < r from hr)).continuousAt.continuousWithinAt
   · apply (monopoleInnerRadialProfile_tendsto_origin (R := 1) zero_lt_one).congr'
-    filter_upwards [(Iio_mem_nhds (zero_lt_one : (0:ℝ) < 1)).filter_mono nhdsWithin_le_nhds]
-      with r hr
+    have hn : Iio (1:ℝ) ∈ 𝓝[>] (0:ℝ) := nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one)
+    filter_upwards [hn] with r hr
     have hr1 : r < 1 := hr
     have h := monopoleInnerProfile_eq_remainder_of_le (R := 1) zero_lt_one hr1.le hr1.le
     unfold monopoleInnerRadialProfile monopoleRadialProfile
@@ -7500,7 +7500,8 @@ theorem r92_A_calibration_tail :
     have hqp : 0 < q := lt_of_lt_of_le zero_lt_one hq1
     have hroot : Real.sqrt (1+r) ≤ 2*q := by
       have he : Real.sqrt (1+r) ≤ Real.sqrt (4*r) := Real.sqrt_le_sqrt (by linarith)
-      simpa [Real.sqrt_mul (by norm_num : 0 ≤ (4:ℝ)),hq] using he
+      rw [Real.sqrt_mul (by norm_num : 0 ≤ (4:ℝ)),show Real.sqrt 4 = 2 by norm_num] at he
+      exact he
     have hlog0 : 0 ≤ Real.log r := Real.log_nonneg (by linarith)
     have hlog : Real.log r ≤ 2*q := by
       have hu := Real.log_le_sub_one_of_pos hqp
@@ -7772,7 +7773,7 @@ theorem r95_second_profile_source_bound :
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     exact (hsum _ _ _ _).trans ((add_le_add (add_le_add (add_le_add h₁ h₂) h₃) h₄).trans (by
       dsimp [D]; linarith))
-  exact ⟨hmain.trans ((mul_le_mul_of_nonneg_right (hb r hr) hD.le).trans_eq (one_mul D)),
+  refine ⟨hmain.trans ((mul_le_mul_of_nonneg_right (hb r hr) hD.le).trans_eq (one_mul D)),
     hmain.trans ((mul_le_mul_of_nonneg_right hbr hD.le).trans_eq (by ring)),?_⟩
   calc
     _ ≤ r*bubble r^2*D := hmain
@@ -7909,7 +7910,7 @@ namespace HBL.V7.Item50
 open HBL.Modulation
 
 private theorem r98_smoothKernel_shift_bound (x y : Item14.X) (R : ℝ)
-    (hR : 0 ≤ R) (hx : ‖x‖ ≤ R) :
+    (hx : ‖x‖ ≤ R) :
     r78SmoothKernel (x-y) ≤ 2*(1+R^2)*r78SmoothKernel y := by
   have hy : ‖y‖ ≤ ‖x‖ + ‖x-y‖ := by
     simpa only [sub_sub_cancel] using norm_sub_le x (x-y)
@@ -7948,18 +7949,18 @@ private theorem r98_cartesian_potential_continuous (ρ : Item14.X → ℝ)
     apply h.congr
     filter_upwards with y
     rw [Real.norm_of_nonneg (hS0 y)]
-  have hFarBound (R : ℝ) (hR : 0 ≤ R) (x y : Item14.X) (hx : ‖x‖ ≤ R) :
+  have hFarBound (R : ℝ) (x y : Item14.X) (hx : ‖x‖ ≤ R) :
       ‖S (x-y)*ρ y‖ ≤ (2*(1+R^2)*M) * S y^2 := by
     rw [norm_mul,Real.norm_of_nonneg (hS0 _),Real.norm_eq_abs (ρ y)]
     calc
       _ ≤ (2*(1+R^2)*S y)*(M*S y) :=
-        mul_le_mul (r98_smoothKernel_shift_bound x y R hR hx) (hb y)
+        mul_le_mul (r98_smoothKernel_shift_bound x y R hx) (hb y)
           (abs_nonneg _) (mul_nonneg (by positivity) (hS0 y))
       _ = _ := by ring
   have hFar (x : Item14.X) : Integrable (fun y : Item14.X => S (x-y)*ρ y) := by
     exact (hsquare.const_mul (2*(1+‖x‖^2)*M)).mono'
       (((hS.comp (continuous_const.sub continuous_id)).mul hρ).aestronglyMeasurable)
-      (Eventually.of_forall fun y => hFarBound ‖x‖ (norm_nonneg _) x y le_rfl)
+      (Eventually.of_forall fun y => hFarBound ‖x‖ x y le_rfl)
   have hNearC : Continuous N := by
     apply continuous_iff_continuousAt.mpr
     intro a
@@ -7975,7 +7976,6 @@ private theorem r98_cartesian_potential_continuous (ρ : Item14.X → ℝ)
     apply continuous_iff_continuousAt.mpr
     intro a
     let R := ‖a‖+1
-    have hR : 0 ≤ R := by dsimp [R]; positivity
     apply tendsto_integral_filter_of_dominated_convergence (fun y : Item14.X => (2*(1+R^2)*M)*S y^2)
     · exact Eventually.of_forall fun x => (hFar x).aestronglyMeasurable
     · filter_upwards [Metric.ball_mem_nhds a zero_lt_one] with x hx
@@ -7985,7 +7985,7 @@ private theorem r98_cartesian_potential_continuous (ρ : Item14.X → ℝ)
           simpa only [sub_add_cancel] using norm_add_le (x-a) a
         dsimp [R]
         linarith
-      exact Eventually.of_forall fun y => hFarBound R hR x y hxR
+      exact Eventually.of_forall fun y => hFarBound R x y hxR
     · exact hsquare.const_mul _
     · filter_upwards with y
       exact ((hS.comp (continuous_id.sub continuous_const)).mul continuous_const).continuousAt.tendsto
