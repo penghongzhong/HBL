@@ -4794,7 +4794,9 @@ theorem r71_weighted_far_gradient :
     exact mul_le_mul_of_nonneg_right (by unfold b; linarith) hq
   have hbase : HasFDerivAt (fun y : Item14.X => 1+‖y‖^2)
       ((2:ℝ) • innerSL ℝ x) x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add 1
+    by
+      simpa only [two_nsmul,two_smul] using
+        (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add (1:ℝ)
   have hW0 := hbase.rpow_const (p := -(3/2:ℝ)) (Or.inl hb.ne')
   have hW : HasFDerivAt r71BubbleCube ((-(3/2:ℝ)*q) • ((2:ℝ) • innerSL ℝ x)) x := by
     change HasFDerivAt r71BubbleCube
@@ -4883,7 +4885,7 @@ theorem r72_far_residual_L2 :
       F x ≤ (C*‖x‖*r71BubbleCube x*M)^2 :=
         pow_le_pow_left₀ (norm_nonneg _) hpt 2
       _ = (C*M)^2*(‖x‖^2*(r71BubbleCube x)^2) := by ring
-      _ = G x := by rw [r72_bubble_cube_moment]; rfl
+      _ = G x := by rw [r72_bubble_cube_moment]
   have hFi : IntegrableOn F S :=
     hGi.integrableOn.mono' hFm.aestronglyMeasurable.restrict (by
       filter_upwards [hmajor] with x hx
