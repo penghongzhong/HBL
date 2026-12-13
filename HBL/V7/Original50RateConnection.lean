@@ -5569,10 +5569,14 @@ theorem r76_laplacianL2_toDistr (t : ℝ) (v : H2) :
 private theorem r76_phase_deriv (x : Item14.X) (t : ℝ) :
     HasDerivAt (fun s : ℝ => r74Phase s x)
       (r74Phase t x * (Complex.ofReal (-r74Frequency x) * Complex.I)) t := by
-  have hn : HasDerivAt (fun s : ℝ => -s) (-1) t := by
-    simpa only [Pi.neg_apply,id_eq] using (hasDerivAt_id t).neg
-  have h := ((hn.mul_const (r74Frequency x)).ofReal_comp.mul_const Complex.I).cexp
-  simpa only [r74Phase,neg_one_mul] using h
+  have hlin := (hasDerivAt_id t).const_mul (-r74Frequency x)
+  have he : (fun s : ℝ => -r74Frequency x * id s) = (fun s => -s * r74Frequency x) := by
+    funext s
+    change -r74Frequency x * s = -s * r74Frequency x
+    ring
+  rw [he,mul_one] at hlin
+  have h := (hlin.ofReal_comp.mul_const Complex.I).cexp
+  simpa only [r74Phase] using h
 
 private theorem r76_phase_increment (x : Item14.X) (t h : ℝ) :
     ‖r74Phase (t + h) x - r74Phase t x‖ ≤ |h| * r74Frequency x := by
@@ -5780,7 +5784,8 @@ private theorem r77_inverse_fourier_test (f : R77FrequencyL1) (φ : 𝓢(Item14.
   rw [hflip] at hs
   change (∫ x, (𝓕⁻ (φ : Item14.X → ℂ)) x • f x) =
     ∫ x, φ x • (𝓕⁻ (f : Item14.X → ℂ)) x at hs
-  rw [TemperedDistribution.fourierInv_apply, Lp.toTemperedDistribution_apply]
+  rw [TemperedDistribution.fourierInv_apply,
+    Lp.toTemperedDistribution_apply (μ := (volume : Measure Item14.X)) f (𝓕⁻ φ)]
   simpa only [Real.Lp.fourierTransformInv_apply, SchwartzMap.fourierInv_coe] using hs.symm
 
 theorem r77_physicalContinuous_ae (v : H2) :
