@@ -5383,7 +5383,34 @@ theorem r75_local_flow (N : H2 → H2) (hN : Continuous N)
   obtain ⟨a,ha,hac⟩ := hP.exists_forall_mem_closedBall_eq_hasDerivWithinAt_continuousOn
   exact ⟨a,hac,ha⟩
 
-set_option maxHeartbeats 1000000 in
+private theorem r75_integral_of_within_deriv {b f : ℝ → H2} {d t : ℝ} (hd : 0 < d)
+    (ht : t ∈ Icc (-d) d) (hb : ContinuousOn b (Icc (-d) d))
+    (hderiv : ∀ s ∈ Icc (-d) d, HasDerivWithinAt b (f s) (Icc (-d) d) s)
+    (hf : IntervalIntegrable f volume 0 t) :
+    (∫ s in (0:ℝ)..t, f s) = b t-b 0 := by
+  have h0 : (0 : ℝ) ∈ Icc (-d) d := ⟨by linarith,hd.le⟩
+  refine intervalIntegral.integral_eq_sub_of_hasDeriv_right (hb.mono (uIcc_subset_Icc h0 ht))
+    (fun s hs => ?_) hf
+  have hlo : -d < s := (le_min h0.1 ht.1).trans_lt hs.1
+  have hhi : s < d := hs.2.trans_le (max_le h0.2 ht.2)
+  exact ((hderiv s ⟨hlo.le,hhi.le⟩).hasDerivAt (Icc_mem_nhds hlo hhi)).hasDerivWithinAt
+
+private theorem r75_free_interaction_integral (N : H2 → H2) (b : ℝ → H2) (t : ℝ)
+    (hi : IntervalIntegrable (fun s => r75Interaction N s (b s)) volume 0 t) :
+    r74Free t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) =
+      ∫ s in (0:ℝ)..t, r74Free (t-s) (N (r74Free s (b s))) := by
+  let L := r74FreeLinear t
+  change L (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) = _
+  calc
+    _ = ∫ s in (0:ℝ)..t, L (r75Interaction N s (b s)) :=
+      (L.intervalIntegral_comp_comm hi).symm
+    _ = _ := by
+      apply intervalIntegral.integral_congr
+      intro s _
+      change r74Free t (r74Free (-s) (N (r74Free s (b s)))) = _
+      rw [← r74_free_add_time,sub_eq_add_neg]
+
+set_option maxHeartbeats 4000000 in
 /-- Duhamel form of the same local interaction-picture solution.
 No nonlinear mild solution is an input. -/
 theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
@@ -5397,60 +5424,32 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
         u t=r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (u s)) := by
   obtain ⟨a,hac,ha⟩ := r75_local_flow N hN R r L K d hd hsize hLip hbd
   let b : ℝ → H2 := fun s => a (v,s)
-  let I := Icc (-d) d
-  have hbc : ContinuousOn b I := by
-    apply hac.comp (continuous_const.prodMk continuous_id).continuousOn
-    intro s hs
-    exact ⟨hv,hs⟩
+  let I : Set ℝ := Icc (-d) d
+  have hpair : Continuous (fun s : ℝ => (v,s)) := continuous_const.prodMk continuous_id
+  have hbc : ContinuousOn b I :=
+    hac.comp hpair.continuousOn (fun _ hs => ⟨hv,hs⟩)
   have hb0 : b 0=v := (ha v hv).1
-  have hbd' : ∀ s ∈ I, HasDerivWithinAt b (r75Interaction N s (b s)) I s :=
-    (ha v hv).2
-  let u : ℝ → H2 := fun t => r74Free t (b t)
-  have huc : ContinuousOn u I :=
-    r75_free_joint.continuousOn.comp (continuous_id.continuousOn.prodMk hbc)
-      (fun _ _ => Set.mem_univ _)
+  have hderiv : ∀ s ∈ I, HasDerivWithinAt b (r75Interaction N s (b s)) I s := (ha v hv).2
+  have htime : ContinuousOn (fun s : ℝ => (s,b s)) I := continuous_id.continuousOn.prodMk hbc
+  have huc : ContinuousOn (fun s => r74Free s (b s)) I := r75_free_joint.comp_continuousOn htime
   have hF : ContinuousOn (fun s => r75Interaction N s (b s)) I :=
-    (r75_interaction_continuous N hN).continuousOn.comp
-      (continuous_id.continuousOn.prodMk hbc) (fun _ _ => Set.mem_univ _)
-  refine ⟨u,huc,?_,?_⟩
-  · unfold u
-    rw [r74_free_zero,hb0]
+    (r75_interaction_continuous N hN).comp_continuousOn htime
+  have h0 : (0 : ℝ) ∈ I := ⟨by linarith,hd.le⟩
+  refine ⟨fun s => r74Free s (b s),huc,(r74_free_zero (b 0)).trans hb0,?_⟩
   intro t ht
-  have hsub : uIcc (0:ℝ) t ⊆ I := by
-    have h0 : (0:ℝ) ∈ I := ⟨by linarith,hd.le⟩
-    exact uIcc_subset_Icc h0 ht
   have hi : IntervalIntegrable (fun s => r75Interaction N s (b s)) volume 0 t :=
-    (hF.mono hsub).intervalIntegrable
-  have hdiff : ∀ s ∈ Ioo (min 0 t) (max 0 t),
-      HasDerivAt b (r75Interaction N s (b s)) s := by
-    intro s hs
-    have hsi : s ∈ interior I := by
-      rw [show I=Icc (-d) d from rfl,interior_Icc]
-      have h0 : -d ≤ (0:ℝ) := by linarith
-      exact ⟨(le_min h0 ht.1).trans_lt hs.1,hs.2.trans_le (max_le hd.le ht.2)⟩
-    have hsI : s ∈ I := interior_subset hsi
-    exact (hbd' s hsI).hasDerivAt (mem_interior_iff_mem_nhds.mp hsi)
-  have hint : (∫ s in (0:ℝ)..t, r75Interaction N s (b s))=b t-b 0 :=
-    intervalIntegral.integral_eq_sub_of_hasDeriv_right (hbc.mono hsub)
-      (fun s hs => (hdiff s hs).hasDerivWithinAt) hi
+    (hF.mono (uIcc_subset_Icc h0 ht)).intervalIntegrable
+  have hint := r75_integral_of_within_deriv hd ht hbc hderiv hi
   have hb : b t=v+∫ s in (0:ℝ)..t, r75Interaction N s (b s) := by
     rw [hint,hb0]
     abel
-  have he (s : ℝ) : r74Free t (r75Interaction N s (b s)) =
-      r74Free (t-s) (N (u s)) := by
-    unfold r75Interaction u
-    rw [← r74_free_add_time,sub_eq_add_neg]
-  have hL : r74FreeLinear t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) =
-      ∫ s in (0:ℝ)..t, r74FreeLinear t (r75Interaction N s (b s)) :=
-    ((r74FreeLinear t).intervalIntegral_comp_comm hi).symm
   calc
-    u t = r74Free t (v+∫ s in (0:ℝ)..t, r75Interaction N s (b s)) :=
+    r74Free t (b t) = r74Free t (v+∫ s in (0:ℝ)..t, r75Interaction N s (b s)) :=
       congrArg (r74Free t) hb
-    _ = r74Free t v+r74FreeLinear t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) :=
+    _ = r74Free t v+r74Free t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) :=
       r74_free_linear_add t _ _
-    _ = r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (u s)) := by
-      rw [hL]
-      exact congrArg (r74Free t v + ·) (intervalIntegral.integral_congr fun s _ => he s)
+    _ = r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (r74Free s (b s))) :=
+      congrArg (r74Free t v + ·) (r75_free_interaction_integral N b t hi)
 
 #print axioms r75_free_joint
 #print axioms r75_interaction_lip
