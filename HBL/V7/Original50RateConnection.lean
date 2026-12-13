@@ -4792,12 +4792,12 @@ theorem r71_weighted_far_gradient :
     rw [← hbq]
     exact mul_le_mul_of_nonneg_right (by unfold b; linarith) hq
   have hbase : HasFDerivAt (fun y : Item14.X => 1+‖y‖^2)
-      (2 • innerSL ℝ x) x :=
+      ((2:ℝ) • innerSL ℝ x) x :=
     (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add 1
   have hW0 := hbase.rpow_const (p := -(3/2:ℝ)) (Or.inl hb.ne')
-  have hW : HasFDerivAt r71BubbleCube ((-(3/2:ℝ)*q) • (2 • innerSL ℝ x)) x := by
+  have hW : HasFDerivAt r71BubbleCube ((-(3/2:ℝ)*q) • ((2:ℝ) • innerSL ℝ x)) x := by
     change HasFDerivAt r71BubbleCube
-      ((-(3/2:ℝ)*b^(-(3/2:ℝ)-1)) • (2 • innerSL ℝ x)) x at hW0
+      ((-(3/2:ℝ)*b^(-(3/2:ℝ)-1)) • ((2:ℝ) • innerSL ℝ x)) x at hW0
     rw [show -(3/2:ℝ)-1= -(5/2:ℝ) by norm_num] at hW0
     exact hW0
   have hWd : ‖fderiv ℝ r71BubbleCube x‖ = 3*r*q := by
