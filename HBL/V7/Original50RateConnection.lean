@@ -6239,3 +6239,480 @@ theorem r81_memSobolev_of_laplacian (f g : H2)
 #print axioms r81_memSobolev_of_laplacian
 end HBL.V7.Item50
 end
+
+/-! The smooth part of the inverse-square kernel belongs to physical H².
+Directional derivatives are identified by integration by parts with Schwartz tests. -/
+noncomputable section
+open MeasureTheory Filter TemperedDistribution
+open scoped ENNReal SchwartzMap LineDeriv Laplacian RealInnerProductSpace
+namespace HBL.V7.Item50
+
+private theorem r82_temperate_mul_test_integrable {f : Item14.X → ℂ}
+    (hf : f.HasTemperateGrowth) (φ : 𝓢(Item14.X, ℂ)) :
+    Integrable (fun x => f x * φ x) := by
+  simpa only [SchwartzMap.smulLeftCLM_apply_apply hf, smul_eq_mul] using
+    (SchwartzMap.smulLeftCLM ℂ f φ).integrable
+
+private theorem r82_lineDeriv_toDistr {f df : Item14.X → ℂ} (d : Item14.X)
+    (hf : f.HasTemperateGrowth) (hdf : df.HasTemperateGrowth)
+    (hderiv : ∀ x, HasLineDerivAt ℝ f (df x) x d) :
+    ∂_{d} (hf.toTemperedDistribution volume) = hdf.toTemperedDistribution volume := by
+  ext φ
+  rw [TemperedDistribution.lineDerivOp_apply_apply, map_neg,
+    Function.HasTemperateGrowth.toTemperedDistribution_apply,
+    Function.HasTemperateGrowth.toTemperedDistribution_apply]
+  simp only [smul_eq_mul]
+  have hi := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
+    (B := ContinuousLinearMap.mul ℝ ℂ) (v := d)
+    (r82_temperate_mul_test_integrable hdf φ)
+    (r82_temperate_mul_test_integrable hf (∂_{d} φ))
+    (r82_temperate_mul_test_integrable hf φ)
+    (fun x _ => hderiv x) (fun x _ => (SchwartzMap.hasFDerivAt φ x).hasLineDerivAt d)
+  change (∫ x, f x * (∂_{d} φ) x) = -∫ x, df x * φ x at hi
+  simpa only [neg_neg,mul_comm] using congrArg (fun z : ℂ => -z) hi
+
+private theorem r82_toLp_toDistr {f : Item14.X → ℂ}
+    (hf : f.HasTemperateGrowth) (hm : MemLp f 2 (volume : Measure Item14.X)) :
+    ((hm.toLp f : H2) : 𝓢'(Item14.X, ℂ)) = hf.toTemperedDistribution volume := by
+  ext φ
+  rw [Lp.toTemperedDistribution_apply, Function.HasTemperateGrowth.toTemperedDistribution_apply]
+  apply integral_congr_ae
+  filter_upwards [hm.coeFn_toLp] with x hx
+  rw [hx]
+
+private def r82First (d x : Item14.X) : ℝ :=
+  -2 * inner ℝ x d * r78SmoothKernel x ^ 2
+
+private def r82Second (d x : Item14.X) : ℝ :=
+  -2 * ‖d‖ ^ 2 * r78SmoothKernel x ^ 2 + 8 * (inner ℝ x d) ^ 2 * r78SmoothKernel x ^ 3
+
+private theorem r82_smoothKernel_pos (x : Item14.X) : 0 < r78SmoothKernel x := by
+  unfold r78SmoothKernel
+  positivity
+
+private theorem r82_smoothKernel_le_one (x : Item14.X) : r78SmoothKernel x ≤ 1 := by
+  rw [r78SmoothKernel,inv_le_one₀ (by positivity)]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+private theorem r82_smoothKernel_growth : r78SmoothKernel.HasTemperateGrowth := by
+  have h : r78SmoothKernel = fun x : Item14.X => (1 + ‖x‖ ^ 2) ^ (-1 : ℝ) := by
+    funext x
+    rw [r78SmoothKernel, Real.rpow_neg (by positivity), Real.rpow_one]
+  rw [h]
+  fun_prop
+
+private theorem r82_smoothKernel_deriv (x d : Item14.X) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => r78SmoothKernel (x+s • d)) (r82First d (x+t • d)) t := by
+  have hl : HasDerivAt (fun s : ℝ => x+s • d) d t := by
+    simpa only [id_eq,one_smul] using ((hasDerivAt_id t).smul_const d).const_add x
+  have ha := hl.norm_sq.const_add (1:ℝ)
+  have hp : (1 + ‖x+t • d‖ ^ 2 : ℝ) ≠ 0 := by positivity
+  have h := ha.inv hp
+  convert h using 1
+  simp only [r82First,r78SmoothKernel,div_eq_mul_inv,inv_pow]
+  ring
+
+private theorem r82_first_deriv (x d : Item14.X) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => r82First d (x+s • d)) (r82Second d (x+t • d)) t := by
+  have hl : HasDerivAt (fun s : ℝ => x+s • d) d t := by
+    simpa only [id_eq,one_smul] using ((hasDerivAt_id t).smul_const d).const_add x
+  have hJ : HasDerivAt (fun s : ℝ => inner ℝ (x+s • d) d) (‖d‖ ^ 2) t := by
+    simpa only [Function.comp_def,innerSL_apply_apply,real_inner_comm d,real_inner_self_eq_norm_sq]
+      using (innerSL ℝ d).hasFDerivAt.comp_hasDerivAt t hl
+  have h := (hJ.const_mul (-2)).mul ((r82_smoothKernel_deriv x d t).pow 2)
+  convert h using 1
+  unfold r82First r82Second
+  ring
+
+private theorem r82_smoothKernel_line (x d : Item14.X) :
+    HasLineDerivAt ℝ (fun y => Complex.ofReal (r78SmoothKernel y))
+      (Complex.ofReal (r82First d x)) x d := by
+  change HasDerivAt (fun s : ℝ => Complex.ofReal (r78SmoothKernel (x+s • d))) _ 0
+  simpa only [zero_smul,add_zero] using (r82_smoothKernel_deriv x d 0).ofReal_comp
+
+private theorem r82_first_line (x d : Item14.X) :
+    HasLineDerivAt ℝ (fun y => Complex.ofReal (r82First d y)) (Complex.ofReal (r82Second d x)) x d := by
+  change HasDerivAt (fun s : ℝ => Complex.ofReal (r82First d (x+s • d))) _ 0
+  simpa only [zero_smul,add_zero] using (r82_first_deriv x d 0).ofReal_comp
+
+private theorem r82_smooth_growth :
+    (fun x => Complex.ofReal (r78SmoothKernel x)).HasTemperateGrowth := by
+  have h := r82_smoothKernel_growth
+  fun_prop
+
+private theorem r82_first_growth (d : Item14.X) :
+    (fun x => Complex.ofReal (r82First d x)).HasTemperateGrowth := by
+  have h := r82_smoothKernel_growth
+  unfold r82First
+  fun_prop
+
+private theorem r82_second_growth (d : Item14.X) :
+    (fun x => Complex.ofReal (r82Second d x)).HasTemperateGrowth := by
+  have h := r82_smoothKernel_growth
+  unfold r82Second
+  fun_prop
+
+private theorem r82_second_norm (d x : Item14.X) :
+    ‖Complex.ofReal (r82Second d x)‖ ≤ (10 * ‖d‖ ^ 2) * r78SmoothKernel x := by
+  let s := r78SmoothKernel x
+  have hs : 0 ≤ s := (r82_smoothKernel_pos x).le
+  have hsmall : s ≤ 1 := r82_smoothKernel_le_one x
+  have hsq : s ^ 2 ≤ s := by nlinarith only [mul_nonneg hs (sub_nonneg.mpr hsmall)]
+  have hr : ‖x‖ ^ 2 * s ≤ 1 := by
+    rw [show s = (1 + ‖x‖ ^ 2)⁻¹ from rfl, ← div_eq_mul_inv]
+    exact (div_le_one (by positivity)).2 (le_add_of_nonneg_left zero_le_one)
+  have hinner : (inner ℝ x d) ^ 2 ≤ ‖x‖ ^ 2 * ‖d‖ ^ 2 := by
+    have hi := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm x d) 2
+    simpa only [sq_abs,mul_pow] using hi
+  have htail : (inner ℝ x d) ^ 2 * s ^ 3 ≤ ‖d‖ ^ 2 * s := by
+    calc
+      _ ≤ (‖x‖ ^ 2 * ‖d‖ ^ 2) * s ^ 3 := mul_le_mul_of_nonneg_right hinner (by positivity)
+      _ = (‖x‖ ^ 2 * s) * (‖d‖ ^ 2 * s ^ 2) := by ring
+      _ ≤ ‖d‖ ^ 2 * s ^ 2 := mul_le_of_le_one_left (by positivity) hr
+      _ ≤ _ := mul_le_mul_of_nonneg_left hsq (sq_nonneg _)
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  change |-2 * ‖d‖ ^ 2 * s ^ 2 + 8 * (inner ℝ x d) ^ 2 * s ^ 3| ≤ _
+  calc
+    _ ≤ |-2 * ‖d‖ ^ 2 * s ^ 2| + |8 * (inner ℝ x d) ^ 2 * s ^ 3| := abs_add_le _ _
+    _ = 2 * ‖d‖ ^ 2 * s ^ 2 + 8 * ((inner ℝ x d) ^ 2 * s ^ 3) := by
+      rw [show -2 * ‖d‖ ^ 2 * s ^ 2 = -(2 * ‖d‖ ^ 2 * s ^ 2) by ring, abs_neg,
+        abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
+      ring
+    _ ≤ _ := by nlinarith only [mul_le_mul_of_nonneg_left hsq (sq_nonneg ‖d‖), htail]
+
+private theorem r82_second_memLp (d : Item14.X) :
+    MemLp (fun x => Complex.ofReal (r82Second d x)) 2 (volume : Measure Item14.X) := by
+  apply r78_smoothKernel_memLp.of_le_mul (c := 10 * ‖d‖ ^ 2)
+    (r82_second_growth d).1.continuous.aestronglyMeasurable
+  filter_upwards with x
+  rw [Real.norm_of_nonneg (r82_smoothKernel_pos x).le]
+  exact r82_second_norm d x
+
+theorem r82_smoothKernel_hasH2 :
+    ∃ v : H2, ∀ x, r77PhysicalContinuous v x = Complex.ofReal (r78SmoothKernel x) := by
+  let e := stdOrthonormalBasis ℝ Item14.X
+  let f : Item14.X → ℂ := fun x => Complex.ofReal (r78SmoothKernel x)
+  let g : Item14.X → ℂ := fun x => ∑ i, Complex.ofReal (r82Second (e i) x)
+  have hf : MemLp f 2 := r78_smoothKernel_memLp.ofReal
+  have hg : MemLp g 2 := memLp_finset_sum _ (fun i _ => r82_second_memLp (e i))
+  let f₂ := hf.toLp f
+  let g₂ := hg.toLp g
+  have hΔ : Δ (f₂ : 𝓢'(Item14.X, ℂ)) = (g₂ : 𝓢'(Item14.X, ℂ)) := by
+    rw [r82_toLp_toDistr r82_smooth_growth hf, laplacian_eq_sum e]
+    have h (i : Fin (Module.finrank ℝ Item14.X)) :
+        ∂_{e i} (∂_{e i} (r82_smooth_growth.toTemperedDistribution volume)) =
+          (r82_second_growth (e i)).toTemperedDistribution volume := by
+      rw [r82_lineDeriv_toDistr (e i) r82_smooth_growth (r82_first_growth (e i))
+        (fun x => r82_smoothKernel_line x (e i)),
+        r82_lineDeriv_toDistr (e i) (r82_first_growth (e i)) (r82_second_growth (e i))
+        (fun x => r82_first_line x (e i))]
+    simp_rw [h]
+    ext φ
+    simp only [ContinuousLinearMap.sum_apply, Function.HasTemperateGrowth.toTemperedDistribution_apply,
+      Lp.toTemperedDistribution_apply]
+    rw [← integral_finset_sum]
+    · apply integral_congr_ae
+      filter_upwards [hg.coeFn_toLp] with x hx
+      change _ = φ x • (hg.toLp g) x
+      rw [hx, smul_sum]
+    · intro i _
+      simpa only [smul_eq_mul,mul_comm] using
+        (r82_temperate_mul_test_integrable (r82_second_growth (e i)) φ)
+  obtain ⟨v,hv⟩ := r74_physical_zero_surjective (f₂ : 𝓢'(Item14.X, ℂ))
+    (r81_memSobolev_of_laplacian f₂ g₂ hΔ)
+  have hdist := (r76_physicalL2_toDistr 0 v).trans hv
+  rw [r74_free_zero] at hdist
+  have hLp : r76PhysicalL2 v = f₂ := by
+    let L := Lp.toTemperedDistributionCLM ℂ (volume : Measure Item14.X) 2
+    have hi : Function.Injective L := LinearMap.ker_eq_bot.mp Lp.ker_toTemperedDistributionCLM_eq_bot
+    apply hi
+    exact hdist
+  have hfa : (r76PhysicalL2 v : Item14.X → ℂ) =ᵐ[volume] f := by
+    rw [hLp]
+    exact hf.coeFn_toLp
+  have he := MeasureTheory.eq_of_ae_eq ((r77_physicalContinuous_ae v).trans hfa)
+    (r77PhysicalContinuous v).continuous r82_smooth_growth.1.continuous
+  exact ⟨v,congrFun he⟩
+
+#print axioms r82_smoothKernel_hasH2
+end HBL.V7.Item50
+end
+
+/-! Physical translation acts on the Fourier Bessel coordinate by multiplication
+by its unit-modulus character. This gives a strongly continuous translation family
+for constructing the Hartree potential as a Bochner integral in H². -/
+noncomputable section
+open MeasureTheory Filter FourierTransform
+open scoped ENNReal BoundedContinuousFunction Topology RealInnerProductSpace
+namespace HBL.V7.Item50
+
+private def r83ShiftPhase (y ξ : Item14.X) : ℂ :=
+  Complex.exp (Complex.ofReal (-2 * Real.pi * inner ℝ ξ y) * Complex.I)
+
+private theorem r83_shiftPhase_norm (y ξ : Item14.X) : ‖r83ShiftPhase y ξ‖ = 1 :=
+  Complex.norm_exp_ofReal_mul_I _
+
+private theorem r83_shiftPhase_continuous (y : Item14.X) : Continuous (r83ShiftPhase y) := by
+  unfold r83ShiftPhase
+  fun_prop
+
+private theorem r83_shiftPhase_continuous_parameter (ξ : Item14.X) :
+    Continuous (fun y => r83ShiftPhase y ξ) := by
+  unfold r83ShiftPhase
+  fun_prop
+
+private theorem r83_translate_mem (y : Item14.X) (v : H2) :
+    MemLp (fun ξ => r83ShiftPhase y ξ * v ξ) 2 (volume : Measure Item14.X) := by
+  apply (Lp.memLp v).of_le_mul (c := 1)
+    ((r83_shiftPhase_continuous y).aestronglyMeasurable.mul (Lp.aestronglyMeasurable v))
+  filter_upwards with ξ
+  rw [norm_mul,r83_shiftPhase_norm]
+
+def r83Translate (y : Item14.X) (v : H2) : H2 := (r83_translate_mem y v).toLp _
+
+private theorem r83_translate_ae (y : Item14.X) (v : H2) :
+    ∀ᵐ ξ ∂(volume : Measure Item14.X), r83Translate y v ξ = r83ShiftPhase y ξ * v ξ :=
+  (r83_translate_mem y v).coeFn_toLp
+
+theorem r83_translate_norm (y : Item14.X) (v : H2) : ‖r83Translate y v‖ = ‖v‖ := by
+  have he : (∫ ξ : Item14.X, ‖r83Translate y v ξ‖ ^ 2) = ∫ ξ : Item14.X, ‖v ξ‖ ^ 2 := by
+    apply integral_congr_ae
+    filter_upwards [r83_translate_ae y v] with ξ hξ
+    rw [hξ,norm_mul,r83_shiftPhase_norm,one_mul]
+  rw [lap_square,lap_square] at he
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp he
+
+theorem r83_translate_continuous (v : H2) : Continuous (fun y => r83Translate y v) := by
+  apply continuous_iff_continuousAt.mpr
+  intro y
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  let F (z : Item14.X) (ξ : Item14.X) := ‖(r83ShiftPhase z ξ - r83ShiftPhase y ξ) * v ξ‖ ^ 2
+  have hvi : Integrable (fun ξ : Item14.X => ‖v ξ‖ ^ 2) := (Lp.memLp v).norm.integrable_sq
+  have hm (z : Item14.X) : AEStronglyMeasurable (F z) (volume : Measure Item14.X) :=
+    ((((r83_shiftPhase_continuous z).sub (r83_shiftPhase_continuous y)).aestronglyMeasurable.mul
+      (Lp.aestronglyMeasurable v)).norm.pow 2)
+  have hbound (z ξ : Item14.X) : ‖F z ξ‖ ≤ 4 * ‖v ξ‖ ^ 2 := by
+    have he := norm_sub_le (r83ShiftPhase z ξ) (r83ShiftPhase y ξ)
+    rw [r83_shiftPhase_norm,r83_shiftPhase_norm] at he
+    change ‖‖(r83ShiftPhase z ξ - r83ShiftPhase y ξ) * v ξ‖ ^ 2‖ ≤ _
+    rw [Real.norm_of_nonneg (sq_nonneg _),norm_mul]
+    calc
+      _ ≤ ((1+1)*‖v ξ‖) ^ 2 := pow_le_pow_left₀ (by positivity)
+        (mul_le_mul_of_nonneg_right he (norm_nonneg _)) 2
+      _ = _ := by ring
+  have hlim (ξ : Item14.X) : Tendsto (fun z => F z ξ) (𝓝 y) (𝓝 0) := by
+    have hc := (((r83_shiftPhase_continuous_parameter ξ).continuousAt.sub_const
+      (r83ShiftPhase y ξ)).mul_const (v ξ)).norm.pow 2
+    have hf : ContinuousAt (fun z => F z ξ) y := hc
+    have hz : F y ξ = 0 := by simp [F]
+    simpa only [hz] using hf.tendsto
+  have hi := tendsto_integral_filter_of_dominated_convergence
+    (μ := (volume : Measure Item14.X)) (F := F) (f := fun _ => (0:ℝ))
+    (fun ξ => 4*‖v ξ‖^2) (Eventually.of_forall hm)
+    (Eventually.of_forall fun z => Eventually.of_forall (hbound z)) (hvi.const_mul _)
+    (Eventually.of_forall hlim)
+  have he (z : Item14.X) : ‖r83Translate z v-r83Translate y v‖ ^ 2 = ∫ ξ, F z ξ := by
+    rw [← lap_square]
+    apply integral_congr_ae
+    filter_upwards [Lp.coeFn_sub (r83Translate z v) (r83Translate y v),r83_translate_ae z v,
+      r83_translate_ae y v] with ξ h₁ h₂ h₃
+    rw [h₁,Pi.sub_apply,h₂,h₃]
+    unfold F
+    rw [sub_mul]
+  have ht : Tendsto (fun z => ‖r83Translate z v-r83Translate y v‖ ^ 2) (𝓝 y) (𝓝 0) := by
+    simpa only [integral_zero,he] using hi
+  have hr : Tendsto (fun z => Real.sqrt (‖r83Translate z v-r83Translate y v‖ ^ 2))
+      (𝓝 y) (𝓝 (Real.sqrt 0)) := Real.continuous_sqrt.continuousAt.tendsto.comp ht
+  simpa only [Real.sqrt_zero,Real.sqrt_sq_eq_abs,abs_of_nonneg (norm_nonneg _)] using hr
+
+theorem r83_translate_realizes (y : Item14.X) (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r83Translate y v) x = r77PhysicalContinuous v (x-y) := by
+  let f : Item14.X → ℂ := r77FrequencyL1 v
+  have h : (r77FrequencyL1 (r83Translate y v) : Item14.X → ℂ) =ᵐ[volume]
+      (fun ξ => r83ShiftPhase y ξ * f ξ) := by
+    filter_upwards [r80_frequency_ae (r83Translate y v), r83_translate_ae y v,
+      r80_frequency_ae v] with ξ h₁ h₂ h₃
+    change _ = r83ShiftPhase y ξ * r77FrequencyL1 v ξ
+    rw [h₁,h₂,h₃]
+    ring
+  simp only [r77PhysicalContinuous, ContinuousLinearMap.comp_apply,
+    Real.Lp.fourierTransformInvCLM_apply, Real.Lp.fourierTransformInv_apply]
+  rw [Real.fourierInv_congr_ae h x, Real.fourierInv_eq', Real.fourierInv_eq']
+  apply integral_congr_ae
+  filter_upwards with ξ
+  simp only [r83ShiftPhase,smul_eq_mul,← mul_assoc,← Complex.exp_add,inner_sub_right,
+    Complex.ofReal_mul,Complex.ofReal_sub,Complex.ofReal_neg,Complex.ofReal_ofNat]
+  congr 1
+  ring
+
+#print axioms r83_translate_norm
+#print axioms r83_translate_continuous
+#print axioms r83_translate_realizes
+end HBL.V7.Item50
+end
+
+/-! Convolution of an integrable scalar function with a physical H² state.
+Construction in the complete Fourier Bessel coordinate preserves the pointwise
+physical convolution and gives its operator norm bound. -/
+noncomputable section
+open MeasureTheory Filter
+open scoped BoundedContinuousFunction ENNReal
+namespace HBL.V7.Item50
+
+private theorem r84_translate_add (y : Item14.X) (v w : H2) :
+    r83Translate y (v+w) = r83Translate y v + r83Translate y w := by
+  apply r80_physical_injective
+  ext x
+  simp only [r83_translate_realizes,map_add,BoundedContinuousFunction.add_apply]
+
+private theorem r84_translate_smul (y : Item14.X) (c : ℂ) (v : H2) :
+    r83Translate y (c • v) = c • r83Translate y v := by
+  apply r80_physical_injective
+  ext x
+  simp only [r83_translate_realizes,map_smul,BoundedContinuousFunction.smul_apply]
+
+private def r84Convolution (f : R77FrequencyL1) (v : H2) : H2 :=
+  ∫ y : Item14.X, f y • r83Translate y v
+
+private theorem r84_convolution_integrable (f : R77FrequencyL1) (v : H2) :
+    Integrable (fun y : Item14.X => f y • r83Translate y v) := by
+  refine ((L1.integrable_coeFn f).norm.mul_const ‖v‖).mono'
+    ((Lp.aestronglyMeasurable f).smul (r83_translate_continuous v).aestronglyMeasurable) ?_
+  filter_upwards with y
+  rw [norm_smul, r83_translate_norm]
+
+private theorem r84_convolution_add_left (f g : R77FrequencyL1) (v : H2) :
+    r84Convolution (f+g) v = r84Convolution f v + r84Convolution g v := by
+  unfold r84Convolution
+  rw [← integral_add (r84_convolution_integrable f v) (r84_convolution_integrable g v)]
+  apply integral_congr_ae
+  filter_upwards [Lp.coeFn_add f g] with y hy
+  rw [hy, Pi.add_apply, add_smul]
+
+private theorem r84_convolution_smul_left (c : ℂ) (f : R77FrequencyL1) (v : H2) :
+    r84Convolution (c • f) v = c • r84Convolution f v := by
+  unfold r84Convolution
+  rw [← integral_smul]
+  apply integral_congr_ae
+  filter_upwards [Lp.coeFn_smul c f] with y hy
+  rw [hy,Pi.smul_apply,smul_eq_mul,mul_smul]
+
+private theorem r84_convolution_add_right (f : R77FrequencyL1) (v w : H2) :
+    r84Convolution f (v+w) = r84Convolution f v + r84Convolution f w := by
+  unfold r84Convolution
+  simp only [r84_translate_add,smul_add]
+  exact integral_add (r84_convolution_integrable f v) (r84_convolution_integrable f w)
+
+private theorem r84_convolution_smul_right (c : ℂ) (f : R77FrequencyL1) (v : H2) :
+    r84Convolution f (c • v) = c • r84Convolution f v := by
+  unfold r84Convolution
+  rw [← integral_smul]
+  apply integral_congr_ae
+  filter_upwards with y
+  rw [r84_translate_smul,smul_comm]
+
+private theorem r84_convolution_norm (f : R77FrequencyL1) (v : H2) :
+    ‖r84Convolution f v‖ ≤ ‖f‖ * ‖v‖ := by
+  unfold r84Convolution
+  apply (norm_integral_le_integral_norm _).trans_eq
+  simp_rw [norm_smul,r83_translate_norm,integral_mul_const,L1.norm_eq_integral_norm]
+
+def r84ConvolutionCLM : R77FrequencyL1 →L[ℂ] H2 →L[ℂ] H2 :=
+  LinearMap.mkContinuous₂
+    (.mk₂ ℂ r84Convolution r84_convolution_add_left r84_convolution_smul_left
+      r84_convolution_add_right r84_convolution_smul_right)
+    1 (fun f v => by simpa only [one_mul] using r84_convolution_norm f v)
+
+theorem r84_convolution_realizes (f : R77FrequencyL1) (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r84ConvolutionCLM f v) x =
+      ∫ y : Item14.X, f y * r77PhysicalContinuous v (x-y) := by
+  let e := (BoundedContinuousFunction.evalCLM ℂ x).comp r77PhysicalContinuous
+  change e (∫ y : Item14.X, f y • r83Translate y v) = _
+  calc
+    _ = ∫ y : Item14.X, e (f y • r83Translate y v) :=
+      (e.integral_comp_comm (r84_convolution_integrable f v)).symm
+    _ = _ := by
+      apply integral_congr_ae
+      filter_upwards with y
+      rw [e.map_smul]
+      change f y * r77PhysicalContinuous (r83Translate y v) x = _
+      rw [r83_translate_realizes]
+
+#print axioms r84_convolution_realizes
+end HBL.V7.Item50
+end
+
+/-! Complex conjugation of the physical H² representative corresponds to
+conjugation and reflection of the Fourier Bessel coordinate. -/
+noncomputable section
+open MeasureTheory Filter FourierTransform
+open scoped ENNReal BoundedContinuousFunction RealInnerProductSpace
+namespace HBL.V7.Item50
+
+private theorem r85_conjugate_memLp (v : H2) :
+    MemLp (fun ξ => starRingEnd ℂ (v (-ξ))) 2 (volume : Measure Item14.X) :=
+  ((Lp.memLp v).comp_measurePreserving (Measure.measurePreserving_neg _)).star
+
+private def r85Conjugate (v : H2) : H2 := (r85_conjugate_memLp v).toLp _
+
+private theorem r85_conjugate_ae (v : H2) :
+    ∀ᵐ ξ ∂(volume : Measure Item14.X), r85Conjugate v ξ = starRingEnd ℂ (v (-ξ)) :=
+  (r85_conjugate_memLp v).coeFn_toLp
+
+private theorem r85_conjugate_norm (v : H2) : ‖r85Conjugate v‖ = ‖v‖ := by
+  have h : (∫ ξ : Item14.X, ‖r85Conjugate v ξ‖ ^ 2) = ∫ ξ : Item14.X, ‖v ξ‖ ^ 2 := by
+    rw [← integral_neg_eq_self (fun ξ : Item14.X => ‖v ξ‖ ^ 2) volume]
+    apply integral_congr_ae
+    filter_upwards [r85_conjugate_ae v] with ξ hξ
+    rw [hξ, Complex.norm_conj]
+  rw [lap_square,lap_square] at h
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp h
+
+private theorem r85_conjugate_realizes (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r85Conjugate v) x = starRingEnd ℂ (r77PhysicalContinuous v x) := by
+  let f : Item14.X → ℂ := r77FrequencyL1 v
+  have hneg := (Measure.measurePreserving_neg (volume : Measure Item14.X)).quasiMeasurePreserving
+    |>.ae_eq_comp (r80_frequency_ae v)
+  have h : (r77FrequencyL1 (r85Conjugate v) : Item14.X → ℂ) =ᵐ[volume]
+      (fun ξ => starRingEnd ℂ (f (-ξ))) := by
+    filter_upwards [r80_frequency_ae (r85Conjugate v),r85_conjugate_ae v,hneg] with ξ h₁ h₂ h₃
+    change f (-ξ) = r76BesselWeight (-ξ) * v (-ξ) at h₃
+    change _ = starRingEnd ℂ (f (-ξ))
+    rw [h₁,h₂,h₃,map_mul]
+    simp only [r76BesselWeight,norm_neg,Complex.conj_ofReal]
+  simp only [r77PhysicalContinuous, ContinuousLinearMap.comp_apply,
+    Real.Lp.fourierTransformInvCLM_apply,Real.Lp.fourierTransformInv_apply]
+  rw [Real.fourierInv_congr_ae h x,Real.fourierInv_eq',Real.fourierInv_eq',← integral_conj]
+  let g (ξ : Item14.X) :=
+    Complex.exp (Complex.ofReal (2 * Real.pi * inner ℝ ξ x) * Complex.I) • starRingEnd ℂ (f (-ξ))
+  change (∫ ξ, g ξ) = _
+  rw [← integral_neg_eq_self g (volume : Measure Item14.X)]
+  apply integral_congr_ae
+  filter_upwards with ξ
+  simp only [g,neg_neg,smul_eq_mul,map_mul,← Complex.exp_conj,Complex.conj_ofReal,
+    Complex.conj_I,inner_neg_left,mul_neg,Complex.ofReal_neg,neg_mul]
+
+/-- Bounded real-linear complex conjugation on H². -/
+def r85ConjugateCLM : H2 →L[ℝ] H2 :=
+  LinearMap.mkContinuous
+    { toFun := r85Conjugate
+      map_add' := by
+        intro v w
+        apply r80_physical_injective
+        ext x
+        simp only [r85_conjugate_realizes,map_add,BoundedContinuousFunction.add_apply]
+      map_smul' := by
+        intro c v
+        apply r80_physical_injective
+        ext x
+        simp only [r85_conjugate_realizes,map_smul_of_tower,BoundedContinuousFunction.smul_apply,
+          RingHom.id_apply,Complex.real_smul,map_mul,Complex.conj_ofReal] }
+    1 (fun v => by simp only [one_mul,r85_conjugate_norm,le_refl])
+
+theorem r85_conjugateCLM_realizes (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r85ConjugateCLM v) x = starRingEnd ℂ (r77PhysicalContinuous v x) :=
+  r85_conjugate_realizes v x
+
+#print axioms r85_conjugateCLM_realizes
+end HBL.V7.Item50
+end
