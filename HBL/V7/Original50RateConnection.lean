@@ -5435,10 +5435,15 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
   run_tac Lean.logInfo "R75 Duhamel: initial-data restriction"
   have hb0 : b 0=v := (ha v hv).1
   have hderiv : ∀ s ∈ I, HasDerivWithinAt b (r75Interaction N s (b s)) I s := (ha v hv).2
-  have htime : ContinuousOn (fun s : ℝ => (s,b s)) I := continuous_id.continuousOn.prodMk hbc
-  have huc : ContinuousOn (fun s => r74Free s (b s)) I := r75_free_joint.comp_continuousOn htime
-  have hF : ContinuousOn (fun s => r75Interaction N s (b s)) I :=
-    (r75_interaction_continuous N hN).comp_continuousOn htime
+  run_tac Lean.logInfo "R75 Duhamel: derivative data"
+  let timeState : ℝ → ℝ × H2 := fun s => (s,b s)
+  have htime : ContinuousOn timeState I :=
+    (continuous_id.continuousOn : ContinuousOn (id : ℝ → ℝ) I).prodMk hbc
+  run_tac Lean.logInfo "R75 Duhamel: time and state pair"
+  have huc := r75_free_joint.comp_continuousOn (f := timeState) htime
+  change ContinuousOn (fun s => r74Free s (b s)) I at huc
+  have hF := (r75_interaction_continuous N hN).comp_continuousOn (f := timeState) htime
+  change ContinuousOn (fun s => r75Interaction N s (b s)) I at hF
   run_tac Lean.logInfo "R75 Duhamel: time continuity"
   have h0 : (0 : ℝ) ∈ I := ⟨neg_nonpos.mpr hd.le,hd.le⟩
   refine ⟨fun s => r74Free s (b s),huc,(r74_free_zero (b 0)).trans hb0,?_⟩
@@ -5448,7 +5453,8 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
     (hF.mono (uIcc_subset_Icc h0 ht)).intervalIntegrable
   run_tac Lean.logInfo "R75 Duhamel: integrability"
   have hint : (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) = b t-b 0 :=
-    r75_integral_of_within_deriv hd ht hbc hderiv hi
+    r75_integral_of_within_deriv (b := b) (f := fun s => r75Interaction N s (b s))
+      hd ht hbc hderiv hi
   have hb : b t=v+∫ s in (0:ℝ)..t, r75Interaction N s (b s) := by
     have hsub : b t-v = ∫ s in (0:ℝ)..t, r75Interaction N s (b s) := by
       rw [hint,hb0]
