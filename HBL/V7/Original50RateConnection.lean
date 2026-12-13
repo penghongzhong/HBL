@@ -3959,7 +3959,7 @@ open MeasureTheory Set Filter
 namespace HBL.V7.Item50
 
 theorem r64_inner_residual_gradient_integral {E : Type*} [NormedAddCommGroup E]
-    (tau K D : ℝ) (ht : 0 ≤ tau) (hK : 0 ≤ K) (hD : 1 ≤ D)
+    (tau K D : ℝ) (_ht : 0 ≤ tau) (_hK : 0 ≤ K) (hD : 1 ≤ D)
     (hscale : tau^2*D ≤ 1)
     (f : Item14.X → E) (hf : AEStronglyMeasurable f volume)
     (hsmall : ∀ x, ‖x‖ ≤ 1 → ‖f x‖ ≤ K*tau)
@@ -4068,6 +4068,7 @@ off-center integrals need not converge. -/
 noncomputable section
 open MeasureTheory Set Filter
 namespace HBL.V7.Item50
+open HBL.Modulation.Monopole
 
 def r65CenteredFarRow (A : ℝ) (f : ℝ → ℝ) (x y : Item14.X) : ℝ :=
   if A ≤ ‖y‖ then
