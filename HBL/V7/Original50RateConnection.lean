@@ -6730,3 +6730,485 @@ theorem r85_conjugateCLM_realizes (v : H2) (x : Item14.X) :
 #print axioms r85_conjugateCLM_realizes
 end HBL.V7.Item50
 end
+
+/-! The actual Hartree map in H² coordinates. The quartic density is used
+both as an H² state and as an integrable physical function. The same two
+kernel terms give the physical potential in the original Cartesian equation. -/
+noncomputable section
+open MeasureTheory Filter FourierTransform
+open scoped ENNReal BoundedContinuousFunction
+namespace HBL.V7.Item50
+open HBL.Modulation.AffineTail (hartreeKappa)
+
+private def r86Product : H2 →L[ℝ] H2 →L[ℝ] H2 := Classical.choose r80_product_bilinear
+
+private theorem r86_product_realizes (v w : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r86Product v w) x = r77PhysicalContinuous v x * r77PhysicalContinuous w x :=
+  Classical.choose_spec r80_product_bilinear v w x
+
+private def r86Square (v : H2) : H2 := r86Product v (r85ConjugateCLM v)
+
+private def r86Density (v : H2) : H2 := r86Product (r86Square v) (r86Square v)
+
+private def r86Cube (v : H2) : H2 := r86Product (r86Square v) v
+
+private theorem r86_square_realizes (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r86Square v) x = Complex.ofReal (‖r77PhysicalContinuous v x‖ ^ 2) := by
+  rw [r86Square,r86_product_realizes,r85_conjugateCLM_realizes,Complex.mul_conj,← Complex.sq_norm]
+
+private theorem r86_density_realizes (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r86Density v) x =
+      HBL.RegularRadiation.quarticDensity (r77PhysicalContinuous v) x := by
+  simp only [r86Density,r86_product_realizes,r86_square_realizes,
+    ← Complex.ofReal_mul,HBL.RegularRadiation.quarticDensity]
+  congr 1
+  ring
+
+private theorem r86_cube_realizes (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r86Cube v) x =
+      Complex.ofReal (‖r77PhysicalContinuous v x‖ ^ 2) * r77PhysicalContinuous v x := by
+  rw [r86Cube,r86_product_realizes,r86_square_realizes]
+
+private def r86PhysicalL2CLM : H2 →L[ℂ] H2 :=
+  (fourierInvCLM ℂ H2).comp
+    ((ContinuousLinearMap.lsmul ℂ ℂ).holderL (volume : Measure Item14.X) ∞ 2 2
+      (r76_besselWeight_top.toLp r76BesselWeight))
+
+private theorem r86_physicalL2CLM_eq (v : H2) : r86PhysicalL2CLM v = r76PhysicalL2 v := by
+  unfold r86PhysicalL2CLM r76PhysicalL2 r76WeightedInverse
+  let b := r76_besselWeight_top.toLp r76BesselWeight
+  change 𝓕⁻ ((ContinuousLinearMap.lsmul ℂ ℂ).holder 2 b v) = 𝓕⁻ (b • v : H2)
+  congr 1
+  apply Lp.ext
+  filter_upwards [(ContinuousLinearMap.lsmul ℂ ℂ).coeFn_holder (r := 2) b v,
+    Lp.coeFn_lpSMul (r := 2) b v] with x h₁ h₂
+  rw [h₁,h₂]
+  rfl
+
+private def r86L1Product : H2 →L[ℂ] H2 →L[ℂ] R77FrequencyL1 :=
+  (ContinuousLinearMap.mul ℂ ℂ).holderL (volume : Measure Item14.X) 2 2 1
+
+private def r86DensityL1 (v : H2) : R77FrequencyL1 :=
+  r86L1Product (r86PhysicalL2CLM (r86Square v)) (r86PhysicalL2CLM (r86Square v))
+
+private theorem r86_densityL1_realizes (v : H2) :
+    (r86DensityL1 v : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous (r86Density v) := by
+  let u := r86PhysicalL2CLM (r86Square v)
+  have hu : (u : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous (r86Square v) := by
+    simp only [u,r86_physicalL2CLM_eq]
+    exact (r77_physicalContinuous_ae (r86Square v)).symm
+  filter_upwards [(ContinuousLinearMap.mul ℂ ℂ).coeFn_holder (r := 1) u u,hu] with x h₁ h₂
+  change ((ContinuousLinearMap.mul ℂ ℂ).holder 1 u u) x = _
+  rw [h₁]
+  change u x * u x = _
+  rw [h₂,r86Density,r86_product_realizes]
+
+private def r86NearKernel : R77FrequencyL1 := r78_integrableKernel_integrable.ofReal.toL1 _
+
+private theorem r86_nearKernel_ae :
+    (r86NearKernel : Item14.X → ℂ) =ᵐ[volume] (fun x => Complex.ofReal (r78IntegrableKernel x)) :=
+  r78_integrableKernel_integrable.ofReal.coeFn_toL1
+
+private def r86SmoothKernel : H2 := Classical.choose r82_smoothKernel_hasH2
+
+private theorem r86_smoothKernel_realizes (x : Item14.X) :
+    r77PhysicalContinuous r86SmoothKernel x = Complex.ofReal (r78SmoothKernel x) :=
+  Classical.choose_spec r82_smoothKernel_hasH2 x
+
+private def r86Potential (v : H2) : H2 :=
+  r84ConvolutionCLM r86NearKernel (r86Density v) + r84ConvolutionCLM (r86DensityL1 v) r86SmoothKernel
+
+private theorem r86_row_integrable (f : R77FrequencyL1) (g : Item14.X →ᵇ ℂ) (x : Item14.X) :
+    Integrable (fun y => f y * g (x-y)) := by
+  have hg : Continuous (fun y : Item14.X => g (x-y)) := g.continuous.comp
+    (continuous_const.sub continuous_id)
+  refine ((L1.integrable_coeFn f).norm.mul_const ‖g‖).mono'
+    ((Lp.aestronglyMeasurable f).mul hg.aestronglyMeasurable) ?_
+  filter_upwards with y
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_left (g.norm_coe_le_norm (x-y)) (norm_nonneg _)
+
+set_option maxHeartbeats 1700000 in
+private theorem r86_potential_realizes (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r86Potential v) x = HBL.RegularRadiation.potential
+      (HBL.RegularRadiation.quarticDensity (r77PhysicalContinuous v)) x := by
+  let ρ := r77PhysicalContinuous (r86Density v)
+  let K₁ : Item14.X → ℂ := fun y => Complex.ofReal (r78IntegrableKernel y)
+  let K₂ : Item14.X → ℂ := fun y => Complex.ofReal (r78SmoothKernel y)
+  have hnear : (∫ y : Item14.X, r86NearKernel y * ρ (x-y)) = ∫ y, K₁ (x-y) * ρ y := by
+    calc
+      _ = ∫ y, K₁ y * ρ (x-y) := by
+        apply integral_congr_ae
+        filter_upwards [r86_nearKernel_ae] with y hy
+        rw [hy]
+      _ = _ := by
+        conv_lhs => rw [← integral_sub_left_eq_self _ x]
+        simp only [sub_sub_cancel]
+  have hfar : (∫ y : Item14.X, r86DensityL1 v y * r77PhysicalContinuous r86SmoothKernel (x-y)) =
+      ∫ y, K₂ (x-y) * ρ y := by
+    apply integral_congr_ae
+    filter_upwards [r86_densityL1_realizes v] with y hy
+    rw [hy,r86_smoothKernel_realizes,mul_comm]
+  have hn : Integrable (fun y => K₁ (x-y) * ρ y) := by
+    let hsub := (volume : Measure Item14.X).measurePreserving_sub_left x
+    have hi := (r86_row_integrable r86NearKernel ρ x).comp_measurePreserving hsub
+    refine hi.congr ?_
+    filter_upwards [hsub.quasiMeasurePreserving.ae_eq_comp r86_nearKernel_ae] with y hy
+    change r86NearKernel (x-y) = K₁ (x-y) at hy
+    change r86NearKernel (x-y) * ρ (x-(x-y)) = _
+    rw [sub_sub_cancel,hy]
+  have hf : Integrable (fun y => K₂ (x-y) * ρ y) := by
+    refine (r86_row_integrable (r86DensityL1 v) (r77PhysicalContinuous r86SmoothKernel) x).congr ?_
+    filter_upwards [r86_densityL1_realizes v] with y hy
+    rw [hy,r86_smoothKernel_realizes,mul_comm]
+  rw [r86Potential,map_add,BoundedContinuousFunction.add_apply,
+    r84_convolution_realizes,r84_convolution_realizes,hnear,hfar,← integral_add hn hf]
+  unfold HBL.RegularRadiation.potential
+  apply integral_congr_ae
+  filter_upwards with y
+  change K₁ (x-y) * ρ y + K₂ (x-y) * ρ y = _
+  rw [← add_mul, ← r86_density_realizes v y]
+  unfold K₁ K₂ HBL.RegularRadiation.kernel
+  rw [← Complex.ofReal_add,r78_kernel_split]
+  rfl
+
+/-- The genuine three-dimensional focusing Hartree nonlinearity in H². -/
+def r86Hartree (v : H2) : H2 := hartreeKappa • r86Product (r86Potential v) (r86Cube v)
+
+theorem r86_hartree_realizes (v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r86Hartree v) x = Item14.hartree (r77PhysicalContinuous v) x := by
+  rw [r86Hartree,r77PhysicalContinuous.map_smul_of_tower,BoundedContinuousFunction.smul_apply,r86_product_realizes,
+    r86_potential_realizes,r86_cube_realizes,← r78_hartree_formula]
+  simp only [HBL.RegularRadiation.hartreeNonlinearity,Complex.real_smul]
+  ring
+
+#print axioms r86_hartree_realizes
+end HBL.V7.Item50
+end
+
+/-! Bounded-ball estimates for the actual seventh-order Hartree map and its
+specialization of the R75 local Duhamel flow. -/
+noncomputable section
+open MeasureTheory Filter Metric
+open scoped NNReal Topology
+namespace HBL.V7.Item50
+
+private structure R87BallEstimates {E : Type*} [NormedAddCommGroup E] (f : H2 → E) where
+  normBound : ℝ≥0 → ℝ≥0
+  lipBound : ℝ≥0 → ℝ≥0
+  norm_le : ∀ r v, v ∈ closedBall (0:H2) r → ‖f v‖ ≤ normBound r
+  lipschitzOn : ∀ r, LipschitzOnWith (lipBound r) f (closedBall (0:H2) r)
+
+private def r87Id : R87BallEstimates (id : H2 → H2) where
+  normBound := id
+  lipBound := fun _ => 1
+  norm_le := fun r v hv => by simpa only [id_eq,mem_closedBall,dist_zero_right] using hv
+  lipschitzOn := fun _ => LipschitzOnWith.of_dist_le_mul fun x _ y _ => by simp
+
+private def r87Linear {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    [NormedSpace ℝ E] [NormedSpace ℝ F] {f : H2 → E}
+    (A : E →L[ℝ] F) (M : R87BallEstimates f) : R87BallEstimates (fun v => A (f v)) where
+  normBound := fun r => ‖A‖₊ * M.normBound r
+  lipBound := fun r => ‖A‖₊ * M.lipBound r
+  norm_le := fun r v hv => by
+    change ‖A (f v)‖ ≤ ‖A‖ * (M.normBound r : ℝ)
+    exact (A.le_opNorm _).trans (mul_le_mul_of_nonneg_left (M.norm_le r v hv) (norm_nonneg _))
+  lipschitzOn := fun r => LipschitzOnWith.of_dist_le_mul fun v hv w hw => by
+    rw [dist_eq_norm,← map_sub]
+    have h := (M.lipschitzOn r).dist_le_mul v hv w hw
+    rw [dist_eq_norm] at h
+    calc
+      _ ≤ ‖A‖ * ‖f v-f w‖ := A.le_opNorm _
+      _ ≤ ‖A‖ * ((M.lipBound r : ℝ) * dist v w) := mul_le_mul_of_nonneg_left h (norm_nonneg _)
+      _ = _ := by rw [NNReal.coe_mul,coe_nnnorm,mul_assoc]
+
+private def r87Add {E : Type*} [NormedAddCommGroup E] {f g : H2 → E}
+    (M : R87BallEstimates f) (N : R87BallEstimates g) : R87BallEstimates (fun v => f v+g v) where
+  normBound := fun r => M.normBound r + N.normBound r
+  lipBound := fun r => M.lipBound r + N.lipBound r
+  norm_le := fun r v hv =>
+    (norm_add_le _ _).trans (add_le_add (M.norm_le r v hv) (N.norm_le r v hv))
+  lipschitzOn := fun r => LipschitzOnWith.of_dist_le_mul fun v hv w hw => by
+    rw [dist_eq_norm,add_sub_add_comm]
+    have h₁ := (M.lipschitzOn r).dist_le_mul v hv w hw
+    have h₂ := (N.lipschitzOn r).dist_le_mul v hv w hw
+    rw [dist_eq_norm] at h₁ h₂
+    calc
+      _ ≤ ‖f v-f w‖ + ‖g v-g w‖ := norm_add_le _ _
+      _ ≤ (M.lipBound r : ℝ) * dist v w + (N.lipBound r : ℝ) * dist v w := add_le_add h₁ h₂
+      _ = _ := by rw [NNReal.coe_add,add_mul]
+
+private def r87Bilinear {E F G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    [NormedAddCommGroup G] [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G]
+    {f : H2 → E} {g : H2 → F} (B : E →L[ℝ] F →L[ℝ] G)
+    (M : R87BallEstimates f) (N : R87BallEstimates g) : R87BallEstimates (fun v => B (f v) (g v)) where
+  normBound := fun r => ‖B‖₊ * M.normBound r * N.normBound r
+  lipBound := fun r => ‖B‖₊ * (M.lipBound r * N.normBound r + M.normBound r * N.lipBound r)
+  norm_le := fun r v hv => by
+    change ‖B (f v) (g v)‖ ≤ ‖B‖ * (M.normBound r : ℝ) * (N.normBound r : ℝ)
+    exact (B.le_opNorm₂ _ _).trans
+      (mul_le_mul (mul_le_mul_of_nonneg_left (M.norm_le r v hv) (norm_nonneg _))
+        (N.norm_le r v hv) (norm_nonneg _) (by positivity))
+  lipschitzOn := fun r => LipschitzOnWith.of_dist_le_mul fun v hv w hw => by
+    have he : B (f v) (g v) - B (f w) (g w) =
+        B (f v-f w) (g v) + B (f w) (g v-g w) := by
+      simp only [map_sub,ContinuousLinearMap.sub_apply]
+      abel
+    rw [dist_eq_norm,he]
+    have h₁ := (M.lipschitzOn r).dist_le_mul v hv w hw
+    have h₂ := (N.lipschitzOn r).dist_le_mul v hv w hw
+    rw [dist_eq_norm] at h₁ h₂
+    have h₃ := M.norm_le r w hw
+    have h₄ := N.norm_le r v hv
+    calc
+      _ ≤ ‖B (f v-f w) (g v)‖ + ‖B (f w) (g v-g w)‖ := norm_add_le _ _
+      _ ≤ ‖B‖ * ‖f v-f w‖ * ‖g v‖ + ‖B‖ * ‖f w‖ * ‖g v-g w‖ :=
+        add_le_add (B.le_opNorm₂ _ _) (B.le_opNorm₂ _ _)
+      _ ≤ ‖B‖ * ((M.lipBound r : ℝ) * dist v w) * N.normBound r +
+          ‖B‖ * M.normBound r * ((N.lipBound r : ℝ) * dist v w) := by
+        gcongr
+      _ = _ := by push_cast; ring
+
+private def r87HartreeRhs (v : H2) : H2 := Complex.I • r86Hartree v
+
+private def r87_hartree_bounds : R87BallEstimates r87HartreeRhs := by
+  let square := r87Bilinear r86Product r87Id (r87Linear r85ConjugateCLM r87Id)
+  let density := r87Bilinear r86Product square square
+  let cube := r87Bilinear r86Product square r87Id
+  let physical := r87Linear (r86PhysicalL2CLM.restrictScalars ℝ) square
+  let densityL1 := r87Bilinear (r86L1Product.bilinearRestrictScalars ℝ) physical physical
+  let near := r87Linear ((r84ConvolutionCLM r86NearKernel).restrictScalars ℝ) density
+  let farOperator := (ContinuousLinearMap.apply ℂ H2 r86SmoothKernel).comp r84ConvolutionCLM
+  let far := r87Linear (farOperator.restrictScalars ℝ) densityL1
+  let pot := r87Add near far
+  let n := r87Bilinear r86Product pot cube
+  exact r87Linear (Complex.I • (hartreeKappa • ContinuousLinearMap.id ℝ H2)) n
+
+private theorem r87_hartree_continuous : Continuous r87HartreeRhs := by
+  apply continuous_iff_continuousAt.mpr
+  intro v
+  let R : ℝ≥0 := ‖v‖₊ + 1
+  have hv : v ∈ ball (0:H2) R := by
+    rw [mem_ball,dist_zero_right]
+    change ‖v‖ < ‖v‖ + 1
+    linarith
+  exact (r87_hartree_bounds.lipschitzOn R).continuousOn.continuousAt (closedBall_mem_nhds_of_mem hv)
+
+/-- The original Hartree equation has a local mild solution from every H² datum,
+using the actual Fourier free group and Cartesian nonlinearity in its Duhamel formula. -/
+theorem r87_local_hartree (v : H2) :
+    ∃ d : ℝ, 0 < d ∧ ∃ u : ℝ → H2,
+      ContinuousOn u (Icc (-d) d) ∧ u 0 = v ∧ ∀ t ∈ Icc (-d) d,
+        u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (Complex.I • r86Hartree (u s)) := by
+  let r : ℝ≥0 := ‖v‖₊
+  let R : ℝ≥0 := r+1
+  let L := r87_hartree_bounds.normBound R
+  let K := r87_hartree_bounds.lipBound R
+  let d := ((L:ℝ)+1)⁻¹
+  have hd : 0 < d := by unfold d; positivity
+  have hsize : (L:ℝ)*d ≤ (R:ℝ)-(r:ℝ) := by
+    have hR : (R:ℝ)-(r:ℝ) = 1 := by simp [R]
+    rw [hR,show d = ((L:ℝ)+1)⁻¹ from rfl,← div_eq_mul_inv]
+    exact (div_le_one (by positivity)).2 (le_add_of_nonneg_right zero_le_one)
+  have hv : v ∈ closedBall (0:H2) r := by simp [r,mem_closedBall,dist_zero_right]
+  exact ⟨d,hd,r75_local_duhamel r87HartreeRhs r87_hartree_continuous R r L K d hd hsize
+    (r87_hartree_bounds.lipschitzOn R) (r87_hartree_bounds.norm_le R) v hv⟩
+
+#print axioms r87_local_hartree
+end HBL.V7.Item50
+end
+
+/-! Differentiating the physical interaction-picture trajectory in L².
+The derivative contains the distributional Laplacian and the same actual
+Hartree nonlinearity that appears in the mild equation. -/
+noncomputable section
+open MeasureTheory Filter FourierTransform
+open scoped ENNReal Topology BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+private theorem r88_free_path_deriv (b : ℝ → H2) (t : ℝ) (z : H2) (hb : HasDerivAt b z t) :
+    HasDerivAt (fun s => r86PhysicalL2CLM (r74Free s (b s)))
+      (Complex.I • r76LaplacianL2 (r74Free t (b t)) + r86PhysicalL2CLM (r74Free t z)) t := by
+  apply hasDerivAt_iff_tendsto_slope_zero.mpr
+  have hfree := (r76_free_hasDerivAt t (b t)).tendsto_slope_zero
+  simp_rw [← r86_physicalL2CLM_eq] at hfree
+  have htime : Tendsto (fun h : ℝ => t+h) (𝓝[≠] 0) (𝓝 t) := by
+    have hh : Tendsto (id : ℝ → ℝ) (𝓝[≠] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+    have hconst : Tendsto (fun _ : ℝ => t) (𝓝[≠] 0) (𝓝 t) := tendsto_const_nhds
+    simpa only [id_eq,add_zero] using hconst.add hh
+  have hpair : Tendsto (fun h : ℝ => (t+h,h⁻¹ • (b (t+h)-b t))) (𝓝[≠] 0) (𝓝 (t,z)) :=
+    htime.prodMk_nhds hb.tendsto_slope_zero
+  have hstate := (r86PhysicalL2CLM.continuous.tendsto (r74Free t z)).comp
+    ((r75_free_joint.tendsto (t,z)).comp hpair)
+  have hlim := hfree.add hstate
+  apply hlim.congr'
+  filter_upwards with h
+  let A := r86PhysicalL2CLM.restrictScalars ℝ
+  let G := (r74FreeLinear (t+h)).restrictScalars ℝ
+  change h⁻¹ • (A (G (b t))-A (r74Free t (b t))) + A (G (h⁻¹ • (b (t+h)-b t))) =
+    h⁻¹ • (A (G (b (t+h)))-A (r74Free t (b t)))
+  rw [G.map_smul,A.map_smul,G.map_sub,A.map_sub,← smul_add]
+  congr 1
+  rw [add_comm,sub_add_sub_cancel]
+
+theorem r88_interaction_hartree_deriv (b : ℝ → H2) (t : ℝ)
+    (hb : HasDerivAt b (r75Interaction r87HartreeRhs t (b t)) t) :
+    HasDerivAt (fun s => r76PhysicalL2 (r74Free s (b s)))
+      (Complex.I • (r76LaplacianL2 (r74Free t (b t)) +
+        r76PhysicalL2 (r86Hartree (r74Free t (b t))))) t := by
+  have h := r88_free_path_deriv b t (r75Interaction r87HartreeRhs t (b t)) hb
+  have hid : r74Free t (r75Interaction r87HartreeRhs t (b t)) = r87HartreeRhs (r74Free t (b t)) := by
+    rw [r75Interaction,← r74_free_add_time,add_neg_cancel,r74_free_zero]
+  rw [hid,r87HartreeRhs,map_smul,← smul_add] at h
+  simpa only [r86_physicalL2CLM_eq] using h
+
+theorem r88_physical_hartreeL2_ae (v : H2) :
+    (r76PhysicalL2 (r86Hartree v) : Item14.X → ℂ) =ᵐ[volume]
+      Item14.hartree (r77PhysicalContinuous v) := by
+  have h := (r77_physicalContinuous_ae (r86Hartree v)).symm
+  filter_upwards [h] with x hx
+  rw [hx,r86_hartree_realizes]
+
+#print axioms r88_interaction_hartree_deriv
+#print axioms r88_physical_hartreeL2_ae
+end HBL.V7.Item50
+end
+
+/-! A local mild Hartree solution has a C¹ physical L² trajectory and solves
+the strong equation there. The same mild trajectory is used throughout. -/
+noncomputable section
+open MeasureTheory Set Filter FourierTransform TemperedDistribution
+open scoped ENNReal Topology SchwartzMap
+namespace HBL.V7.Item50
+
+private theorem r89_laplacian_continuous : Continuous r76LaplacianL2 := by
+  let m := r76_laplacianWeight_top.toLp r76LaplacianWeight
+  let L : H2 →L[ℂ] H2 := (fourierInvCLM ℂ H2).comp
+    ((ContinuousLinearMap.lsmul ℂ ℂ).holderL (volume : Measure Item14.X) ∞ 2 2 m)
+  have he (v : H2) : L v = r76LaplacianL2 v := by
+    change 𝓕⁻ ((ContinuousLinearMap.lsmul ℂ ℂ).holder 2 m v) = 𝓕⁻ (m • v : H2)
+    congr 1
+    apply Lp.ext
+    filter_upwards [(ContinuousLinearMap.lsmul ℂ ℂ).coeFn_holder (r := 2) m v,
+      Lp.coeFn_lpSMul (r := 2) m v] with x h₁ h₂
+    rw [h₁,h₂]
+    rfl
+  simpa only [show (L : H2 → H2) = r76LaplacianL2 from funext he] using L.continuous
+
+private def r89TimeDerivative (v : H2) : H2 :=
+  Complex.I • (r76LaplacianL2 v + r76PhysicalL2 (r86Hartree v))
+
+private theorem r89_timeDerivative_continuous : Continuous r89TimeDerivative := by
+  have hN : Continuous r86Hartree := by
+    have h : Continuous (fun v => (-Complex.I) • r87HartreeRhs v) :=
+      r87_hartree_continuous.const_smul _
+    simpa only [r87HartreeRhs,smul_smul,neg_mul,Complex.I_mul_I,neg_neg,one_smul] using h
+  have hp : Continuous r76PhysicalL2 := by
+    simpa only [show (r86PhysicalL2CLM : H2 → H2) = r76PhysicalL2 from funext r86_physicalL2CLM_eq]
+      using r86PhysicalL2CLM.continuous
+  exact (r89_laplacian_continuous.add (hp.comp hN)).const_smul _
+
+private theorem r89_unframe_integral (u : ℝ → H2) (v : H2) (t : ℝ)
+    (hi : IntervalIntegrable (fun s => r74Free (t-s) (r87HartreeRhs (u s))) volume 0 t)
+    (hu : u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) :
+    r74Free (-t) (u t) = v + ∫ s in (0:ℝ)..t, r74Free (-s) (r87HartreeRhs (u s)) := by
+  let L := r74FreeLinear (-t)
+  rw [hu,r74_free_linear_add,← r74_free_add_time,neg_add_cancel,r74_free_zero]
+  change v + L (∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) = _
+  rw [← L.intervalIntegral_comp_comm hi]
+  apply congrArg (v + ·)
+  apply intervalIntegral.integral_congr
+  intro s _
+  change r74Free (-t) (r74Free (t-s) (r87HartreeRhs (u s))) = r74Free (-s) (r87HartreeRhs (u s))
+  rw [← r74_free_add_time,show -t+(t-s) = -s by ring]
+
+set_option maxHeartbeats 2000000 in
+private theorem r89_interaction_of_mild (d : ℝ) (hd : 0 < d) (v : H2) (u : ℝ → H2)
+    (huc : ContinuousOn u (Icc (-d) d))
+    (hu : ∀ t ∈ Icc (-d) d,
+      u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) :
+    ∀ t ∈ Ioo (-d) d,
+      HasDerivAt (fun s => r74Free (-s) (u s))
+        (r75Interaction r87HartreeRhs t (r74Free (-t) (u t))) t := by
+  let I := Icc (-d) d
+  let J := Ioo (-d) d
+  let b : ℝ → H2 := fun t => r74Free (-t) (u t)
+  let f : ℝ → H2 := fun t => r74Free (-t) (r87HartreeRhs (u t))
+  have hzero : (0 : ℝ) ∈ I := ⟨neg_nonpos.mpr hd.le,hd.le⟩
+  have hRc : ContinuousOn (fun t => r87HartreeRhs (u t)) I :=
+    r87_hartree_continuous.comp_continuousOn huc
+  have hp : ContinuousOn (fun t : ℝ => (-t,r87HartreeRhs (u t))) I :=
+    continuous_neg.continuousOn.prodMk hRc
+  have hfc := r75_free_joint.comp_continuousOn
+    (f := fun t : ℝ => (-t,r87HartreeRhs (u t))) hp
+  change ContinuousOn f I at hfc
+  have hb (t) (ht : t ∈ I) : b t = v+∫ s in (0:ℝ)..t, f s := by
+    have hp' : ContinuousOn (fun s : ℝ => (t-s,r87HartreeRhs (u s))) I :=
+      (continuous_const.sub continuous_id).continuousOn.prodMk hRc
+    have hconv := r75_free_joint.comp_continuousOn
+      (f := fun s : ℝ => (t-s,r87HartreeRhs (u s))) hp'
+    change ContinuousOn (fun s => r74Free (t-s) (r87HartreeRhs (u s))) I at hconv
+    have hi := (hconv.mono (uIcc_subset_Icc hzero ht)).intervalIntegrable
+    exact r89_unframe_integral u v t hi (hu t ht)
+  have hFrame (s : ℝ) : r74Free s (b s) = u s := by
+    change r74Free s (r74Free (-s) (u s)) = _
+    rw [← r74_free_add_time,add_neg_cancel,r74_free_zero]
+  intro t ht
+  have htc : t ∈ I := ⟨ht.1.le,ht.2.le⟩
+  have hI : I ∈ 𝓝 t := Icc_mem_nhds ht.1 ht.2
+  have hi : IntervalIntegrable f volume 0 t :=
+    (hfc.mono (uIcc_subset_Icc hzero htc)).intervalIntegrable
+  have hm : StronglyMeasurableAtFilter f (𝓝 t) volume :=
+    ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo (hfc.mono Ioo_subset_Icc_self) t ht
+  have hdI := intervalIntegral.integral_hasDerivAt_right hi hm ((hfc t htc).continuousAt hI)
+  have ht' : HasDerivAt b (f t) t := (hdI.const_add v).congr_of_eventuallyEq (hI.mono fun s hs => hb s hs)
+  have hsource : r75Interaction r87HartreeRhs t (b t) = f t := by
+    unfold r75Interaction
+    rw [hFrame]
+  change HasDerivAt b (r75Interaction r87HartreeRhs t (b t)) t
+  rw [hsource]
+  exact ht'
+
+theorem r89_strong_of_mild (d : ℝ) (hd : 0 < d) (v : H2) (u : ℝ → H2)
+    (huc : ContinuousOn u (Icc (-d) d))
+    (hu : ∀ t ∈ Icc (-d) d,
+      u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) :
+    ∀ t ∈ Ioo (-d) d,
+      HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t := by
+  let b : ℝ → H2 := fun t => r74Free (-t) (u t)
+  have hFrame (s : ℝ) : r74Free s (b s) = u s := by
+    change r74Free s (r74Free (-s) (u s)) = _
+    rw [← r74_free_add_time,add_neg_cancel,r74_free_zero]
+  intro t ht
+  have hderiv : HasDerivAt b (r75Interaction r87HartreeRhs t (b t)) t :=
+    r89_interaction_of_mild d hd v u huc hu t ht
+  simpa only [hFrame,r89TimeDerivative] using r88_interaction_hartree_deriv b t hderiv
+
+theorem r89_local_hartree_strong (v : H2) :
+    ∃ d : ℝ, 0 < d ∧ ∃ u : ℝ → H2,
+      u 0 = v ∧ ContinuousOn u (Icc (-d) d) ∧
+      (∀ t ∈ Icc (-d) d,
+        u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) ∧
+      ContDiffOn ℝ 1 (fun t => r76PhysicalL2 (u t)) (Ioo (-d) d) ∧
+      (∀ t ∈ Ioo (-d) d,
+        HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t ∧
+        Complex.I • r89TimeDerivative (u t) + r76LaplacianL2 (u t) + r76PhysicalL2 (r86Hartree (u t)) = 0) := by
+  obtain ⟨d,hd,u,huc,hu0,hu⟩ := r87_local_hartree v
+  let J := Ioo (-d) d
+  have hderiv := r89_strong_of_mild d hd v u huc hu
+  have hJ : UniqueDiffOn ℝ J := uniqueDiffOn_Ioo
+  have hdc : ContinuousOn (fun t => r89TimeDerivative (u t)) J :=
+    r89_timeDerivative_continuous.comp_continuousOn (huc.mono Ioo_subset_Icc_self)
+  refine ⟨d,hd,u,hu0,huc,hu,?_,?_⟩
+  · apply (contDiffOn_one_iff_derivWithin hJ).mpr
+    refine ⟨(fun t ht => (hderiv t ht).differentiableAt.differentiableWithinAt),hdc.congr ?_⟩
+    intro t ht
+    exact (hderiv t ht).hasDerivWithinAt.derivWithin (hJ t ht)
+  · intro t ht
+    refine ⟨hderiv t ht,?_⟩
+    rw [r89TimeDerivative,smul_smul,Complex.I_mul_I,neg_one_smul]
+    abel
+
+#print axioms r89_local_hartree_strong
+end HBL.V7.Item50
+end
