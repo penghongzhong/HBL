@@ -4901,3 +4901,105 @@ theorem r72_far_residual_L2 :
 #print axioms r72_far_residual_L2
 end HBL.V7.Item50
 end
+
+
+/-! R73: the other half of the R37 potential derivative.
+Transfer the spatial derivative to the actual compact density after
+translation. Together with R70 and R72 this removes the singular
+kernel from the differentiation of adjacent source shells. -/
+noncomputable section
+open MeasureTheory Set Filter Metric
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation.Monopole
+
+def r73NearPotential (R : ℝ) (g : Item14.X → ℝ) (x : Item14.X) : ℝ :=
+  ∫ y : Item14.X, nearKernelRadial R ‖y‖*g (y+x)
+
+/-- The translated, integrable near kernel is held fixed. Both
+derivative existence and its operator norm follow from the actual
+kernel mass, without any derivative bound on the potential. -/
+theorem r73_near_potential_derivative (R M B : ℝ) (hR : 0 < R)
+    (hM : 0 ≤ M) (hB : 0 ≤ B)
+    (g : Item14.X → ℝ) (hg : ContDiff ℝ 1 g)
+    (hv : ∀ y, |g y| ≤ B)
+    (hd : ∀ y, ‖fderiv ℝ g y‖ ≤ M) (x : Item14.X) :
+    DifferentiableAt ℝ (r73NearPotential R g) x ∧
+      ‖fderiv ℝ (r73NearPotential R g) x‖ ≤ 4*Real.pi*R*M := by
+  let k : Item14.X → ℝ := fun y => nearKernelRadial R ‖y‖
+  let F (v y : Item14.X) := k y*g (y+v)
+  let F' (v y : Item14.X) : Item14.X →L[ℝ] ℝ := k y • fderiv ℝ g (y+v)
+  have hk : Integrable k := near_kernel_integrable R hR
+  have hkn (y : Item14.X) : 0 ≤ k y := by
+    unfold k nearKernelRadial
+    split_ifs <;> positivity
+  have hkm : Measurable k := by
+    unfold k nearKernelRadial
+    exact Measurable.ite (measurableSet_le continuous_norm.measurable measurable_const)
+      (by fun_prop) measurable_const
+  have hFm (v : Item14.X) : AEStronglyMeasurable (F v) volume := by
+    unfold F
+    exact (hkm.mul (hg.continuous.measurable.comp (measurable_id.add measurable_const))).aestronglyMeasurable
+  have hF'm (v : Item14.X) : AEStronglyMeasurable (F' v) volume := by
+    unfold F'
+    exact (hkm.smul ((measurable_fderiv ℝ g).comp
+      (measurable_id.add measurable_const))).aestronglyMeasurable
+  have hFi : Integrable (F x) := by
+    apply (hk.mul_const B).mono' (hFm x)
+    filter_upwards with y
+    unfold F
+    rw [Real.norm_eq_abs,abs_mul,abs_of_nonneg (hkn y)]
+    exact mul_le_mul_of_nonneg_left (hv (y+x)) (hkn y)
+  have hder (v y : Item14.X) : HasFDerivAt (fun z => F z y) (F' v y) v := by
+    have hdiff := (hg.differentiable (by norm_num) (y+v)).hasFDerivAt
+    have hadd : HasFDerivAt (fun z : Item14.X => y+z)
+        (ContinuousLinearMap.id ℝ Item14.X) v :=
+      (hasFDerivAt_id v).const_add y
+    have hc := (hdiff.comp v hadd).const_mul (k y)
+    simpa only [ContinuousLinearMap.comp_id] using hc
+  have hbound (v y : Item14.X) : ‖F' v y‖ ≤ M*k y := by
+    unfold F'
+    rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (hkn y),mul_comm M]
+    exact mul_le_mul_of_nonneg_left (hd (y+v)) (hkn y)
+  have hMi : Integrable (fun y => M*k y) := hk.const_mul _
+  have hD := hasFDerivAt_integral_of_dominated_of_fderiv_le
+    (F := F) (F' := F') (s := (univ : Set Item14.X)) univ_mem
+    (Eventually.of_forall hFm) hFi (hF'm x)
+    (Eventually.of_forall fun y v _ => hbound v y) hMi
+    (Eventually.of_forall fun y v _ => hder v y)
+  have he : HasFDerivAt (r73NearPotential R g) (∫ y, F' x y) x := hD
+  refine ⟨he.differentiableAt,?_⟩
+  rw [he.fderiv]
+  calc
+    _ ≤ ∫ y, M*k y := norm_integral_le_of_norm_le hMi (Eventually.of_forall (hbound x))
+    _ = M*(4*Real.pi*R) := by
+      rw [integral_const_mul]
+      exact congrArg (M*·) (near_kernel_mass R hR)
+    _ = _ := by ring
+
+/-- The fixed translated cutoff is the actual Cartesian potential
+where the source and observation balls fit inside its radius. -/
+theorem r73_near_actual (R U : ℝ) (g : Item14.X → ℝ) (x : Item14.X)
+    (hsupp : ∀ y, U < ‖y‖ → g y=0) (hR : ‖x‖+U ≤ R) :
+    r73NearPotential R g x =
+      ∫ y : Item14.X, physicalHartreeKernel (y-x)*g y := by
+  let F : Item14.X → ℝ := fun y => physicalHartreeKernel (y-x)*g y
+  have hrow (y : Item14.X) : nearKernelRadial R ‖y‖*g (y+x)=F (y+x) := by
+    unfold F physicalHartreeKernel
+    rw [add_sub_cancel_right]
+    by_cases h : ‖y‖ ≤ R
+    · rw [nearKernelRadial,ite_eq_left h]
+    · have hy : U < ‖y+x‖ := by
+        have ht := norm_sub_le (y+x) x
+        rw [add_sub_cancel_right] at ht
+        have hgt : R < ‖y‖ := lt_of_not_ge h
+        linarith
+      rw [hsupp _ hy,mul_zero,mul_zero]
+  unfold r73NearPotential
+  simp_rw [hrow]
+  exact integral_add_right_eq_self F x
+
+#print axioms r73_near_potential_derivative
+#print axioms r73_near_actual
+end HBL.V7.Item50
+end
