@@ -6,6 +6,7 @@ import HBL.V7.MultipoleTwoRadius
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.Distribution.Sobolev
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -5059,5 +5060,178 @@ theorem r73_near_far_gradient :
   exact (norm_add_le _ _).trans (add_le_add hJnb hFb)
 
 #print axioms r73_near_far_gradient
+end HBL.V7.Item50
+end
+
+
+/-! R74: reverse the dependency from the actual existence theorem.
+The concrete H² free flow is realized by Bessel-weighted Fourier L²
+coordinates. Unlike LinearData this construction requires no given
+propagator. Nonlinear local existence and the uniform terminal
+energy argument are separate remaining steps. -/
+noncomputable section
+open MeasureTheory Filter Set
+open scoped Topology SchwartzMap
+open FourierTransform
+namespace HBL.V7.Item50
+
+def r74Frequency (x : Item14.X) : ℝ :=
+  4*Real.pi^2*‖x‖^2
+
+def r74Phase (t : ℝ) (x : Item14.X) : ℂ :=
+  Complex.exp (((-t*r74Frequency x:ℝ):ℂ)*Complex.I)
+
+theorem r74_phase_norm (t : ℝ) (x : Item14.X) : ‖r74Phase t x‖=1 :=
+  Complex.norm_exp_ofReal_mul_I _
+
+theorem r74_phase_add (s t : ℝ) (x : Item14.X) :
+    r74Phase (s+t) x=r74Phase s x*r74Phase t x := by
+  unfold r74Phase
+  rw [← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+theorem r74_phase_zero (x : Item14.X) : r74Phase 0 x=1 := by
+  simp [r74Phase]
+
+theorem r74_phase_continuous (t : ℝ) : Continuous (r74Phase t) := by
+  unfold r74Phase r74Frequency
+  fun_prop
+
+theorem r74_phase_time_continuous (x : Item14.X) :
+    Continuous (fun t => r74Phase t x) := by
+  unfold r74Phase
+  fun_prop
+
+theorem r74_phase_mem (t : ℝ) (v : H2) :
+    MemLp (fun x => r74Phase t x*v x) 2 (volume : Measure Item14.X) := by
+  apply (Lp.memLp v).of_le_mul (c := 1)
+    ((r74_phase_continuous t).aestronglyMeasurable.mul (Lp.aestronglyMeasurable v))
+  filter_upwards with x
+  rw [norm_mul,r74_phase_norm]
+
+/-- A free Schrödinger evolution in weighted Fourier L² coordinates.
+The weight commutes with the phase, so the same group acts on both
+unweighted L² and Bessel coordinates of H². -/
+def r74Free (t : ℝ) (v : H2) : H2 :=
+  (r74_phase_mem t v).toLp _
+
+theorem r74_free_ae (t : ℝ) (v : H2) :
+    ∀ᵐ x ∂(volume : Measure Item14.X), r74Free t v x=r74Phase t x*v x :=
+  (r74_phase_mem t v).coeFn_toLp
+
+theorem r74_free_zero (v : H2) : r74Free 0 v=v := by
+  apply Lp.ext
+  filter_upwards [r74_free_ae 0 v] with x hx
+  rw [hx,r74_phase_zero,one_mul]
+
+theorem r74_free_add_time (s t : ℝ) (v : H2) :
+    r74Free (s+t) v=r74Free s (r74Free t v) := by
+  apply Lp.ext
+  filter_upwards [r74_free_ae (s+t) v,r74_free_ae s (r74Free t v),
+    r74_free_ae t v] with x h₁ h₂ h₃
+  rw [h₁,h₂,h₃,r74_phase_add,mul_assoc]
+
+theorem r74_free_linear_add (t : ℝ) (v w : H2) :
+    r74Free t (v+w)=r74Free t v+r74Free t w := by
+  apply Lp.ext
+  filter_upwards [r74_free_ae t (v+w),r74_free_ae t v,r74_free_ae t w,
+    Lp.coeFn_add v w,Lp.coeFn_add (r74Free t v) (r74Free t w)]
+    with x h₁ h₂ h₃ h₄ h₅
+  rw [h₁,h₅,h₄,Pi.add_apply,Pi.add_apply,h₂,h₃,mul_add]
+
+theorem r74_free_linear_smul (t : ℝ) (c : ℂ) (v : H2) :
+    r74Free t (c • v)=c • r74Free t v := by
+  apply Lp.ext
+  filter_upwards [r74_free_ae t (c • v),r74_free_ae t v,
+    Lp.coeFn_smul c v,Lp.coeFn_smul c (r74Free t v)] with x h₁ h₂ h₃ h₄
+  rw [h₁,h₃,h₄,Pi.smul_apply,Pi.smul_apply,smul_eq_mul,smul_eq_mul,h₂]
+  ring
+
+theorem r74_free_norm (t : ℝ) (v : H2) : ‖r74Free t v‖=‖v‖ := by
+  have he : (∫ x : Item14.X, ‖r74Free t v x‖^2)=∫ x : Item14.X, ‖v x‖^2 := by
+    apply integral_congr_ae
+    filter_upwards [r74_free_ae t v] with x hx
+    rw [hx,norm_mul,r74_phase_norm,one_mul]
+  rw [lap_square,lap_square] at he
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp he
+
+def r74FreeLinear (t : ℝ) : H2 →L[ℂ] H2 :=
+  LinearMap.mkContinuous
+    { toFun := r74Free t
+      map_add' := r74_free_linear_add t
+      map_smul' := r74_free_linear_smul t }
+    1 (fun v => by change ‖r74Free t v‖ ≤ 1*‖v‖; rw [r74_free_norm,one_mul])
+
+theorem r74_free_isometry (t : ℝ) (v w : H2) :
+    ‖r74Free t v-r74Free t w‖=‖v-w‖ := by
+  have h : r74FreeLinear t (v-w)=r74FreeLinear t v-r74FreeLinear t w :=
+    map_sub _ _ _
+  change r74Free t (v-w)=r74Free t v-r74Free t w at h
+  rw [← h,r74_free_norm]
+
+theorem r74_free_continuous (v : H2) : Continuous (fun t => r74Free t v) := by
+  apply continuous_iff_continuousAt.mpr
+  intro t
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  let F (s : ℝ) (x : Item14.X) := ‖(r74Phase s x-r74Phase t x)*v x‖^2
+  have hvi : Integrable (fun x : Item14.X => ‖v x‖^2) := by
+    exact (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable v)).mp (Lp.memLp v)
+  have hb : Integrable (fun x : Item14.X => 4*‖v x‖^2) := hvi.const_mul _
+  have hm (s : ℝ) : AEStronglyMeasurable (F s) volume := by
+    unfold F
+    exact ((((r74_phase_continuous s).sub (r74_phase_continuous t)).aestronglyMeasurable.mul
+      (Lp.aestronglyMeasurable v)).norm.pow 2)
+  have hbound (s : ℝ) (x : Item14.X) : ‖F s x‖ ≤ 4*‖v x‖^2 := by
+    have he := norm_sub_le (r74Phase s x) (r74Phase t x)
+    rw [r74_phase_norm,r74_phase_norm] at he
+    unfold F
+    rw [Real.norm_of_nonneg (sq_nonneg _),norm_mul]
+    calc
+      _ ≤ ((1+1)*‖v x‖)^2 := pow_le_pow_left₀ (by positivity)
+        (mul_le_mul_of_nonneg_right he (norm_nonneg _)) 2
+      _ = _ := by ring
+  have hlim (x : Item14.X) : Tendsto (fun s => F s x) (𝓝 t) (𝓝 0) := by
+    have hc := (r74_phase_time_continuous x).continuousAt
+    have h := (((hc.sub_const (r74Phase t x)).mul_const (v x)).norm).pow 2
+    simpa only [F,sub_self,zero_mul,norm_zero,zero_pow (by decide : (2:ℕ)≠0)] using h
+  have hi := tendsto_integral_filter_of_dominated_convergence
+    (μ := (volume : Measure Item14.X)) (F := F) (f := fun _ => (0:ℝ))
+    (fun x => 4*‖v x‖^2) (Eventually.of_forall hm)
+    (Eventually.of_forall fun s => Eventually.of_forall (hbound s)) hb
+    (Eventually.of_forall hlim)
+  have hsq (s : ℝ) : ‖r74Free s v-r74Free t v‖^2=∫ x, F s x := by
+    rw [← lap_square]
+    apply integral_congr_ae
+    filter_upwards [Lp.coeFn_sub (r74Free s v) (r74Free t v),r74_free_ae s v,
+      r74_free_ae t v] with x h₁ h₂ h₃
+    rw [h₁,Pi.sub_apply,h₂,h₃]
+    unfold F
+    rw [sub_mul]
+  have ht : Tendsto (fun s => ‖r74Free s v-r74Free t v‖^2) (𝓝 t) (𝓝 0) := by
+    simp only [integral_zero] at hi
+    simpa only [hsq] using hi
+  have hroot := Real.continuous_sqrt.continuousAt.tendsto.comp ht
+  simpa only [Function.comp_apply,Real.sqrt_zero,Real.sqrt_sq_eq_abs,
+    abs_of_nonneg (norm_nonneg _)] using hroot
+
+/-- The physical state is defined by the actual inverse Fourier
+isometry, followed by the Bessel inverse on tempered distributions. -/
+def r74PhysicalH2 (t : ℝ) (v : H2) : 𝓢'(Item14.X, ℂ) :=
+  TemperedDistribution.besselPotential Item14.X ℂ (-2)
+    ((Lp.fourierTransformₗᵢ Item14.X ℂ).symm (r74Free t v) : H2)
+
+theorem r74_physical_H2 (t : ℝ) (v : H2) :
+    TemperedDistribution.MemSobolev 2 2 (r74PhysicalH2 t v) := by
+  unfold r74PhysicalH2
+  rw [TemperedDistribution.memSobolev_besselPotential_iff,
+    show (-2:ℝ)+2=0 by norm_num,TemperedDistribution.memSobolev_zero_iff]
+  exact ⟨(Lp.fourierTransformₗᵢ Item14.X ℂ).symm (r74Free t v),rfl⟩
+
+#print axioms r74_free_add_time
+#print axioms r74_free_isometry
+#print axioms r74_free_continuous
+#print axioms r74_physical_H2
 end HBL.V7.Item50
 end
