@@ -4,6 +4,7 @@ import HBL.V7.Original50Virial
 import HBL.WeightedVolterraAMinus
 import HBL.V7.MultipoleTwoRadius
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Calculus.FDeriv.Norm
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -4657,5 +4658,80 @@ theorem r69_cartesian_radial (A : ℝ) (f : ℝ → ℝ) (hf : Measurable f)
   · exact (measurable_subtype_coe.pow_const _).real_toNNReal
 
 #print axioms r69_cartesian_radial
+end HBL.V7.Item50
+end
+
+
+/-! R70: use the actual three-dimensional centered potential in the
+residual derivative. The radial reduction is a proved identity; no
+bound on the differentiated Cartesian potential is an input. -/
+noncomputable section
+open MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+def r70FarPotential (A : ℝ) (f : ℝ → ℝ) (x : Item14.X) : ℝ :=
+  ∫ y, r65CenteredFarRow A f x y
+
+theorem r70_cartesian_far_derivative :
+    ∃ C : ℝ, 0 < C ∧ ∀ (A : ℝ) (f : ℝ → ℝ), Measurable f →
+      IntegrableOn (fun t => |f t| / t^2) (Ici A) →
+      ∀ x : Item14.X, x ≠ 0 → 2*‖x‖ < A →
+      DifferentiableAt ℝ (r70FarPotential A f) x ∧
+      ‖fderiv ℝ (r70FarPotential A f) x‖ ≤
+        C*‖x‖*(∫ t in Ici A, |f t| / t^2) := by
+  obtain ⟨C,hC,h⟩ := r68_far_radial_derivative
+  refine ⟨C,hC,?_⟩
+  intro A f hf hi x hx hsep
+  obtain ⟨d,hd,hb⟩ := h A f hf hi ‖x‖ (norm_pos_iff.mpr hx) hsep
+  have hn : DifferentiableAt ℝ (fun y : Item14.X => ‖y‖) x :=
+    (differentiableAt_id : DifferentiableAt ℝ (fun y : Item14.X => y) x).norm ℝ hx
+  have hcomp := hd.hasFDerivAt.comp x hn.hasFDerivAt
+  have hopen : IsOpen {y : Item14.X | y ≠ 0 ∧ 2*‖y‖ < A} := by
+    have h1 : IsOpen {y : Item14.X | y ≠ 0} := isOpen_ne
+    have h2 : IsOpen {y : Item14.X | 2*‖y‖ < A} :=
+      isOpen_lt (continuous_const.mul continuous_norm) continuous_const
+    exact h1.inter h2
+  have he : (fun y : Item14.X => r68FarRadial A f ‖y‖) =ᶠ[𝓝 x] r70FarPotential A f := by
+    filter_upwards [hopen.mem_nhds (show x ≠ 0 ∧ 2*‖x‖ < A from ⟨hx,hsep⟩)] with y hy
+    exact (r69_cartesian_radial A f hf hi y hy.1 hy.2).symm
+  have hder := hcomp.congr_of_eventuallyEq he.symm
+  refine ⟨hder.differentiableAt,?_⟩
+  rw [hder.fderiv]
+  calc
+    _ ≤ ‖(1 : ℝ →L[ℝ] ℝ).smulRight d‖ *
+        ‖fderiv ℝ (fun y : Item14.X => ‖y‖) x‖ :=
+      ContinuousLinearMap.opNorm_comp_le _ _
+    _ = |d| := by rw [ContinuousLinearMap.norm_smulRight,ContinuousLinearMap.norm_one,
+        norm_fderiv_norm hn,Real.norm_eq_abs,one_mul,mul_one]
+    _ ≤ _ := hb
+
+theorem r70_far_derivative_from_density :
+    ∃ C : ℝ, 0 < C ∧ ∀ (tau K D U B A : ℝ)
+      (_ht : 0 < tau) (_hK : 0 ≤ K) (_hD : 1 ≤ D) (_hDU : D ≤ U),
+      D⁻¹ ≤ 2*tau → tau^2*U ≤ B → 0 ≤ B → 1 < A →
+      ∀ (f : ℝ → ℝ), Measurable f →
+      (∀ r > 1, r ≤ D → |f r| ≤ K*tau^2*(1+r)) →
+      (∀ r > D, r ≤ U → |f r| ≤ K*(1+tau^3*r^2+tau^5*r^3)) →
+      (∀ r > U, |f r| ≤ K) →
+      ∀ x : Item14.X, x ≠ 0 → 2*‖x‖ < A →
+      DifferentiableAt ℝ (r70FarPotential A f) x ∧
+      ‖fderiv ℝ (r70FarPotential A f) x‖ ≤
+        C*‖x‖*(K*(4+B*(3+B))*tau) := by
+  obtain ⟨C,hC,h⟩ := r70_cartesian_far_derivative
+  refine ⟨C,hC,?_⟩
+  intro tau K D U B A ht hK hD hDU hDinv hU hB hA f hf hinner hmiddle htail x hx hsep
+  obtain ⟨hi,hb⟩ := r66_density_weighted_tail tau K D U B ht hK hD hDU
+    hDinv hU hB f hf hinner hmiddle htail
+  have hsub : Ici A ⊆ Ioi (1:ℝ) := fun _ hr => hA.trans_le hr
+  have hia := hi.mono_set hsub
+  have hba : (∫ t in Ici A, |f t| / t^2) ≤ ∫ t in Ioi (1:ℝ), |f t| / t^2 :=
+    setIntegral_mono_set hi (Eventually.of_forall (fun t => div_nonneg (abs_nonneg _) (sq_nonneg t)))
+      (Eventually.of_forall hsub)
+  obtain ⟨hd,hdB⟩ := h A f hf hia x hx hsep
+  exact ⟨hd,hdB.trans (mul_le_mul_of_nonneg_left (hba.trans hb) (by positivity))⟩
+
+#print axioms r70_cartesian_far_derivative
+#print axioms r70_far_derivative_from_density
 end HBL.V7.Item50
 end
