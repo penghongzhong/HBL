@@ -5306,12 +5306,12 @@ theorem r75_free_joint : Continuous (fun p : ℝ × H2 => r74Free p.1 p.2) := by
   apply tendsto_iff_norm_sub_tendsto_zero.mpr
   have h1 : Tendsto (fun q : ℝ × H2 => ‖q.2-p.2‖) (𝓝 p) (𝓝 0) := by
     have h := (continuous_snd.continuousAt (x := p)).sub_const p.2
-    simpa only [sub_self,norm_zero] using h.norm.tendsto
+    simpa only [sub_self,norm_zero] using h.norm
   have h2 : Tendsto (fun q : ℝ × H2 => ‖r74Free q.1 p.2-r74Free p.1 p.2‖)
       (𝓝 p) (𝓝 0) := by
     have h := ((r74_free_continuous p.2).comp continuous_fst).continuousAt (x := p)
     simpa only [Function.comp_apply,sub_self,norm_zero] using
-      (h.sub_const (r74Free p.1 p.2)).norm.tendsto
+      (h.sub_const (r74Free p.1 p.2)).norm
   have hlim := h1.add h2
   rw [add_zero] at hlim
   apply squeeze_zero (fun _ => norm_nonneg _) _ hlim
@@ -5339,7 +5339,7 @@ theorem r75_interaction_lip (N : H2 → H2) (R K : ℝ≥0)
       r74Free t a ∈ closedBall (0:H2) R := by
     rw [mem_closedBall,dist_zero_right,r74_free_norm]
     simpa only [mem_closedBall,dist_zero_right] using ha
-  have h := hN.dist_le_mul (hm v hv) (hm w hw)
+  have h := hN.dist_le_mul (r74Free t v) (hm v hv) (r74Free t w) (hm w hw)
   simp only [dist_eq_norm,r74_free_isometry] at h
   simpa only [r75Interaction,dist_eq_norm,r74_free_isometry] using h
 
@@ -5383,6 +5383,7 @@ theorem r75_local_flow (N : H2 → H2) (hN : Continuous N)
   obtain ⟨a,ha,hac⟩ := hP.exists_forall_mem_closedBall_eq_hasDerivWithinAt_continuousOn
   exact ⟨a,hac,ha⟩
 
+set_option maxHeartbeats 1000000 in
 /-- Duhamel form of the same local interaction-picture solution.
 No nonlinear mild solution is an input. -/
 theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
@@ -5442,16 +5443,17 @@ theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
   have hL : r74FreeLinear t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) =
       ∫ s in (0:ℝ)..t, r74FreeLinear t (r75Interaction N s (b s)) :=
     ((r74FreeLinear t).intervalIntegral_comp_comm hi).symm
-  unfold u
-  rw [hb,r74_free_linear_add]
-  change r74Free t v+r74FreeLinear t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) = _
-  rw [hL]
-  congr 1
-  apply intervalIntegral.integral_congr
-  intro s _
-  exact he s
+  calc
+    u t = r74Free t (v+∫ s in (0:ℝ)..t, r75Interaction N s (b s)) :=
+      congrArg (r74Free t) hb
+    _ = r74Free t v+r74FreeLinear t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) :=
+      r74_free_linear_add t _ _
+    _ = r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (u s)) := by
+      rw [hL]
+      exact congrArg (r74Free t v + ·) (intervalIntegral.integral_congr fun s _ => he s)
 
 #print axioms r75_free_joint
+#print axioms r75_interaction_lip
 #print axioms r75_local_flow
 #print axioms r75_local_duhamel
 end HBL.V7.Item50
