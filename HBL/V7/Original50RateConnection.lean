@@ -1,3 +1,4 @@
+import HBL.V7.Item19RadialReturn
 import HBL.InnerReconstruction.ActualClassicalAffineSolution
 import HBL.MonopoleRadialOrigin
 import HBL.MonopoleMovingCutoffSpatial
@@ -8056,7 +8057,7 @@ def r99SecondProfileModel (f : ℝ → ℝ) (r : ℝ) : ℝ :=
 private theorem r99_primitive_deriv (f : ℝ → ℝ) (hf : Continuous f) (r : ℝ) :
     HasDerivAt (r99Primitive f) (f r) r :=
   intervalIntegral.integral_hasDerivAt_right (hf.intervalIntegrable _ _)
-    hf.stronglyMeasurableAtFilter hf.continuousAt
+    (hf.stronglyMeasurableAtFilter volume (𝓝 r)) hf.continuousAt
 
 theorem r99_model_equation (f : ℝ → ℝ) (hf : Continuous f) :
     r99SecondProfileModel f 0 = 0 ∧
@@ -8081,7 +8082,7 @@ theorem r99_model_bound (f : ℝ → ℝ) (hf : Continuous f) (h0 : f 0 = 0)
   have he (r : ℝ) (hr : 0 ≤ r) : ‖f r‖ ≤ D*r^(-(3/4):ℝ) := by
     rw [Real.norm_eq_abs]
     rcases hr.eq_or_lt with hr0 | hrp
-    · simp only [← hr0,h0,abs_zero,Real.zero_rpow (by norm_num : (-(3/4):ℝ) ≠ 0),mul_zero]
+    · simp only [← hr0,h0,abs_zero,Real.zero_rpow (by norm_num : (-(3/4):ℝ) ≠ 0),mul_zero,le_refl]
     · by_cases hr1 : r ≤ 1
       · have h := Real.rpow_le_rpow_of_exponent_ge hrp hr1 (show (-(3/4):ℝ) ≤ 0 by norm_num)
         rw [Real.rpow_zero] at h
@@ -8151,6 +8152,7 @@ private theorem r102_model_weighted_memLp (f : ℝ → ℝ) (hf : Continuous f)
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
     have hr' : 1 < r := hr
     have h2 := pow_le_pow_left₀ (abs_nonneg _) (hfar r hr') 2
+    change ‖g r^2‖ ≤ (4*D)^2 * r^(-(3/2):ℝ)
     rw [Real.norm_of_nonneg (sq_nonneg _),← sq_abs (g r)]
     refine h2.trans_eq ?_
     rw [mul_pow,← Real.rpow_natCast (r^(-(3/4):ℝ)) 2,
@@ -8179,7 +8181,8 @@ theorem r102_second_profile_reconstructed (f : ℝ → ℝ) (hf : Continuous f) 
       (nonlocalApply_continuous_of_weighted_memLp p hpw))
   let σ : ℝ := 7/4
   have hgl : InWeightedL2 σ (fun r => 3*potential r*p r) := by
-    have hi := (hpw.const_mul (9:ℝ))
+    have hi : MemLp (fun r => ‖9*(weightedGreenDecay r*p r)‖) 2 halfLineMeasure :=
+      (hpw.const_mul (9:ℝ)).norm
     unfold InWeightedL2
     refine hi.mono' (((affineJapaneseWeight_continuous σ).mul
       ((continuous_const.mul potential_continuous).mul hp)).aestronglyMeasurable.restrict) ?_
@@ -8187,9 +8190,10 @@ theorem r102_second_profile_reconstructed (f : ℝ → ℝ) (hf : Continuous f) 
     have hw : 0 ≤ affineJapaneseWeight σ r := by unfold affineJapaneseWeight; positivity
     have hwm : affineJapaneseWeight σ r ≤ 1+r^2 := by
       unfold affineJapaneseWeight σ
-      rw [← Real.rpow_one (1+r^2)]
-      exact Real.rpow_le_rpow_of_exponent_le
-        (le_add_of_nonneg_right (sq_nonneg _)) (by norm_num)
+      calc
+        _ ≤ (1+r^2)^(1:ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le (by linarith [sq_nonneg r]) (by norm_num)
+        _ = _ := Real.rpow_one _
     have hp0 : 0 ≤ potential r := by unfold potential; positivity
     change ‖affineJapaneseWeight σ r * (3*potential r*p r)‖ ≤
       ‖9*(weightedGreenDecay r*p r)‖
@@ -8207,7 +8211,13 @@ theorem r102_second_profile_reconstructed (f : ℝ → ℝ) (hf : Continuous f) 
     general_nonlocal_source_weighted σ (by norm_num [σ]) p hpw
   have hgw : InWeightedL2 σ g := by
     unfold InWeightedL2 at *
-    simpa only [g,mul_add] using hgl.add hgn
+    have heq : (fun r => affineJapaneseWeight σ r * g r) =
+        (fun r => affineJapaneseWeight σ r*(3*potential r*p r)) +
+          (fun r => affineJapaneseWeight σ r*nonlocalApply p r) := by
+      funext r
+      simp only [g,mul_add,Pi.add_apply]
+    rw [heq]
+    exact hgl.add hgn
   have hz : InWeightedL2 σ (fun _ : ℝ => (0:ℝ)) := by
     unfold InWeightedL2
     simp only [mul_zero]
@@ -8222,7 +8232,9 @@ theorem r102_second_profile_reconstructed (f : ℝ → ℝ) (hf : Continuous f) 
       Real.rpow_neg_one]
   unfold InWeightedL2 at huw
   rw [hweight] at huw
-  refine ⟨fun r => p r+u r,hp.add hu.1,by rw [show p 0 = 0 from he.1,hu.2.1,add_zero],?_,?_⟩
+  refine ⟨fun r => p r+u r,hp.add hu.1,?_,?_,?_⟩
+  · change p 0+u 0=0
+    rw [show p 0=0 from he.1,hu.2.1,add_zero]
   · intro r hr
     have hu' := hdu r hr
     have hp' (y : ℝ) : DifferentiableAt ℝ p y := (he.2.1 y).differentiableAt
@@ -8241,7 +8253,12 @@ theorem r102_second_profile_reconstructed (f : ℝ → ℝ) (hf : Continuous f) 
     rw [(he.2.2 r).deriv]
     unfold g
     ring
-  · simpa only [mul_add] using hpw.add huw
+  · have hs : (fun r => weightedGreenDecay r*(p r+u r)) =
+        (fun r => weightedGreenDecay r*p r)+(fun r => weightedGreenDecay r*u r) := by
+      funext r
+      rw [Pi.add_apply,mul_add]
+    rw [hs]
+    exact hpw.add huw
 
 #print axioms r102_second_profile_reconstructed
 end HBL.V7.Item50
@@ -8250,7 +8267,7 @@ end
 /-! Actual substitution of the quadratic Hartree source into the real
 second-profile reconstruction. -/
 noncomputable section
-open Set Filter
+open Set Filter MeasureTheory
 open scoped Topology
 namespace HBL.V7.Item50
 open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
@@ -8300,33 +8317,37 @@ private theorem r103_secondSource_continuousOn :
   have hP₂ : ContinuousOn r95QuadraticPotential (Ioi 0) :=
     r98_radial_potential_continuousOn f₂ hm₂ hc₂ (6*M^2) (by positivity) hb₂
   have hAc : ContinuousOn r92A (Ioi (0:ℝ)) := r92_A_continuousOn.mono Ioi_subset_Ici_self
-  unfold r95SecondProfileSource
-  fun_prop
+  have hWc : ContinuousOn bubble (Ioi (0:ℝ)) := bubble_contDiff_infty.continuous.continuousOn
+  have hs : ContinuousOn (fun r => 3*r92A r + 3*r95FirstPotential r*r92A r +
+      bubble r*r95QuadraticPotential r + 9*bubble r*r92A r^2) (Ioi 0) :=
+    (((hAc.const_mul 3).add ((hP₁.const_mul 3).mul hAc)).add (hWc.mul hP₂)).add
+      ((hWc.const_mul 9).mul (hAc.pow 2))
+  exact ((continuousOn_id.mul (hWc.pow 2)).mul hs)
 
 theorem r103_secondSource_continuous : Continuous r103SecondSourceExtension := by
   obtain ⟨D,hD,hb⟩ := r95_second_profile_source_bound
   apply continuous_iff_continuousAt.mpr
   intro r
   rcases lt_trichotomy r 0 with hr|rfl|hr
-  · apply (continuousAt_const (x := r) (c := (0:ℝ))).congr
+  · apply (continuousAt_const (x := r) (y := (0:ℝ))).congr
     filter_upwards [Iio_mem_nhds hr] with s hs
-    simp only [r103SecondSourceExtension, if_neg (not_lt.mpr (show s ≤ 0 from hs.le))]
+    simp only [r103SecondSourceExtension, ite_eq_right (not_lt.mpr (show s ≤ 0 from hs.le))]
   · change Tendsto r103SecondSourceExtension (𝓝 (0:ℝ)) (𝓝 (r103SecondSourceExtension 0))
     rw [show r103SecondSourceExtension 0 = 0 by simp [r103SecondSourceExtension]]
-    apply squeeze_zero_norm (g := fun x : ℝ => D*|x|)
+    apply squeeze_zero_norm (h := fun x : ℝ => D*|x|)
     · intro x
       rw [Real.norm_eq_abs]
       by_cases hx : 0 < x
-      · rw [r103SecondSourceExtension,if_pos hx,abs_of_pos hx]
+      · rw [r103SecondSourceExtension,ite_eq_left hx,abs_of_pos hx]
         exact (hb x hx).2.2
-      · simp only [r103SecondSourceExtension,if_neg hx,abs_zero]
+      · simp only [r103SecondSourceExtension,ite_eq_right hx,abs_zero]
         positivity
     · have h : Tendsto (fun y : ℝ => D*|y|) (𝓝 (0:ℝ)) (𝓝 (D*|0|)) :=
         (continuous_abs.const_mul D).continuousAt.tendsto
       simpa only [abs_zero,mul_zero] using h
   · apply ((r103_secondSource_continuousOn r hr).continuousAt (Ioi_mem_nhds hr)).congr
     filter_upwards [Ioi_mem_nhds hr] with s hs
-    simp only [r103SecondSourceExtension, if_pos (show 0 < s from hs)]
+    simp only [r103SecondSourceExtension, ite_eq_left (show 0 < s from hs)]
 
 theorem r103_second_profile_actual :
     ∃ q : ℝ → ℝ, Continuous q ∧ q 0 = 0 ∧
@@ -8336,10 +8357,10 @@ theorem r103_second_profile_actual :
   obtain ⟨D,hD,hb⟩ := r95_second_profile_source_bound
   have h₀ : r103SecondSourceExtension 0 = 0 := by simp [r103SecondSourceExtension]
   obtain ⟨q,hq,hq0,he,hw⟩ := r102_second_profile_reconstructed r103SecondSourceExtension
-    r103_secondSource_continuous h₀ D hD (by
+    r103_secondSource_continuous h₀ D hD.le (by
       intro r hr
-      simpa only [r103SecondSourceExtension,if_pos hr] using ⟨(hb r hr).1,(hb r hr).2.1⟩)
-  exact ⟨q,hq,hq0,fun r hr => by simpa only [r103SecondSourceExtension,if_pos hr] using he r hr,hw⟩
+      simpa only [r103SecondSourceExtension,ite_eq_left hr] using ⟨(hb r hr).1,(hb r hr).2.1⟩)
+  exact ⟨q,hq,hq0,fun r hr => by simpa only [r103SecondSourceExtension,ite_eq_left hr] using he r hr,hw⟩
 
 #print axioms r103_second_profile_actual
 end HBL.V7.Item50
@@ -8491,13 +8512,16 @@ theorem r106_outer_source_zero_inner (mollifier : R77FrequencyL1) (raw : H2)
     (hraw : ∀ y : Item14.X, ‖y‖ ≤ 2*d → r77PhysicalContinuous raw y = 0)
     (x : Item14.X) (hx : ‖x‖ ≤ 15*d/8) :
     r77PhysicalContinuous (r106SmoothedOuterSource mollifier raw) x = 0 := by
-  rw [r106SmoothedOuterSource,r84_convolution_realizes,← integral_zero (μ := (volume : Measure Item14.X))]
-  apply integral_congr_ae
-  filter_upwards [hm] with y hy
-  rcases hy with hy | hy
-  · have hxy : ‖x-y‖ ≤ 2*d := (norm_sub_le x y).trans (by linarith)
-    rw [hraw (x-y) hxy,mul_zero]
-  · rw [hy,zero_mul]
+  rw [r106SmoothedOuterSource,r84_convolution_realizes]
+  calc
+    _ = ∫ _ : Item14.X, (0:ℂ) := by
+      apply integral_congr_ae
+      filter_upwards [hm] with y hy
+      rcases hy with hy | hy
+      · have hxy : ‖x-y‖ ≤ 2*d := (norm_sub_le x y).trans (by linarith)
+        rw [hraw (x-y) hxy,mul_zero]
+      · rw [hy,zero_mul]
+    _ = 0 := by simp
 
 private def r106LaplacianCLM : H2 →L[ℂ] H2 :=
   (fourierInvCLM ℂ H2).comp
@@ -8542,7 +8566,12 @@ theorem r106_corrected_residual (u h : ℝ → H2) (du : H2) (τ : ℝ)
   dsimp only
   refine ⟨?_,?_⟩
   · have hu := hdu.add (r106_outer_physical_deriv h τ hi hm hc)
-    simpa only [← r86_physicalL2CLM_eq,map_add] using hu
+    have he : (fun s => r76PhysicalL2 (u s+r106OuterCorrection h s)) =
+        (fun s => r76PhysicalL2 (u s)) + (fun s => r76PhysicalL2 (r106OuterCorrection h s)) := by
+      funext s
+      simp only [← r86_physicalL2CLM_eq,map_add,Pi.add_apply]
+    rw [he]
+    exact hu
   · unfold r106PhysicalResidual
     simp only [smul_add,smul_smul,neg_mul_neg,Complex.I_mul_I,neg_one_smul,
       ← r106_laplacianCLM_eq,map_add]
