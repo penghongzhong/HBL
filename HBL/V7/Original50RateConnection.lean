@@ -6888,6 +6888,7 @@ noncomputable section
 open MeasureTheory Set Filter Metric
 open scoped NNReal Topology
 namespace HBL.V7.Item50
+open HBL.Modulation.AffineTail (hartreeKappa)
 
 private structure R87BallEstimates {E : Type*} [NormedAddCommGroup E] (f : H2 → E) where
   normBound : ℝ≥0 → ℝ≥0
@@ -6943,7 +6944,7 @@ private def r87Bilinear {E F G : Type*} [NormedAddCommGroup E] [NormedAddCommGro
   norm_le := fun r v hv => by
     change ‖B (f v) (g v)‖ ≤ ‖B‖ * (M.normBound r : ℝ) * (N.normBound r : ℝ)
     exact (B.le_opNorm₂ _ _).trans
-      (mul_le_mul (mul_le_mul_of_nonneg_left (M.norm_le r v hv) (norm_nonneg _))
+      (mul_le_mul (mul_le_mul_of_nonneg_left (M.norm_le r v hv) (norm_nonneg B))
         (N.norm_le r v hv) (norm_nonneg _) (by positivity))
   lipschitzOn := fun r => LipschitzOnWith.of_dist_le_mul fun v hv w hw => by
     have he : B (f v) (g v) - B (f w) (g w) =
@@ -7091,14 +7092,15 @@ private def r89TimeDerivative (v : H2) : H2 :=
 
 private theorem r89_timeDerivative_continuous : Continuous r89TimeDerivative := by
   have hN : Continuous r86Hartree := by
-    have h : Continuous (fun v => (-Complex.I) • r87HartreeRhs v) :=
-      continuous_const.smul r87_hartree_continuous
+    have h : Continuous (fun v => (-Complex.I) • r87HartreeRhs v) := by
+      change Continuous ((-Complex.I) • r87HartreeRhs)
+      exact r87_hartree_continuous.const_smul (-Complex.I)
     simpa only [r87HartreeRhs,smul_smul,neg_mul,Complex.I_mul_I,neg_neg,one_smul] using h
   have hp : Continuous r76PhysicalL2 := by
     simpa only [show (r86PhysicalL2CLM : H2 → H2) = r76PhysicalL2 from funext r86_physicalL2CLM_eq]
       using r86PhysicalL2CLM.continuous
-  unfold r89TimeDerivative
-  exact continuous_const.smul (r89_laplacian_continuous.add (hp.comp hN))
+  change Continuous (Complex.I • (r76LaplacianL2 + r76PhysicalL2 ∘ r86Hartree))
+  exact (r89_laplacian_continuous.add (hp.comp hN)).const_smul Complex.I
 
 private theorem r89_unframe_integral (u : ℝ → H2) (v : H2) (t : ℝ)
     (hi : IntervalIntegrable (fun s => r74Free (t-s) (r87HartreeRhs (u s))) volume 0 t)
@@ -7192,7 +7194,7 @@ theorem r89_local_hartree_strong (v : H2) :
   obtain ⟨d,hd,u,huc,hu0,hu⟩ := r87_local_hartree v
   let J := Ioo (-d) d
   have hderiv := r89_strong_of_mild d hd v u huc hu
-  have hJ : UniqueDiffOn ℝ J := uniqueDiffOn_Ioo
+  have hJ : UniqueDiffOn ℝ J := uniqueDiffOn_Ioo (-d) d
   have hdc : ContinuousOn (fun t => r89TimeDerivative (u t)) J :=
     r89_timeDerivative_continuous.comp_continuousOn (huc.mono Ioo_subset_Icc_self)
   refine ⟨d,hd,u,hu0,huc,hu,?_,?_⟩
