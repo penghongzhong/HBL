@@ -7,6 +7,7 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Distribution.Sobolev
+import Mathlib.Analysis.ODE.ExistUnique
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -5286,5 +5287,172 @@ theorem r74_bessel_path (v : H2) :
 #print axioms r74_physical_zero_surjective
 #print axioms r74_bessel_coordinate
 #print axioms r74_bessel_path
+end HBL.V7.Item50
+end
+
+
+/-! R75: construct the local nonlinear evolution in the interaction
+picture of the concrete R74 free group. Only the H² nonlinearity
+realization and its bounded-ball estimates remain as local inputs;
+no propagator, local flow or existence of a solution is assumed. -/
+noncomputable section
+open MeasureTheory Set Filter Metric
+open scoped Topology NNReal
+namespace HBL.V7.Item50
+
+theorem r75_free_joint : Continuous (fun p : ℝ × H2 => r74Free p.1 p.2) := by
+  apply continuous_iff_continuousAt.mpr
+  intro p
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  have h1 : Tendsto (fun q : ℝ × H2 => ‖q.2-p.2‖) (𝓝 p) (𝓝 0) := by
+    have h := (continuous_snd.continuousAt (x := p)).sub_const p.2
+    simpa only [sub_self,norm_zero] using h.norm.tendsto
+  have h2 : Tendsto (fun q : ℝ × H2 => ‖r74Free q.1 p.2-r74Free p.1 p.2‖)
+      (𝓝 p) (𝓝 0) := by
+    have h := ((r74_free_continuous p.2).comp continuous_fst).continuousAt (x := p)
+    simpa only [Function.comp_apply,sub_self,norm_zero] using
+      (h.sub_const (r74Free p.1 p.2)).norm.tendsto
+  have hlim := h1.add h2
+  rw [add_zero] at hlim
+  apply squeeze_zero (fun _ => norm_nonneg _) _ hlim
+  intro q
+  calc
+    _ ≤ ‖r74Free q.1 q.2-r74Free q.1 p.2‖+
+        ‖r74Free q.1 p.2-r74Free p.1 p.2‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ = _ := by rw [r74_free_isometry]
+
+def r75Interaction (N : H2 → H2) (t : ℝ) (v : H2) : H2 :=
+  r74Free (-t) (N (r74Free t v))
+
+theorem r75_interaction_continuous (N : H2 → H2) (hN : Continuous N) :
+    Continuous (fun p : ℝ × H2 => r75Interaction N p.1 p.2) := by
+  unfold r75Interaction
+  exact r75_free_joint.comp
+    (continuous_fst.neg.prodMk (hN.comp r75_free_joint))
+
+theorem r75_interaction_lip (N : H2 → H2) (R K : ℝ≥0)
+    (hN : LipschitzOnWith K N (closedBall (0:H2) R)) (t : ℝ) :
+    LipschitzOnWith K (r75Interaction N t) (closedBall (0:H2) R) := by
+  apply LipschitzOnWith.of_dist_le_mul
+  intro v hv w hw
+  have hm (a : H2) (ha : a ∈ closedBall (0:H2) R) :
+      r74Free t a ∈ closedBall (0:H2) R := by
+    rw [mem_closedBall,dist_zero_right,r74_free_norm]
+    simpa only [mem_closedBall,dist_zero_right] using ha
+  have h := hN.dist_le_mul (hm v hv) (hm w hw)
+  simp only [dist_eq_norm,r74_free_isometry] at h
+  simpa only [r75Interaction,dist_eq_norm,r74_free_isometry] using h
+
+theorem r75_interaction_norm (N : H2 → H2) (R L : ℝ≥0)
+    (hN : ∀ v ∈ closedBall (0:H2) R, ‖N v‖ ≤ L) (t : ℝ)
+    (v : H2) (hv : v ∈ closedBall (0:H2) R) :
+    ‖r75Interaction N t v‖ ≤ L := by
+  unfold r75Interaction
+  rw [r74_free_norm]
+  apply hN
+  rw [mem_closedBall,dist_zero_right,r74_free_norm]
+  simpa only [mem_closedBall,dist_zero_right] using hv
+
+/-- Local interaction-picture flow, with continuous dependence on
+all initial data in a smaller ball, on the same symmetric interval.
+The only nonlinear inputs are the genuine H²-coordinate map and its
+bounded-ball Lipschitz and size estimates. -/
+theorem r75_local_flow (N : H2 → H2) (hN : Continuous N)
+    (R r L K : ℝ≥0) (d : ℝ) (hd : 0 < d)
+    (hsize : (L:ℝ)*d ≤ (R:ℝ)-(r:ℝ))
+    (hLip : LipschitzOnWith K N (closedBall (0:H2) R))
+    (hbd : ∀ v ∈ closedBall (0:H2) R, ‖N v‖ ≤ L) :
+    ∃ a : H2 × ℝ → H2,
+      ContinuousOn a (closedBall (0:H2) r ×ˢ Icc (-d) d) ∧
+      (∀ v ∈ closedBall (0:H2) r, a (v,0)=v ∧
+        ∀ t ∈ Icc (-d) d,
+          HasDerivWithinAt (fun s => a (v,s))
+            (r75Interaction N t (a (v,t))) (Icc (-d) d) t) := by
+  let t₀ : Icc (-d) d := ⟨0,⟨by linarith,hd.le⟩⟩
+  have hP : IsPicardLindelof (r75Interaction N) t₀ (0:H2) R r L K := by
+    constructor
+    · intro t _
+      exact r75_interaction_lip N R K hLip t
+    · intro v _
+      exact ((r75_interaction_continuous N hN).comp
+        (continuous_id.prodMk continuous_const)).continuousOn
+    · intro t _ v hv
+      exact r75_interaction_norm N R L hbd t v hv
+    · change (L:ℝ)*max (d-0) (0-(-d)) ≤ (R:ℝ)-(r:ℝ)
+      simpa only [sub_zero,zero_sub,neg_neg,max_self] using hsize
+  obtain ⟨a,ha,hac⟩ := hP.exists_forall_mem_closedBall_eq_hasDerivWithinAt_continuousOn
+  exact ⟨a,hac,ha⟩
+
+/-- Duhamel form of the same local interaction-picture solution.
+No nonlinear mild solution is an input. -/
+theorem r75_local_duhamel (N : H2 → H2) (hN : Continuous N)
+    (R r L K : ℝ≥0) (d : ℝ) (hd : 0 < d)
+    (hsize : (L:ℝ)*d ≤ (R:ℝ)-(r:ℝ))
+    (hLip : LipschitzOnWith K N (closedBall (0:H2) R))
+    (hbd : ∀ v ∈ closedBall (0:H2) R, ‖N v‖ ≤ L)
+    (v : H2) (hv : v ∈ closedBall (0:H2) r) :
+    ∃ u : ℝ → H2, ContinuousOn u (Icc (-d) d) ∧ u 0=v ∧
+      ∀ t ∈ Icc (-d) d,
+        u t=r74Free t v+∫ s in (0:ℝ)..t, r74Free (t-s) (N (u s)) := by
+  obtain ⟨a,hac,ha⟩ := r75_local_flow N hN R r L K d hd hsize hLip hbd
+  let b : ℝ → H2 := fun s => a (v,s)
+  let I := Icc (-d) d
+  have hbc : ContinuousOn b I := by
+    apply hac.comp (continuous_const.prodMk continuous_id).continuousOn
+    intro s hs
+    exact ⟨hv,hs⟩
+  have hb0 : b 0=v := (ha v hv).1
+  have hbd' : ∀ s ∈ I, HasDerivWithinAt b (r75Interaction N s (b s)) I s :=
+    (ha v hv).2
+  let u : ℝ → H2 := fun t => r74Free t (b t)
+  have huc : ContinuousOn u I :=
+    r75_free_joint.continuousOn.comp (continuous_id.continuousOn.prodMk hbc)
+      (fun _ _ => Set.mem_univ _)
+  have hF : ContinuousOn (fun s => r75Interaction N s (b s)) I :=
+    (r75_interaction_continuous N hN).continuousOn.comp
+      (continuous_id.continuousOn.prodMk hbc) (fun _ _ => Set.mem_univ _)
+  refine ⟨u,huc,?_,?_⟩
+  · unfold u
+    rw [r74_free_zero,hb0]
+  intro t ht
+  have hsub : uIcc (0:ℝ) t ⊆ I := by
+    have h0 : (0:ℝ) ∈ I := ⟨by linarith,hd.le⟩
+    exact uIcc_subset_Icc h0 ht
+  have hi : IntervalIntegrable (fun s => r75Interaction N s (b s)) volume 0 t :=
+    (hF.mono hsub).intervalIntegrable
+  have hdiff : ∀ s ∈ Ioo (min 0 t) (max 0 t),
+      HasDerivAt b (r75Interaction N s (b s)) s := by
+    intro s hs
+    have hsi : s ∈ interior I := by
+      rw [show I=Icc (-d) d from rfl,interior_Icc]
+      have h0 : -d ≤ (0:ℝ) := by linarith
+      exact ⟨(le_min h0 ht.1).trans_lt hs.1,hs.2.trans_le (max_le hd.le ht.2)⟩
+    have hsI : s ∈ I := interior_subset hsi
+    exact (hbd' s hsI).hasDerivAt (mem_interior_iff_mem_nhds.mp hsi)
+  have hint : (∫ s in (0:ℝ)..t, r75Interaction N s (b s))=b t-b 0 :=
+    intervalIntegral.integral_eq_sub_of_hasDeriv_right (hbc.mono hsub)
+      (fun s hs => (hdiff s hs).hasDerivWithinAt) hi
+  have hb : b t=v+∫ s in (0:ℝ)..t, r75Interaction N s (b s) := by
+    rw [hint,hb0]
+    abel
+  have he (s : ℝ) : r74Free t (r75Interaction N s (b s)) =
+      r74Free (t-s) (N (u s)) := by
+    unfold r75Interaction u
+    rw [← r74_free_add_time,sub_eq_add_neg]
+  have hL : r74FreeLinear t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) =
+      ∫ s in (0:ℝ)..t, r74FreeLinear t (r75Interaction N s (b s)) :=
+    ((r74FreeLinear t).intervalIntegral_comp_comm hi).symm
+  unfold u
+  rw [hb,r74_free_linear_add]
+  change r74Free t v+r74FreeLinear t (∫ s in (0:ℝ)..t, r75Interaction N s (b s)) = _
+  rw [hL]
+  congr 1
+  apply intervalIntegral.integral_congr
+  intro s _
+  exact he s
+
+#print axioms r75_free_joint
+#print axioms r75_local_flow
+#print axioms r75_local_duhamel
 end HBL.V7.Item50
 end
