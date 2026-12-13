@@ -6221,7 +6221,7 @@ theorem r81_bessel_two_graph (u : 𝓢'(Item14.X, ℂ)) :
       add_apply, fourierInv_add, smulLeftCLM_const, one_smul, fourierInv_fourier_eq,
       fourierMultiplierCLM_apply]
   have hc : (4*Real.pi^2 : ℝ)⁻¹ * (2*Real.pi)^2 = 1 := by
-    field_simp [Real.pi_ne_zero] <;> ring
+    field_simp [Real.pi_ne_zero]; ring
   have hΔ : (4*Real.pi^2 : ℝ)⁻¹ • Δ u = -fourierMultiplierCLM ℂ g u := by
     rw [laplacian_eq_fourierMultiplierCLM, smul_smul, mul_neg, hc, neg_one_smul]
   rw [hb, hΔ, sub_neg_eq_add]
