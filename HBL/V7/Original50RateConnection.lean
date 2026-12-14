@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import HBL.V7.PhaseCorrectionFar
 import HBL.V7.Item14TimePullback
 import HBL.V7.Original10PhysicalRoot
@@ -12240,3 +12241,612 @@ theorem r169_actual_second_profile_log_and_cancellation :
 end HBL.V7.Item50
 end
 
+noncomputable section
+open MeasureTheory Filter
+open scoped BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+set_option maxHeartbeats 1700000 in
+private theorem r131_potential_of_density (g : H2) (l : R77FrequencyL1)
+    (hl : (l : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous g)
+    (x : Item14.X) :
+    r77PhysicalContinuous
+      (r84ConvolutionCLM r86NearKernel g + r84ConvolutionCLM l r86SmoothKernel) x =
+        HBL.RegularRadiation.potential (r77PhysicalContinuous g) x := by
+  let ρ := r77PhysicalContinuous g
+  let K₁ : Item14.X → ℂ := fun y => Complex.ofReal (r78IntegrableKernel y)
+  let K₂ : Item14.X → ℂ := fun y => Complex.ofReal (r78SmoothKernel y)
+  have hnear : (∫ y : Item14.X, r86NearKernel y * ρ (x-y)) = ∫ y, K₁ (x-y) * ρ y := by
+    calc
+      _ = ∫ y, K₁ y * ρ (x-y) := by
+        apply integral_congr_ae
+        filter_upwards [r86_nearKernel_ae] with y hy
+        rw [hy]
+      _ = _ := by
+        have h := integral_sub_left_eq_self (fun y => K₁ y * ρ (x-y))
+          (volume : Measure Item14.X) x
+        simpa only [sub_sub_cancel] using h.symm
+  have hfar : (∫ y : Item14.X, l y * r77PhysicalContinuous r86SmoothKernel (x-y)) =
+      ∫ y, K₂ (x-y) * ρ y := by
+    apply integral_congr_ae
+    filter_upwards [hl] with y hy
+    rw [hy,r86_smoothKernel_realizes,mul_comm]
+  have hn : Integrable (fun y => K₁ (x-y) * ρ y) := by
+    let hsub := (volume : Measure Item14.X).measurePreserving_sub_left x
+    have hi := hsub.integrable_comp_of_integrable (r86_row_integrable r86NearKernel ρ x)
+    refine hi.congr ?_
+    filter_upwards [hsub.quasiMeasurePreserving.ae_eq_comp r86_nearKernel_ae] with y hy
+    change r86NearKernel (x-y) = K₁ (x-y) at hy
+    change r86NearKernel (x-y) * ρ (x-(x-y)) = _
+    rw [sub_sub_cancel,hy]
+  have hf : Integrable (fun y => K₂ (x-y) * ρ y) := by
+    refine (r86_row_integrable l (r77PhysicalContinuous r86SmoothKernel) x).congr ?_
+    filter_upwards [hl] with y hy
+    rw [hy,r86_smoothKernel_realizes,mul_comm]
+  rw [map_add,BoundedContinuousFunction.add_apply,
+    r84_convolution_realizes,r84_convolution_realizes,hnear,hfar,← integral_add hn hf]
+  unfold HBL.RegularRadiation.potential
+  apply integral_congr_ae
+  filter_upwards with y
+  change K₁ (x-y) * ρ y + K₂ (x-y) * ρ y = _
+  rw [← add_mul]
+  unfold K₁ K₂ HBL.RegularRadiation.kernel
+  rw [← Complex.ofReal_add,r78_kernel_split]
+  rfl
+
+end HBL.V7.Item50
+end
+
+/-! Continuous Frechet derivative of the actual Hartree potential energy
+on H². The two density components describe the same Cartesian density,
+in H² and in L¹. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped BoundedContinuousFunction
+namespace HBL.V7.Item50
+open HBL.Modulation.AffineTail (hartreeKappa)
+
+private abbrev R132Density := H2 × R77FrequencyL1
+
+private def r132ProductL1 : H2 →L[ℝ] H2 →L[ℝ] R77FrequencyL1 :=
+  (r86L1Product.bilinearComp r86PhysicalL2CLM r86PhysicalL2CLM).bilinearRestrictScalars ℝ
+
+private theorem r132_product_density_ae (u v : H2) :
+    (r132ProductL1 u v : Item14.X → ℂ) =ᵐ[volume]
+      r77PhysicalContinuous (r86Product u v) := by
+  let U := r86PhysicalL2CLM u
+  let V := r86PhysicalL2CLM v
+  have hU : (U : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous u := by
+    simpa only [U,r86_physicalL2CLM_eq] using (r77_physicalContinuous_ae u).symm
+  have hV : (V : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous v := by
+    simpa only [V,r86_physicalL2CLM_eq] using (r77_physicalContinuous_ae v).symm
+  filter_upwards [(ContinuousLinearMap.mul ℂ ℂ).coeFn_holder (r := 1) U V,hU,hV] with x h hu hv
+  change ((ContinuousLinearMap.mul ℂ ℂ).holder 1 U V) x = _
+  rw [h]
+  change U x*V x = _
+  rw [hu,hv,r86_product_realizes]
+
+private def r132SquareDeriv (u : H2) : H2 →L[ℝ] H2 :=
+  r86Product.precompR H2 u r85ConjugateCLM +
+    r86Product.precompL H2 (ContinuousLinearMap.id ℝ H2) (r85ConjugateCLM u)
+
+private theorem r132_square_deriv (u : H2) :
+    HasFDerivAt r86Square (r132SquareDeriv u) u :=
+  r86Product.hasFDerivAt_of_bilinear (hasFDerivAt_id u) r85ConjugateCLM.hasFDerivAt
+
+private def r132Density (u : H2) : R132Density := (r86Density u,r86DensityL1 u)
+
+private def r132DensityDeriv (u : H2) : H2 →L[ℝ] R132Density :=
+  (r86Product.precompR H2 (r86Square u) (r132SquareDeriv u) +
+    r86Product.precompL H2 (r132SquareDeriv u) (r86Square u)).prod
+  (r132ProductL1.precompR H2 (r86Square u) (r132SquareDeriv u) +
+    r132ProductL1.precompL H2 (r132SquareDeriv u) (r86Square u))
+
+private theorem r132_density_deriv (u : H2) :
+    HasFDerivAt r132Density (r132DensityDeriv u) u :=
+  (r86Product.hasFDerivAt_of_bilinear (r132_square_deriv u) (r132_square_deriv u)).prodMk
+    (r132ProductL1.hasFDerivAt_of_bilinear (r132_square_deriv u) (r132_square_deriv u))
+
+set_option maxHeartbeats 1700000 in
+private theorem r132_deriv_density_ae (u h : H2) :
+    ((r132DensityDeriv u h).2 : Item14.X → ℂ) =ᵐ[volume]
+      r77PhysicalContinuous (r132DensityDeriv u h).1 := by
+  let a := r86Square u
+  let b := r132SquareDeriv u h
+  change (r132ProductL1 a b+r132ProductL1 b a : R77FrequencyL1) =ᵐ[volume]
+    r77PhysicalContinuous (r86Product a b+r86Product b a)
+  filter_upwards [r132_product_density_ae a b,r132_product_density_ae b a,
+    Lp.coeFn_add (r132ProductL1 a b) (r132ProductL1 b a)] with y h₁ h₂ h₃
+  rw [h₃,Pi.add_apply,map_add,BoundedContinuousFunction.add_apply,h₁,h₂]
+
+set_option maxHeartbeats 1700000 in
+private def r132Potential : R132Density →L[ℝ] H2 :=
+  ((r84ConvolutionCLM r86NearKernel).restrictScalars ℝ).comp
+    (ContinuousLinearMap.fst ℝ H2 R77FrequencyL1) +
+  (((ContinuousLinearMap.apply ℂ H2 r86SmoothKernel).comp r84ConvolutionCLM).restrictScalars ℝ).comp
+    (ContinuousLinearMap.snd ℝ H2 R77FrequencyL1)
+
+private theorem r132_potential_realizes (d : R132Density)
+    (hd : (d.2 : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous d.1) (x : Item14.X) :
+    r77PhysicalContinuous (r132Potential d) x =
+      HBL.RegularRadiation.potential (r77PhysicalContinuous d.1) x :=
+  r131_potential_of_density d.1 d.2 hd x
+
+private def r132IntegralReal : R77FrequencyL1 →L[ℝ] ℝ :=
+  Complex.reCLM.comp MeasureTheory.L1.integralCLM
+
+private def r132Interaction : R132Density →L[ℝ] R132Density →L[ℝ] ℝ :=
+  (ContinuousLinearMap.compL ℝ R132Density R77FrequencyL1 ℝ r132IntegralReal).comp
+    (r132ProductL1.bilinearComp (ContinuousLinearMap.fst ℝ H2 R77FrequencyL1) r132Potential)
+
+private theorem r132_interaction_realizes (d e : R132Density)
+    (he : (e.2 : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous e.1) :
+    r132Interaction d e =
+      (∫ x : Item14.X, r77PhysicalContinuous d.1 x *
+        HBL.RegularRadiation.potential (r77PhysicalContinuous e.1) x).re := by
+  have h := r132_product_density_ae d.1 (r132Potential e)
+  change (MeasureTheory.L1.integralCLM (r132ProductL1 d.1 (r132Potential e))).re = _
+  rw [← MeasureTheory.L1.integral_eq,MeasureTheory.L1.integral_eq_integral]
+  congr 1
+  apply integral_congr_ae
+  filter_upwards [h] with x hx
+  rw [hx,r86_product_realizes,r132_potential_realizes e he x]
+
+private theorem r132_interaction_symm (d e : R132Density)
+    (hd : (d.2 : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous d.1)
+    (he : (e.2 : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous e.1) :
+    r132Interaction d e = r132Interaction e d := by
+  rw [r132_interaction_realizes d e he,r132_interaction_realizes e d hd]
+  congr 1
+  exact r120_hartree_pair_symmetry _ _
+    ((L1.integrable_coeFn d.2).congr hd) ((L1.integrable_coeFn e.2).congr he)
+
+def r132ActualPotentialEnergy (u : H2) : ℝ :=
+  (hartreeKappa/8)*r132Interaction (r132Density u) (r132Density u)
+
+def r132ActualPotentialEnergyDeriv (u : H2) : H2 →L[ℝ] ℝ :=
+  (hartreeKappa/4) •
+    r132Interaction.precompL H2 (r132DensityDeriv u) (r132Density u)
+
+theorem r132_actual_potential_energy_deriv (u : H2) :
+    HasFDerivAt r132ActualPotentialEnergy (r132ActualPotentialEnergyDeriv u) u := by
+  have h := (r132Interaction.hasFDerivAt_of_bilinear
+    (r132_density_deriv u) (r132_density_deriv u)).const_mul (hartreeKappa/8)
+  change HasFDerivAt r132ActualPotentialEnergy _ u at h
+  apply h.congr_fderiv
+  ext v
+  change (hartreeKappa/8) * (r132Interaction (r132Density u) (r132DensityDeriv u v) +
+    r132Interaction (r132DensityDeriv u v) (r132Density u)) =
+      (hartreeKappa/4)*r132Interaction (r132DensityDeriv u v) (r132Density u)
+  rw [r132_interaction_symm (r132Density u) (r132DensityDeriv u v)
+    (r86_densityL1_realizes u) (r132_deriv_density_ae u v)]
+  ring
+
+#print axioms r132_actual_potential_energy_deriv
+end HBL.V7.Item50
+end
+
+/-! The H² Frechet derivative of the true potential energy is the
+physical L² pairing with the actual Hartree nonlinearity. -/
+noncomputable section
+open MeasureTheory Filter
+open scoped BoundedContinuousFunction
+namespace HBL.V7.Item50
+open HBL.Modulation.AffineTail (hartreeKappa)
+
+private theorem r133_square_deriv_realizes (u v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r132SquareDeriv u v) x =
+      Complex.ofReal (2*((starRingEnd ℂ (r77PhysicalContinuous u x))*
+        r77PhysicalContinuous v x).re) := by
+  change r77PhysicalContinuous
+    (r86Product u (r85ConjugateCLM v)+r86Product v (r85ConjugateCLM u)) x = _
+  rw [map_add,BoundedContinuousFunction.add_apply,r86_product_realizes,r86_product_realizes,
+    r85_conjugateCLM_realizes,r85_conjugateCLM_realizes]
+  apply Complex.ext <;>
+    simp [Complex.mul_re,Complex.mul_im,Complex.add_re,Complex.add_im] <;> ring
+
+private theorem r133_density_deriv_realizes (u v : H2) (x : Item14.X) :
+    r77PhysicalContinuous (r132DensityDeriv u v).1 x =
+      Complex.ofReal (4*‖r77PhysicalContinuous u x‖^2*
+        ((starRingEnd ℂ (r77PhysicalContinuous u x))*r77PhysicalContinuous v x).re) := by
+  change r77PhysicalContinuous (r86Product (r86Square u) (r132SquareDeriv u v)+
+    r86Product (r132SquareDeriv u v) (r86Square u)) x = _
+  rw [map_add,BoundedContinuousFunction.add_apply,r86_product_realizes,r86_product_realizes,
+    r86_square_realizes,r133_square_deriv_realizes]
+  simp only [← Complex.ofReal_mul,← Complex.ofReal_add]
+  congr 1
+  ring
+
+private theorem r133_interaction_integrable (d e : R132Density)
+    (he : (e.2 : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous e.1) :
+    Integrable (fun x : Item14.X => r77PhysicalContinuous d.1 x *
+      HBL.RegularRadiation.potential (r77PhysicalContinuous e.1) x) := by
+  apply (L1.integrable_coeFn (r132ProductL1 d.1 (r132Potential e))).congr
+  filter_upwards [r132_product_density_ae d.1 (r132Potential e)] with x hx
+  rw [hx,r86_product_realizes,r132_potential_realizes e he x]
+
+private theorem r133_potential_real (u : Item14.Field) (x : Item14.X) :
+    HBL.RegularRadiation.potential (HBL.RegularRadiation.quarticDensity u) x =
+      Complex.ofReal (∫ y : Item14.X, Item14.densityRow u x y) := by
+  rw [HBL.RegularRadiation.potential,← integral_complex_ofReal]
+  apply integral_congr_ae
+  filter_upwards with y
+  simp only [HBL.RegularRadiation.quarticDensity,HBL.RegularRadiation.kernel,
+    Item14.densityRow,HBL.Modulation.Monopole.physicalHartreeKernel,← Complex.ofReal_mul,norm_sub_rev]
+
+set_option maxHeartbeats 1600000 in
+theorem r133_actual_potential_energy_pairing (u v : H2) :
+    r132ActualPotentialEnergyDeriv u v =
+      (inner ℂ (r76PhysicalL2 (r86Hartree u)) (r76PhysicalL2 v)).re := by
+  let d := r132DensityDeriv u v
+  let e := r132Density u
+  let a := r76PhysicalL2 (r86Hartree u)
+  let b := r76PhysicalL2 v
+  let f : Item14.Field := r77PhysicalContinuous u
+  have he : (e.2 : Item14.X → ℂ) =ᵐ[volume] r77PhysicalContinuous e.1 :=
+    r86_densityL1_realizes u
+  have hi := r133_interaction_integrable d e he
+  change (hartreeKappa/4)*r132Interaction d e = (inner ℂ a b).re
+  rw [r132_interaction_realizes d e he,L2.inner_def]
+  change (hartreeKappa/4)*Complex.reCLM (∫ x : Item14.X,
+    r77PhysicalContinuous d.1 x*HBL.RegularRadiation.potential (r77PhysicalContinuous e.1) x) =
+    Complex.reCLM (∫ x : Item14.X, inner ℂ (a x) (b x))
+  rw [← Complex.reCLM.integral_comp_comm hi,
+    ← Complex.reCLM.integral_comp_comm (L2.integrable_inner a b),← integral_const_mul]
+  apply integral_congr_ae
+  filter_upwards [r88_physical_hartreeL2_ae u,(r77_physicalContinuous_ae v).symm] with x h₁ h₂
+  change r76PhysicalL2 (r86Hartree u) x = Item14.hartree f x at h₁
+  change r76PhysicalL2 v x = r77PhysicalContinuous v x at h₂
+  have hρ : (r77PhysicalContinuous e.1 : Item14.X → ℂ) =
+      HBL.RegularRadiation.quarticDensity f := funext (r86_density_realizes u)
+  change (hartreeKappa/4)*
+      (r77PhysicalContinuous (r132DensityDeriv u v).1 x*
+        HBL.RegularRadiation.potential (r77PhysicalContinuous e.1) x).re =
+    (inner ℂ (r76PhysicalL2 (r86Hartree u) x) (r76PhysicalL2 v x)).re
+  rw [h₁,h₂,hρ,r133_potential_real,r133_density_deriv_realizes]
+  unfold Item14.hartree
+  dsimp [f]
+  simp [Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im]
+  have hreal : (((‖r77PhysicalContinuous u x‖:ℝ):ℂ)^2).im = 0 := by
+    rw [← Complex.ofReal_pow,Complex.ofReal_im]
+  rw [hreal]
+  ring
+
+#print axioms r133_actual_potential_energy_pairing
+end HBL.V7.Item50
+end
+
+/-! The physical kinetic energy is differentiated on the H² graph.
+The Laplacian may be moved to either argument in the true L² pairing. -/
+noncomputable section
+open MeasureTheory Filter FourierTransform
+open scoped ENNReal RealInnerProductSpace Topology
+namespace HBL.V7.Item50
+
+private theorem r134_real_pairing (u v : H2) :
+    inner ℝ u v = (inner ℂ u v).re := by
+  rw [L2.inner_def,L2.inner_def,← RCLike.re_eq_complex_re,← integral_re (L2.integrable_inner u v)]
+  rfl
+
+private def r134LaplacianCLM : H2 →L[ℂ] H2 :=
+  (fourierInvCLM ℂ H2).comp
+    ((ContinuousLinearMap.lsmul ℂ ℂ).holderL (volume : Measure Item14.X) ∞ 2 2
+      (r76_laplacianWeight_top.toLp r76LaplacianWeight))
+
+private theorem r134_laplacianCLM_eq (v : H2) : r134LaplacianCLM v = r76LaplacianL2 v := by
+  unfold r134LaplacianCLM r76LaplacianL2 r76WeightedInverse
+  let b := r76_laplacianWeight_top.toLp r76LaplacianWeight
+  change 𝓕⁻ ((ContinuousLinearMap.lsmul ℂ ℂ).holder 2 b v) = 𝓕⁻ (b • v : H2)
+  rfl
+
+private theorem r134_frequency_multiplier_ae {g : Item14.X → ℂ}
+    (hg : MemLp g ∞ (volume : Measure Item14.X)) (v : H2) :
+    ((hg.toLp g • v : H2) : Item14.X → ℂ) =ᵐ[volume] fun x => g x*v x := by
+  filter_upwards [(ContinuousLinearMap.lsmul ℂ ℂ).coeFn_holder (r := 2) (hg.toLp g) v,
+    hg.coeFn_toLp] with x hx hq
+  change ((ContinuousLinearMap.lsmul ℂ ℂ).holder 2 (hg.toLp g) v) x = g x*v x
+  rw [hx]
+  change hg.toLp g x*v x = _
+  rw [hq]
+
+theorem r134_laplacian_pairing_symm (u v : H2) :
+    inner ℂ (r76LaplacianL2 u) (r76PhysicalL2 v) =
+      inner ℂ (r76PhysicalL2 u) (r76LaplacianL2 v) := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  let a := r76_laplacianWeight_top.toLp r76LaplacianWeight
+  let b := r76_besselWeight_top.toLp r76BesselWeight
+  change inner ℂ (F.symm (a • u : H2)) (F.symm (b • v : H2)) =
+    inner ℂ (F.symm (b • u : H2)) (F.symm (a • v : H2))
+  rw [F.symm.inner_map_map,F.symm.inner_map_map,L2.inner_def,L2.inner_def]
+  apply integral_congr_ae
+  filter_upwards [r134_frequency_multiplier_ae r76_laplacianWeight_top u,
+    r134_frequency_multiplier_ae r76_besselWeight_top v,
+    r134_frequency_multiplier_ae r76_besselWeight_top u,
+    r134_frequency_multiplier_ae r76_laplacianWeight_top v] with x ha hb hc hd
+  change inner ℂ ((a • u : H2) x) ((b • v : H2) x) =
+      inner ℂ ((b • u : H2) x) ((a • v : H2) x)
+  rw [ha,hb,hc,hd]
+  simp only [RCLike.inner_apply',r76LaplacianWeight,r76BesselWeight,map_mul,Complex.conj_ofReal]
+  ring
+
+def r134PhysicalKineticEnergy (u : H2) : ℝ :=
+  -(1/2:ℝ)*inner ℝ (r76LaplacianL2 u) (r76PhysicalL2 u)
+
+theorem r134_kinetic_energy_derivative (u : H2) :
+    HasFDerivAt r134PhysicalKineticEnergy
+      ((innerSL ℝ (-r76LaplacianL2 u)).comp (r86PhysicalL2CLM.restrictScalars ℝ)) u := by
+  let A := r134LaplacianCLM.restrictScalars ℝ
+  let B := r86PhysicalL2CLM.restrictScalars ℝ
+  have h := (A.hasFDerivAt.inner ℝ B.hasFDerivAt (x := u)).const_mul (-(1/2:ℝ))
+  have hval : (fun v => -(1/2:ℝ)*inner ℝ (A v) (B v)) = r134PhysicalKineticEnergy := by
+    funext v
+    change -(1/2:ℝ)*inner ℝ (r134LaplacianCLM v) (r86PhysicalL2CLM v) = _
+    rw [r134_laplacianCLM_eq,r86_physicalL2CLM_eq]
+    rfl
+  have hEq : r134PhysicalKineticEnergy =ᶠ[𝓝 u]
+      (fun v => -(1/2:ℝ)*inner ℝ (A v) (B v)) :=
+    Eventually.of_forall (congrFun hval.symm)
+  have h' := h.congr_of_eventuallyEq hEq
+  apply h'.congr_fderiv
+  ext v
+  change -(1/2:ℝ)*(inner ℝ (A u) (B v)+inner ℝ (A v) (B u)) =
+    inner ℝ (-r76LaplacianL2 u) (B v)
+  have hs : inner ℝ (A v) (B u) = inner ℝ (A u) (B v) := by
+    change inner ℝ (r134LaplacianCLM v) (r86PhysicalL2CLM u) =
+      inner ℝ (r134LaplacianCLM u) (r86PhysicalL2CLM v)
+    simp only [r134_laplacianCLM_eq,r86_physicalL2CLM_eq,r134_real_pairing]
+    rw [r134_laplacian_pairing_symm v u]
+    rw [← r134_real_pairing,← r134_real_pairing]
+    exact real_inner_comm _ _
+  rw [hs,inner_neg_left]
+  change -(1/2:ℝ)*(inner ℝ (r134LaplacianCLM u) (B v) +
+    inner ℝ (r134LaplacianCLM u) (B v)) = -inner ℝ (r76LaplacianL2 u) (B v)
+  rw [r134_laplacianCLM_eq]
+  ring
+
+#print axioms r134_laplacian_pairing_symm
+#print axioms r134_kinetic_energy_derivative
+end HBL.V7.Item50
+end
+
+/-! Conservation of the true Cartesian Hartree energy on finite H²
+orbits with only the physical L² strong time derivative. -/
+noncomputable section
+open Set Filter
+open scoped RealInnerProductSpace Topology
+namespace HBL.V7.Item50
+
+def r135ActualEnergy (u : H2) : ℝ :=
+  r134PhysicalKineticEnergy u-r132ActualPotentialEnergy u
+
+private def r135ActualEnergyGradient (u : H2) : H2 :=
+  -(r76LaplacianL2 u+r76PhysicalL2 (r86Hartree u))
+
+private theorem r135_gradient_continuous : Continuous r135ActualEnergyGradient := by
+  have hm : Continuous (fun u : H2 => Complex.I • r89TimeDerivative u) := by
+    change Continuous ((fun _ : H2 => Complex.I) • r89TimeDerivative)
+    exact continuous_const.smul r89_timeDerivative_continuous
+  apply hm.congr
+  intro u
+  unfold r135ActualEnergyGradient r89TimeDerivative
+  rw [smul_smul,Complex.I_mul_I,neg_one_smul]
+
+theorem r135_actual_energy_fderiv (u : H2) :
+    HasFDerivAt r135ActualEnergy
+      ((innerSL ℝ (r135ActualEnergyGradient u)).comp (r86PhysicalL2CLM.restrictScalars ℝ)) u := by
+  let L := r86PhysicalL2CLM.restrictScalars ℝ
+  have hP : HasFDerivAt r132ActualPotentialEnergy
+      ((innerSL ℝ (r76PhysicalL2 (r86Hartree u))).comp L) u := by
+    apply (r132_actual_potential_energy_deriv u).congr_fderiv
+    ext v
+    change r132ActualPotentialEnergyDeriv u v =
+      inner ℝ (r76PhysicalL2 (r86Hartree u)) (r86PhysicalL2CLM v)
+    rw [r134_real_pairing,r86_physicalL2CLM_eq,r133_actual_potential_energy_pairing]
+  apply ((r134_kinetic_energy_derivative u).sub hP).congr_fderiv
+  ext v
+  rw [sub_apply]
+  change inner ℝ (-r76LaplacianL2 u) (L v)-inner ℝ (r76PhysicalL2 (r86Hartree u)) (L v) =
+    inner ℝ (r135ActualEnergyGradient u) (L v)
+  simp only [r135ActualEnergyGradient,inner_neg_left,inner_add_left]
+  ring
+
+theorem r135_actual_energy_time_deriv (u : ℝ → H2) (t : ℝ) (hu : ContinuousAt u t)
+    (h : HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t) :
+    HasDerivAt (fun s => r135ActualEnergy (u s)) 0 t := by
+  let L := r86PhysicalL2CLM.restrictScalars ℝ
+  have hd : HasDerivAt (fun s => L (u s)) (r89TimeDerivative (u t)) t := by
+    have he : (fun s => L (u s)) = fun s => r76PhysicalL2 (u s) := by
+      funext s
+      exact r86_physicalL2CLM_eq _
+    rw [he]
+    exact h
+  have he := r118_energy_chain_of_physical_derivative L r135ActualEnergy r135ActualEnergyGradient
+    r135_gradient_continuous r135_actual_energy_fderiv u t _ hu hd
+  have h0 : inner ℝ (r135ActualEnergyGradient (u t)) (r89TimeDerivative (u t)) = 0 := by
+    let w := r76LaplacianL2 (u t)+r76PhysicalL2 (r86Hartree (u t))
+    have hzero : (inner ℂ w (Complex.I • w)).re = 0 := real_inner_I_smul_self ℂ w
+    rw [r134_real_pairing]
+    change (inner ℂ (-w) (Complex.I • w)).re = 0
+    rw [inner_neg_left,Complex.neg_re,hzero,neg_zero]
+  exact he.congr_deriv h0
+
+theorem r135_local_energy_conserved (d : ℝ) (hd : 0 < d) (v : H2) (u : ℝ → H2)
+    (hc : ContinuousOn u (Icc (-d) d))
+    (hu : ∀ t ∈ Icc (-d) d,
+      u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) :
+    ∀ t ∈ Icc (-d) d, r135ActualEnergy (u t) = r135ActualEnergy v := by
+  let I := Icc (-d) d
+  let m : ℝ → ℝ := fun t => r135ActualEnergy (u t)
+  have hEc : Continuous r135ActualEnergy :=
+    continuous_iff_continuousAt.mpr fun x => (r135_actual_energy_fderiv x).continuousAt
+  have hm : ContinuousOn m I := hEc.comp_continuousOn hc
+  have hder (t : ℝ) (ht : t ∈ Ioo (-d) d) : HasDerivAt m 0 t :=
+    r135_actual_energy_time_deriv u t (hc.continuousAt (Icc_mem_nhds ht.1 ht.2))
+      (r89_strong_of_mild d hd v u hc hu t ht)
+  have hconst (a b : ℝ) (ha : a ∈ I) (hb : b ∈ I) (hab : a < b) : m a = m b := by
+    have hc' : ContinuousOn m (Icc a b) := hm.mono (Icc_subset_Icc ha.1 hb.2)
+    obtain ⟨c,hc'',he⟩ := exists_hasDerivAt_eq_slope m (fun _ => 0) hab hc'
+      (fun t ht => hder t ⟨lt_of_le_of_lt ha.1 ht.1,lt_of_lt_of_le ht.2 hb.2⟩)
+    exact (sub_eq_zero.mp ((div_eq_zero_iff.mp he.symm).resolve_right (sub_ne_zero.mpr hab.ne'))).symm
+  have h0 : (0:ℝ) ∈ I := ⟨neg_nonpos.mpr hd.le,hd.le⟩
+  have hu0 : u 0 = v := by
+    simpa only [r74_free_zero,intervalIntegral.integral_same,add_zero] using hu 0 h0
+  intro t ht
+  change m t = r135ActualEnergy v
+  rw [← hu0]
+  change m t = m 0
+  rcases lt_trichotomy t 0 with h|rfl|h
+  · exact hconst t 0 ht h0 h
+  · rfl
+  · exact (hconst 0 t h0 ht h).symm
+
+#print axioms r135_actual_energy_fderiv
+#print axioms r135_local_energy_conserved
+end HBL.V7.Item50
+end
+
+/-! The Hessian of the actual Hartree energy is symmetric in the
+physical L² pairing. -/
+noncomputable section
+open Filter
+open scoped Topology RealInnerProductSpace ContDiff
+namespace HBL.V7.Item50
+
+private abbrev r165Phys := r86PhysicalL2CLM.restrictScalars ℝ
+
+private theorem r165_square_smooth : ContDiff ℝ ∞ r86Square := by
+  exact r86Product.contDiff.clm_apply (r85ConjugateCLM.contDiff)
+
+private theorem r165_density_smooth : ContDiff ℝ ∞ r86Density :=
+  (r86Product.contDiff.comp r165_square_smooth).clm_apply r165_square_smooth
+
+private theorem r165_cube_smooth : ContDiff ℝ ∞ r86Cube :=
+  (r86Product.contDiff.comp r165_square_smooth).clm_apply contDiff_id
+
+private theorem r165_densityL1_smooth : ContDiff ℝ ∞ r86DensityL1 := by
+  let L := r132ProductL1
+  exact (L.contDiff.comp r165_square_smooth).clm_apply r165_square_smooth
+
+private theorem r165_potential_smooth : ContDiff ℝ ∞ r86Potential := by
+  let A := (r84ConvolutionCLM r86NearKernel).restrictScalars ℝ
+  let B := ((ContinuousLinearMap.apply ℂ H2 r86SmoothKernel).comp r84ConvolutionCLM).restrictScalars ℝ
+  exact (A.contDiff.comp r165_density_smooth).add (B.contDiff.comp r165_densityL1_smooth)
+
+theorem r165_hartree_smooth : ContDiff ℝ ∞ r86Hartree :=
+  ((r86Product.contDiff.comp r165_potential_smooth).clm_apply r165_cube_smooth).const_smul _
+
+theorem r165_actual_gradient_smooth : ContDiff ℝ ∞ r135ActualEnergyGradient := by
+  let A := r134LaplacianCLM.restrictScalars ℝ
+  have he : r135ActualEnergyGradient =
+      fun u => -(A u+r165Phys (r86Hartree u)) := by
+    funext u
+    unfold r135ActualEnergyGradient
+    change -(r76LaplacianL2 u+r76PhysicalL2 (r86Hartree u)) =
+      -(r134LaplacianCLM u+r86PhysicalL2CLM (r86Hartree u))
+    rw [r134_laplacianCLM_eq,r86_physicalL2CLM_eq]
+  rw [he]
+  exact (A.contDiff.add (r165Phys.contDiff.comp r165_hartree_smooth)).neg
+
+private def r165Pullback : H2 →L[ℝ] H2 →L[ℝ] ℝ :=
+  ((ContinuousLinearMap.compL ℝ H2 H2 ℝ).flip r165Phys).comp (innerSL ℝ)
+
+private theorem r165_energy_fderiv_eq :
+    fderiv ℝ r135ActualEnergy = r165Pullback ∘ r135ActualEnergyGradient := by
+  funext u
+  exact (r135_actual_energy_fderiv u).fderiv
+
+private theorem r165_energy_smooth : ContDiff ℝ ∞ r135ActualEnergy := by
+  apply contDiff_infty_iff_fderiv.2
+  refine ⟨fun u => (r135_actual_energy_fderiv u).differentiableAt,?_⟩
+  rw [r165_energy_fderiv_eq]
+  exact r165Pullback.contDiff.comp r165_actual_gradient_smooth
+
+/-- Symmetry of the actual (H^2)-to-physical-(L^2) Hessian, in the
+physical real pairing used in the relative energy. -/
+theorem r165_actual_hessian_symmetry (u v w : H2) :
+    inner ℝ (fderiv ℝ r135ActualEnergyGradient u v) (r165Phys w) =
+      inner ℝ (fderiv ℝ r135ActualEnergyGradient u w) (r165Phys v) := by
+  have hsymm := (r165_energy_smooth.contDiffAt (x := u)).isSymmSndFDerivAt (by simp)
+  have hD := (r165_actual_gradient_smooth.differentiable (by simp) u).hasFDerivAt
+  have hD' := (r165Pullback.hasFDerivAt (x := r135ActualEnergyGradient u)).comp u hD
+  have he : fderiv ℝ (fderiv ℝ r135ActualEnergy) u =
+      r165Pullback.comp (fderiv ℝ r135ActualEnergyGradient u) := by
+    rw [r165_energy_fderiv_eq]
+    exact hD'.fderiv
+  have h := hsymm v w
+  rw [he] at h
+  exact h
+
+#print axioms r165_hartree_smooth
+#print axioms r165_actual_hessian_symmetry
+end HBL.V7.Item50
+end
+
+/-! Differentiate the genuine relative Hartree energy using the
+physical (L^2) velocity of the exact solution. -/
+noncomputable section
+open Filter
+open scoped Topology RealInnerProductSpace
+namespace HBL.V7.Item50
+
+def r166RelativeEnergy (u v : H2) : ℝ :=
+  r135ActualEnergy u-r135ActualEnergy v-
+    inner ℝ (r135ActualEnergyGradient v) (r165Phys (u-v))
+
+theorem r166_actual_relative_energy_deriv (u v : ℝ → H2) (t : ℝ) (d : H2)
+    (hu : ContinuousAt u t)
+    (hdu : HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t)
+    (hdv : HasDerivAt v d t) :
+    let G := r135ActualEnergyGradient
+    let δ := G (u t)-G (v t)
+    HasDerivAt (fun s => r166RelativeEnergy (u s) (v s))
+      (inner ℝ (δ-fderiv ℝ G (v t) (u t-v t)) (r165Phys d)-
+        inner ℝ δ (r165Phys d+Complex.I • G (v t))) t := by
+  let L := r165Phys
+  let G := r135ActualEnergyGradient
+  let q := u t-v t
+  let δ := G (u t)-G (v t)
+  let H := fderiv ℝ G (v t)
+  let U := r89TimeDerivative (u t)
+  let V := L d
+  have hUa : HasDerivAt (fun s => L (u s)) U t := by
+    have he : (fun s => L (u s)) = fun s => r76PhysicalL2 (u s) := by
+      funext s
+      exact r86_physicalL2CLM_eq _
+    rw [he]
+    exact hdu
+  have hVa : HasDerivAt (fun s => L (v s)) V t :=
+    L.hasFDerivAt.comp_hasDerivAt t hdv
+  have hE₁ := r118_energy_chain_of_physical_derivative L r135ActualEnergy G
+    r135_gradient_continuous r135_actual_energy_fderiv u t U hu hUa
+  have hE₂ := r118_energy_chain_of_physical_derivative L r135ActualEnergy G
+    r135_gradient_continuous r135_actual_energy_fderiv v t V hdv.continuousAt hVa
+  have hG : HasDerivAt (fun s => G (v s)) (H d) t :=
+    ((r165_actual_gradient_smooth.differentiable (by simp) (v t)).hasFDerivAt.comp_hasDerivAt t hdv)
+  have hQ : HasDerivAt (fun s => L (u s-v s)) (U-V) t := by
+    simpa only [map_sub] using hUa.fun_sub hVa
+  have hB := (hE₁.fun_sub hE₂).fun_sub (hG.inner ℝ hQ)
+  change HasDerivAt (fun s => r166RelativeEnergy (u s) (v s))
+    (inner ℝ (δ-H q) V-inner ℝ δ (V+Complex.I • G (v t))) t
+  unfold r166RelativeEnergy
+  apply hB.congr_deriv
+  change inner ℝ (G (u t)) U-inner ℝ (G (v t)) V-
+      (inner ℝ (G (v t)) (U-V)+inner ℝ (H d) (L q)) =
+    inner ℝ (δ-H q) V-inner ℝ δ (V+Complex.I • G (v t))
+  have hs : inner ℝ (H d) (L q) = inner ℝ (H q) V :=
+    r165_actual_hessian_symmetry (v t) d q
+  have hU : U = -(Complex.I • G (u t)) := by
+    unfold U G r89TimeDerivative r135ActualEnergyGradient
+    rw [smul_neg,neg_neg]
+  have hd : inner ℝ δ U = -inner ℝ δ (Complex.I • G (v t)) := by
+    rw [hU,show G (u t) = δ+G (v t) by dsimp [δ]; abel,smul_add,inner_neg_right,inner_add_right,
+      show inner ℝ δ (Complex.I • δ) = 0 by rw [r134_real_pairing]; exact real_inner_I_smul_self ℂ δ,
+      zero_add]
+  rw [hs,inner_sub_right,inner_sub_left,inner_add_right]
+  unfold δ at hd
+  rw [inner_sub_left] at hd
+  linarith
+
+#print axioms r166_actual_relative_energy_deriv
+end HBL.V7.Item50
+end
