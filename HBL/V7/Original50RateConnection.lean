@@ -1,3 +1,4 @@
+import HBL.V7.PhaseCorrectionFar
 import HBL.V7.Item14TimePullback
 import HBL.V7.Original10PhysicalRoot
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
@@ -10160,6 +10161,910 @@ theorem r153_actual_inner_log_primitive (m k : ℝ) :
   ring
 
 #print axioms r153_actual_inner_log_primitive
+end HBL.V7.Item50
+end
+
+
+
+
+/-! Physical L² mass conservation for the genuine strong Hartree
+trajectory. It is valid on each finite terminal trajectory. -/
+noncomputable section
+open MeasureTheory Filter Set FourierTransform
+open scoped ENNReal RealInnerProductSpace Topology BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+private theorem r117_free_physical_norm (t : ℝ) (v : H2) :
+    ‖r76PhysicalL2 (r74Free t v)‖ = ‖r76PhysicalL2 v‖ := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  have hf : ‖r76WeightedFree t v‖ = ‖r76WeightedFree 0 v‖ := by
+    have he : (∫ x : Item14.X, ‖r76WeightedFree t v x‖^2) =
+        ∫ x : Item14.X, ‖r76WeightedFree 0 v x‖^2 := by
+      apply integral_congr_ae
+      filter_upwards [r76_weightedFree_ae t v,r76_weightedFree_ae 0 v] with x ht h0
+      rw [ht,h0,norm_mul,norm_mul,norm_mul,norm_mul,r74_phase_norm,r74_phase_norm]
+    rw [lap_square,lap_square] at he
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp he
+  nth_rewrite 2 [← r74_free_zero v]
+  change ‖F.symm (r76WeightedFree t v)‖ = ‖F.symm (r76WeightedFree 0 v)‖
+  rw [F.symm.norm_map,F.symm.norm_map,hf]
+
+private theorem r117_laplacian_mass_pairing (v : H2) :
+    (inner ℂ (r76PhysicalL2 v) (Complex.I • r76LaplacianL2 v)).re = 0 := by
+  let : InnerProductSpace ℝ H2 := InnerProductSpace.complexToReal
+  have hd := (r76_free_hasDerivAt 0 v).norm_sq
+  have he : (fun t => ‖r76PhysicalL2 (r74Free t v)‖^2) = fun _ : ℝ => ‖r76PhysicalL2 v‖^2 :=
+    funext fun t => congrArg (· ^ (2:ℕ)) (r117_free_physical_norm t v)
+  rw [he,r74_free_zero] at hd
+  have hd' := hd.deriv
+  rw [deriv_const] at hd'
+  change 0 = 2 * (inner ℂ (r76PhysicalL2 v) (Complex.I • r76LaplacianL2 v)).re at hd'
+  linarith
+
+private theorem r117_hartree_mass_pointwise (u : Item14.Field) (x : Item14.X) :
+    (inner ℂ (u x) (Complex.I*Item14.hartree u x)).re = 0 := by
+  let : InnerProductSpace ℝ ℂ := InnerProductSpace.complexToReal
+  let a : ℝ := HBL.Modulation.AffineTail.hartreeKappa *
+    (∫ y : Item14.X, Item14.densityRow u x y) * ‖u x‖^2
+  have h : Complex.I*Item14.hartree u x = a • (Complex.I • u x) := by
+    unfold Item14.hartree a
+    simp only [Complex.real_smul,smul_eq_mul,Complex.ofReal_mul]
+    ring
+  rw [h]
+  change inner ℝ (u x) (a • (Complex.I • u x)) = 0
+  rw [real_inner_smul_right]
+  have hi : inner ℝ (u x) (Complex.I • u x) = 0 := real_inner_I_smul_self ℂ (u x)
+  rw [hi,mul_zero]
+
+private theorem r117_hartree_mass_pairing (v : H2) :
+    (inner ℂ (r76PhysicalL2 v) (Complex.I • r76PhysicalL2 (r86Hartree v))).re = 0 := by
+  let a := r76PhysicalL2 v
+  let b := Complex.I • r76PhysicalL2 (r86Hartree v)
+  change (inner ℂ a b).re = 0
+  rw [L2.inner_def]
+  change Complex.reCLM (∫ y : Item14.X, inner ℂ (a y) (b y)) = 0
+  rw [← Complex.reCLM.integral_comp_comm (L2.integrable_inner a b)]
+  apply integral_eq_zero_of_ae
+  filter_upwards [r77_physicalContinuous_ae v,r88_physical_hartreeL2_ae v,
+    Lp.coeFn_smul Complex.I (r76PhysicalL2 (r86Hartree v))] with y h₁ h₂ h₃
+  change Complex.reCLM (inner ℂ (r76PhysicalL2 v y)
+    ((Complex.I • r76PhysicalL2 (r86Hartree v) : H2) y)) = 0
+  rw [← h₁,h₃,Pi.smul_apply,smul_eq_mul,h₂]
+  exact r117_hartree_mass_pointwise _ _
+
+theorem r117_mass_derivative (u : ℝ → H2) (t : ℝ)
+    (h : HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t) :
+    HasDerivAt (fun s => ‖r76PhysicalL2 (u s)‖^2) 0 t := by
+  let : InnerProductSpace ℝ H2 := InnerProductSpace.complexToReal
+  have hd := h.norm_sq
+  change HasDerivAt (fun s => ‖r76PhysicalL2 (u s)‖^2)
+    (2*(inner ℂ (r76PhysicalL2 (u t)) (r89TimeDerivative (u t))).re) t at hd
+  rw [r89TimeDerivative,smul_add,inner_add_right,Complex.add_re,r117_laplacian_mass_pairing,
+    r117_hartree_mass_pairing,zero_add,mul_zero] at hd
+  exact hd
+
+theorem r117_local_mass_conserved (d : ℝ) (hd : 0 < d) (v : H2) (u : ℝ → H2)
+    (hc : ContinuousOn u (Icc (-d) d))
+    (hu : ∀ t ∈ Icc (-d) d,
+      u t = r74Free t v + ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (u s))) :
+    ∀ t ∈ Icc (-d) d, ‖r76PhysicalL2 (u t)‖^2 = ‖r76PhysicalL2 v‖^2 := by
+  let I := Icc (-d) d
+  let m : ℝ → ℝ := fun t => ‖r76PhysicalL2 (u t)‖^2
+  have hm : ContinuousOn m I := by
+    change ContinuousOn (fun t => ‖r86PhysicalL2CLM (u t)‖^2) I
+    exact (r86PhysicalL2CLM.continuous.comp_continuousOn hc).norm.pow 2
+  have hder (t : ℝ) (ht : t ∈ Ioo (-d) d) : HasDerivAt m 0 t :=
+    r117_mass_derivative u t (r89_strong_of_mild d hd v u hc hu t ht)
+  have hconst (a b : ℝ) (ha : a ∈ I) (hb : b ∈ I) (hab : a < b) : m a = m b := by
+    have hc' : ContinuousOn m (Icc a b) := hm.mono (Icc_subset_Icc ha.1 hb.2)
+    obtain ⟨c,hc'',he⟩ := exists_hasDerivAt_eq_slope m (fun _ => 0) hab hc'
+      (fun t ht => hder t ⟨lt_of_le_of_lt ha.1 ht.1,lt_of_lt_of_le ht.2 hb.2⟩)
+    exact (sub_eq_zero.mp ((div_eq_zero_iff.mp he.symm).resolve_right (sub_ne_zero.mpr hab.ne'))).symm
+  have h0 : (0:ℝ) ∈ I := ⟨neg_nonpos.mpr hd.le,hd.le⟩
+  have hu0 : u 0 = v := by
+    simpa only [r74_free_zero,intervalIntegral.integral_same,add_zero] using hu 0 h0
+  intro t ht
+  change m t = ‖r76PhysicalL2 v‖^2
+  rw [← hu0]
+  change m t = m 0
+  rcases lt_trichotomy t 0 with h|rfl|h
+  · exact hconst t 0 ht h0 h
+  · rfl
+  · exact (hconst 0 t h0 ht h).symm
+
+#print axioms r117_mass_derivative
+#print axioms r117_local_mass_conserved
+end HBL.V7.Item50
+end
+
+
+
+/-! A variational chain rule with a strong derivative only in physical L².
+This is the regularity available for the actual H² Hartree trajectory. -/
+noncomputable section
+open Set Filter Metric
+open scoped Topology RealInnerProductSpace
+namespace HBL.V7.Item50
+
+private theorem r118_energy_increment
+    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    (L : E →L[ℝ] H) (energy : E → ℝ) (G : E → H)
+    (hE : ∀ x, HasFDerivAt energy ((innerSL ℝ (G x)).comp L) x)
+    (x y : E) :
+    ∃ θ : ℝ, θ ∈ Ioo 0 1 ∧
+      energy y-energy x = inner ℝ (G (x+θ • (y-x))) (L (y-x)) := by
+  let p : ℝ → E := fun θ => x+θ • (y-x)
+  let e : ℝ → ℝ := fun θ => energy (p θ)
+  let e' : ℝ → ℝ := fun θ => inner ℝ (G (p θ)) (L (y-x))
+  have hp (θ : ℝ) : HasDerivAt p (y-x) θ := by
+    simpa only [p,id_eq,one_smul] using ((hasDerivAt_id θ).smul_const (y-x)).const_add x
+  have he (θ : ℝ) : HasDerivAt e (e' θ) θ := (hE (p θ)).comp_hasDerivAt θ (hp θ)
+  have hc : Continuous e := continuous_iff_continuousAt.mpr fun θ => (he θ).continuousAt
+  obtain ⟨θ,hθ,heθ⟩ := exists_hasDerivAt_eq_slope e e' zero_lt_one hc.continuousOn (fun θ _ => he θ)
+  have hp0 : p 0 = x := by simp [p]
+  have hp1 : p 1 = y := by
+    dsimp only [p]
+    rw [one_smul]
+    abel
+  refine ⟨θ,hθ,?_⟩
+  simpa only [e,e',hp1,hp0,sub_zero,div_one,p] using heθ.symm
+
+set_option maxHeartbeats 1600000 in
+theorem r118_energy_chain_of_physical_derivative
+    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    (L : E →L[ℝ] H) (energy : E → ℝ) (G : E → H) (hG : Continuous G)
+    (hE : ∀ x, HasFDerivAt energy ((innerSL ℝ (G x)).comp L) x)
+    (u : ℝ → E) (t : ℝ) (v : H) (hUc : ContinuousAt u t)
+    (hD : HasDerivAt (fun s => L (u s)) v t) :
+    HasDerivAt (fun s => energy (u s)) (inner ℝ (G (u t)) v) t := by
+  apply hasDerivAt_iff_tendsto_slope_zero.mpr
+  let x := u t
+  let U : ℝ → E := fun h => u (t+h)
+  let S : ℝ → H := fun h => h⁻¹ • (L (U h)-L x)
+  let R : ℝ → ℝ := fun h =>
+    h⁻¹*(energy (U h)-energy x)-inner ℝ (G x) (S h)
+  have hS : Tendsto S (𝓝[≠] 0) (𝓝 v) := hD.tendsto_slope_zero
+  have hLead : Tendsto (fun h => inner ℝ (G x) (S h)) (𝓝[≠] 0) (𝓝 (inner ℝ (G x) v)) :=
+    ((innerSL ℝ (G x)).continuous.tendsto v).comp hS
+  have ht : Tendsto (fun h : ℝ => t+h) (𝓝[≠] 0) (𝓝 t) := by
+    have ha : Tendsto (id : ℝ → ℝ) (𝓝[≠] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+    have hb : Tendsto (fun _ : ℝ => t) (𝓝[≠] 0) (𝓝 t) := tendsto_const_nhds
+    simpa only [id_eq,add_zero] using hb.add ha
+  have hU : Tendsto U (𝓝[≠] 0) (𝓝 x) := hUc.tendsto.comp ht
+  have hSb : ∀ᶠ h in 𝓝[≠] (0:ℝ), ‖S h‖ ≤ ‖v‖+1 := by
+    filter_upwards [Metric.tendsto_nhds.mp hS 1 zero_lt_one] with h hh
+    have ht' : ‖S h‖ ≤ ‖S h-v‖+‖v‖ := by
+      simpa only [sub_add_cancel] using norm_add_le (S h-v) v
+    rw [dist_eq_norm] at hh
+    linarith
+  have hR : Tendsto R (𝓝[≠] 0) (𝓝 0) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    let M := ‖v‖+1
+    have hM : 0 < M := by dsimp [M]; positivity
+    have hεM : 0 < ε/M := div_pos hε hM
+    have hGc : ContinuousAt G x := hG.continuousAt
+    obtain ⟨δ,hδ,hg⟩ := Metric.continuousAt_iff.mp hGc (ε/M) hεM
+    filter_upwards [Metric.tendsto_nhds.mp hU δ hδ,hSb] with h huc hsb
+    obtain ⟨θ,hθ,hθE⟩ := r118_energy_increment L energy G hE x (U h)
+    have hnear : dist (x+θ • (U h-x)) x < δ := by
+      rw [dist_eq_norm,add_sub_cancel_left,norm_smul,Real.norm_eq_abs,abs_of_nonneg hθ.1.le]
+      exact (mul_le_of_le_one_left (norm_nonneg _) hθ.2.le).trans_lt (by simpa only [dist_eq_norm] using huc)
+    have hdiff := hg hnear
+    rw [dist_eq_norm] at hdiff
+    have hrepr : R h = inner ℝ (G (x+θ • (U h-x))-G x) (S h) := by
+      unfold R S
+      rw [hθE,inner_sub_left,map_sub,real_inner_smul_right,real_inner_smul_right]
+    rw [hrepr,dist_zero_right,Real.norm_eq_abs]
+    calc
+      _ ≤ ‖G (x+θ • (U h-x))-G x‖*‖S h‖ := abs_real_inner_le_norm _ _
+      _ ≤ ‖G (x+θ • (U h-x))-G x‖*M :=
+        mul_le_mul_of_nonneg_left hsb (norm_nonneg _)
+      _ < (ε/M)*M := mul_lt_mul_of_pos_right hdiff hM
+      _ = ε := div_mul_cancel₀ ε hM.ne'
+  apply (show Tendsto (fun h => R h + inner ℝ (G x) (S h)) (𝓝[≠] 0)
+      (𝓝 (inner ℝ (G x) v)) from by simpa only [zero_add] using hR.add hLead).congr'
+  filter_upwards with h
+  simp only [R,U,x,sub_add_cancel]
+  rfl
+
+#print axioms r118_energy_chain_of_physical_derivative
+end HBL.V7.Item50
+end
+
+
+
+/-! Fubini for the actual singular Hartree kernel and the exact symmetry of
+its physical potential pairing. This also applies to mixed quartic densities. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped BoundedContinuousFunction
+namespace HBL.V7.Item50
+open HBL.RegularRadiation (kernel nearMass potential potential_bound)
+
+private theorem r120_kernel_nonneg (x : Item14.X) : 0 ≤ kernel x := by
+  unfold kernel
+  positivity
+
+private theorem r120_normed_row_bound (ρ : Item14.X →ᵇ ℂ)
+    (hi : Integrable ρ) (x : Item14.X) :
+    (∫ y : Item14.X, ‖(kernel (x-y) : ℂ)*ρ y‖) ≤
+      nearMass*‖ρ‖+∫ y : Item14.X, ‖ρ y‖ := by
+  let d : Item14.X → ℂ := fun y => (‖ρ y‖ : ℂ)
+  have hd : Integrable d := hi.norm.ofReal
+  have hb : ∀ᵐ y, ‖d y‖ ≤ ‖ρ‖ := Eventually.of_forall fun y => by
+    rw [show d y = (‖ρ y‖ : ℂ) from rfl,Complex.norm_real,Real.norm_of_nonneg (norm_nonneg _)]
+    exact ρ.norm_coe_le_norm y
+  have he : potential d x = Complex.ofReal (∫ y : Item14.X, ‖(kernel (x-y) : ℂ)*ρ y‖) := by
+    rw [potential,← integral_complex_ofReal]
+    apply integral_congr_ae
+    filter_upwards with y
+    change (kernel (x-y) : ℂ)*(‖ρ y‖ : ℂ) = _
+    rw [norm_mul,Complex.norm_real,Real.norm_of_nonneg (r120_kernel_nonneg _),Complex.ofReal_mul]
+  have hpos : 0 ≤ ∫ y : Item14.X, ‖(kernel (x-y) : ℂ)*ρ y‖ :=
+    integral_nonneg (fun _ => norm_nonneg _)
+  have h := (potential_bound d hd ‖ρ‖ (norm_nonneg _) hb x).2
+  have hdNorm (y : Item14.X) : ‖d y‖ = ‖ρ y‖ := by
+    change ‖(‖ρ y‖ : ℂ)‖ = ‖ρ y‖
+    rw [Complex.norm_real,Real.norm_of_nonneg (norm_nonneg _)]
+  rw [he,Complex.norm_real,Real.norm_of_nonneg hpos] at h
+  simpa only [hdNorm] using h
+
+set_option maxHeartbeats 1700000 in
+theorem r120_hartree_pair_symmetry (f g : Item14.X →ᵇ ℂ)
+    (hf : Integrable f) (hg : Integrable g) :
+    (∫ x : Item14.X, f x * potential g x) =
+      ∫ x : Item14.X, g x * potential f x := by
+  let μ : Measure Item14.X := volume
+  let F : Item14.X × Item14.X → ℂ := fun z => f z.1 * ((kernel (z.1-z.2) : ℂ)*g z.2)
+  have hk : Measurable (fun z : Item14.X × Item14.X => (kernel (z.1-z.2) : ℂ)) := by
+    unfold kernel
+    fun_prop
+  have hFm : Measurable F :=
+    (f.continuous.measurable.comp measurable_fst).mul
+      (hk.mul (g.continuous.measurable.comp measurable_snd))
+  have hgi (x : Item14.X) : Integrable (fun y : Item14.X => (kernel (x-y) : ℂ)*g y) :=
+    (potential_bound g hg ‖g‖ (norm_nonneg _)
+      (Eventually.of_forall g.norm_coe_le_norm) x).1
+  have hFi : Integrable F (μ.prod μ) := by
+    have hm : AEStronglyMeasurable F (μ.prod μ) := hFm.aestronglyMeasurable
+    apply (integrable_prod_iff hm).2
+    refine ⟨Eventually.of_forall (fun x => (hgi x).const_mul (f x)),?_⟩
+    let B := nearMass*‖g‖+∫ y : Item14.X, ‖g y‖
+    refine (hf.norm.mul_const B).mono' hm.norm.integral_prod_right' ?_
+    filter_upwards with x
+    simp only [F,norm_mul] at *
+    have hn : 0 ≤ ∫ y : Item14.X, ‖f x‖ * (‖(kernel (x-y) : ℂ)‖ * ‖g y‖) :=
+      integral_nonneg (fun _ => mul_nonneg (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)))
+    rw [Real.norm_of_nonneg hn,integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (by simpa only [B,norm_mul] using r120_normed_row_bound g hg x)
+      (norm_nonneg _)
+  calc
+    _ = ∫ x : Item14.X, ∫ y : Item14.X, F (x,y) := by
+      apply integral_congr_ae
+      filter_upwards with x
+      simp only [F,potential,integral_const_mul]
+    _ = ∫ y : Item14.X, ∫ x : Item14.X, F (x,y) :=
+      integral_integral_swap (f := fun x y => F (x,y)) hFi
+    _ = _ := by
+      apply integral_congr_ae
+      filter_upwards with y
+      unfold potential
+      rw [← integral_const_mul]
+      apply integral_congr_ae
+      filter_upwards with x
+      change f x * ((kernel (x-y) : ℂ)*g y) = g y * ((kernel (y-x) : ℂ)*f x)
+      rw [show kernel (x-y) = kernel (y-x) by simp only [kernel,norm_sub_rev]]
+      ring
+
+#print axioms r120_hartree_pair_symmetry
+end HBL.V7.Item50
+end
+
+
+
+/-! Actual far-field coefficients of the monopole and first phase,
+reusing the historical normalized Fredholm and explicit phase proofs. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+theorem r154_B_regular_eq (r : ℝ) : r97B r = HBL.V7.Phase.Bregular (2/3) r := by
+  by_cases h : r = 0
+  · subst r
+    simp [r97B,HBL.V7.Phase.Bregular_zero]
+  · rw [r97B,Function.update_of_ne h,HBL.V7.Phase.Bregular,HBL.V7.Phase.Qregular_eq h]
+    unfold r97BShape HBL.V7.Phase.Q bubble HBL.V7.Phase.root
+    ring
+
+theorem r154_B_far (r : ℝ) (hr : 1 ≤ r) :
+    |r97B r-(r/6-Real.pi/3+(4*Real.log r/3-1/12)/r)| ≤ 32/(3*r^2) := by
+  rw [r154_B_regular_eq]
+  have he : r/6-Real.pi/3+(4*Real.log r/3-1/12)/r =
+      (2/3)*(r/4-Real.pi/2+(2*Real.log r-1/8)/r) := by ring
+  rw [he]
+  have h := HBL.V7.Phase.Bregular_far_expansion (2/3) r hr
+  rw [abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2/3)] at h
+  exact h.trans_eq (by ring)
+
+theorem r154_A_far (r : ℝ) (hr : 2 < r) :
+    |r92A r-(monopoleAffineSlope+(Real.log r+monopoleTailConstant)/r)| ≤
+      monopoleSourceDecayConstant/r^2 := by
+  rw [r92_A_eq (by linarith : r ≠ 0)]
+  exact monopoleRadialProfile_sub_asymptotic_abs_le hr
+
+private theorem r154_actual_greenTail_bound (r : ℝ) (hr : 2 < r) :
+    |halfLineGreenTail monopoleRemainderSource r| ≤ monopoleSourceDecayConstant/(2*r^2) := by
+  let C := monopoleSourceDecayConstant
+  have hr0 : 0 < r := by linarith
+  have hC : 0 ≤ C := monopoleSourceDecayConstant_nonneg
+  have hmajor : IntegrableOn (fun y : ℝ => C*y^(-3:ℝ)) (Ioi r) :=
+    (integrableOn_Ioi_rpow_of_lt (a := (-3:ℝ)) (by norm_num) hr0).const_mul C
+  have hbase : IntegrableOn monopoleRemainderSource (Ioi (0:ℝ)) :=
+    monopoleRemainderSource_integrable
+  have hInt : IntegrableOn monopoleRemainderSource (Ioi r) :=
+    hbase.mono_set (Ioi_subset_Ioi hr0.le)
+  have hpoint : ∀ᵐ y ∂volume.restrict (Ioi r),
+      |monopoleRemainderSource y| ≤ C*y^(-3:ℝ) := by
+    have hae := ae_restrict_of_ae (μ := halfLineMeasure) (s := Ioi r)
+      monopoleRemainderSource_ae_norm_le
+    rw [halfLineMeasure_restrict_Ioi hr0.le] at hae
+    filter_upwards [hae,ae_restrict_mem (μ := volume) measurableSet_Ioi] with y hy hyr
+    have hy2 : 2 < y := hr.trans hyr
+    have hy0 : 0 < y := hr0.trans hyr
+    have hB : bubble y ≤ y⁻¹ := by
+      rw [← one_div]
+      apply (le_div_iff₀ hy0).2
+      simpa only [mul_comm,one_mul] using radius_mul_bubble_le_one hy0.le
+    rw [show (-3:ℝ) = -((3:ℕ):ℝ) by norm_num,Real.rpow_neg hy0.le,
+      Real.rpow_natCast,← inv_pow]
+    exact (hy hy2).trans (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (bubble_nonneg y) hB 3) hC)
+  unfold halfLineGreenTail
+  calc
+    _ ≤ ∫ y in Ioi r, |monopoleRemainderSource y| := by
+      simpa only [Real.norm_eq_abs] using
+        norm_integral_le_integral_norm (μ := volume.restrict (Ioi r)) monopoleRemainderSource
+    _ ≤ ∫ y in Ioi r, C*y^(-3:ℝ) := integral_mono_ae hInt.abs hmajor hpoint
+    _ = _ := by
+      rw [integral_const_mul,integral_Ioi_rpow_of_lt (a := (-3:ℝ)) (by norm_num) hr0]
+      norm_num
+      dsimp [C]
+      ring
+
+/-- The first differentiated tail that enters the actual third phase
+source, with its coefficient fixed by the monopole moment. -/
+theorem r154_A_dilation_tail (r : ℝ) (hr : 2 < r) :
+    |2*(dilationGenerator r92A r-r92A r)-
+      (-monopoleAffineSlope+(2-3*(Real.log r+monopoleTailConstant))/r)| ≤
+      4*monopoleSourceDecayConstant/r^2 := by
+  have hp : 0 < r := by linarith
+  have hder := (r92_A_eventuallyEq hp).deriv_eq
+  have hId : dilationGenerator r92A r = r⁻¹+monopoleAffineSlope+
+      halfLineGreenTail monopoleRemainderSource r-r92A r/2 := by
+    have he : dilationGenerator r92A r = dilationGenerator monopoleRadialProfile r := by
+      unfold dilationGenerator
+      rw [r92_A_eq hp.ne',hder]
+    rw [he,monopoleRadialProfile_dilation_green_eq hp,← r92_A_eq hp.ne',
+      monopoleLogModel_deriv_eq_inv_of_two_lt r hr,model_deriv_eq_one_of_two_lt r hr,mul_one]
+  let E := r92A r-(monopoleAffineSlope+(Real.log r+monopoleTailConstant)/r)
+  have he : 2*(dilationGenerator r92A r-r92A r)-
+      (-monopoleAffineSlope+(2-3*(Real.log r+monopoleTailConstant))/r) =
+        2*halfLineGreenTail monopoleRemainderSource r-3*E := by
+    rw [hId]
+    dsimp [E]
+    ring
+  rw [he]
+  apply (abs_sub _ _).trans
+  rw [abs_mul,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2),abs_of_pos (by norm_num : (0:ℝ)<3)]
+  calc
+    _ ≤ 2*(monopoleSourceDecayConstant/(2*r^2))+3*(monopoleSourceDecayConstant/r^2) :=
+      add_le_add (mul_le_mul_of_nonneg_left (r154_actual_greenTail_bound r hr) (by norm_num))
+        (mul_le_mul_of_nonneg_left (r154_A_far r hr) (by norm_num))
+    _ = _ := by ring
+
+#print axioms r154_B_far
+#print axioms r154_A_far
+#print axioms r154_A_dilation_tail
+end HBL.V7.Item50
+end
+
+
+/-! The product of the two actual inverse-square kernels is integrable
+off coincidence. Haar scaling gives its exact decay along a physical ray. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped ENNReal Topology
+namespace HBL.V7.Item50
+open HBL.Modulation.Monopole
+
+def r155RieszProduct (x y : Item14.X) : ℝ :=
+  physicalHartreeKernel (x-y)*physicalHartreeKernel y
+
+private theorem r155_kernel_comparison {x : Item14.X} (hx : 1/2 ≤ ‖x‖) :
+    physicalHartreeKernel x ≤ 4 ∧ physicalHartreeKernel x ≤ 5*r78SmoothKernel x := by
+  have hs : (1/2:ℝ)^2 ≤ ‖x‖^2 := pow_le_pow_left₀ (by norm_num) hx 2
+  have hp : 0 < ‖x‖^2 := by linarith
+  unfold physicalHartreeKernel r78SmoothKernel
+  constructor
+  · rw [← one_div]
+    apply (div_le_iff₀ hp).2
+    nlinarith [sq_nonneg (‖x‖-1/2)]
+  · rw [← one_div,← div_eq_mul_inv]
+    apply (div_le_div_iff₀ hp (by positivity : 0 < 1+‖x‖^2)).2
+    nlinarith [sq_nonneg (‖x‖-1/2)]
+
+private theorem r155_kernel_nonneg (x : Item14.X) : 0 ≤ physicalHartreeKernel x := by
+  unfold physicalHartreeKernel
+  positivity
+
+private theorem r155_smooth_nonneg (x : Item14.X) : 0 ≤ r78SmoothKernel x := by
+  unfold r78SmoothKernel
+  positivity
+
+private theorem r155_near_nonneg (x : Item14.X) : 0 ≤ nearKernelRadial 1 ‖x‖ := by
+  unfold nearKernelRadial
+  split_ifs <;> positivity
+
+private theorem r155_Riesz_unit_integrable (e : Item14.X) (he : ‖e‖ = 1) :
+    Integrable (r155RieszProduct e) := by
+  let n : Item14.X → ℝ := fun x => nearKernelRadial 1 ‖x‖
+  let s := r78SmoothKernel
+  let I : Measure Item14.X := volume
+  have hn : Integrable n I := near_kernel_integrable 1 one_pos
+  have hNe : Integrable (fun y => n (e-y)) I :=
+    (I.measurePreserving_sub_left e).integrable_comp_of_integrable hn
+  have hSe : MemLp (fun y => s (e-y)) 2 I :=
+    r78_smoothKernel_memLp.comp_measurePreserving (I.measurePreserving_sub_left e)
+  have hss : Integrable (fun y => s (e-y)*s y) I :=
+    hSe.integrable_mul r78_smoothKernel_memLp
+  have hM : Integrable (fun y => 4*n y+4*n (e-y)+25*(s (e-y)*s y)) I :=
+    (((hn.const_mul 4).add (hNe.const_mul 4)).add (hss.const_mul 25))
+  have hm : Measurable (r155RieszProduct e) := by
+    unfold r155RieszProduct physicalHartreeKernel
+    fun_prop
+  refine hM.mono' hm.aestronglyMeasurable ?_
+  filter_upwards with y
+  have hpos : 0 ≤ r155RieszProduct e y := mul_nonneg (r155_kernel_nonneg _) (r155_kernel_nonneg _)
+  rw [Real.norm_of_nonneg hpos,r155RieszProduct]
+  have hn0 : 0 ≤ n y := r155_near_nonneg _
+  have hnE : 0 ≤ n (e-y) := r155_near_nonneg _
+  have hs0 : 0 ≤ s y := r155_smooth_nonneg _
+  have hsE : 0 ≤ s (e-y) := r155_smooth_nonneg _
+  have ha : 0 ≤ 25*(s (e-y)*s y) := by positivity
+  have htri : 1 ≤ ‖e-y‖+‖y‖ := by
+    rw [← he]
+    simpa only [sub_add_cancel] using norm_add_le (e-y) y
+  by_cases hy : 1/2 ≤ ‖y‖
+  · by_cases hEy : 1/2 ≤ ‖e-y‖
+    · have h1 := (r155_kernel_comparison hEy).2
+      have h2 := (r155_kernel_comparison hy).2
+      calc
+        _ ≤ (5*s (e-y))*(5*s y) :=
+          mul_le_mul h1 h2 (r155_kernel_nonneg _) (by positivity)
+        _ ≤ _ := by linarith only [hn0,hnE]
+    · have hh : ‖e-y‖ ≤ 1 := by linarith
+      have heq : n (e-y) = physicalHartreeKernel (e-y) := by
+        simp only [n,nearKernelRadial,ite_eq_left hh,physicalHartreeKernel]
+      calc
+        _ ≤ n (e-y)*4 := by
+          rw [heq]
+          exact mul_le_mul_of_nonneg_left (r155_kernel_comparison hy).1 (r155_kernel_nonneg _)
+        _ ≤ _ := by linarith only [ha,hn0]
+  · have hEy : 1/2 ≤ ‖e-y‖ := by linarith
+    have hh : ‖y‖ ≤ 1 := by linarith
+    have heq : n y = physicalHartreeKernel y := by
+      simp only [n,nearKernelRadial,ite_eq_left hh,physicalHartreeKernel]
+    calc
+      _ ≤ 4*n y := by
+        rw [heq]
+        exact mul_le_mul_of_nonneg_right (r155_kernel_comparison hEy).1 (r155_kernel_nonneg _)
+      _ ≤ _ := by linarith only [ha,hnE]
+
+private theorem r155_kernel_scale (k : ℝ) (hk : 0 < k) (y : Item14.X) :
+    physicalHartreeKernel y = k^2*physicalHartreeKernel (k • y) := by
+  unfold physicalHartreeKernel
+  rw [norm_smul,Real.norm_of_nonneg hk.le,mul_pow,mul_inv,← mul_assoc,
+    mul_inv_cancel₀ (pow_ne_zero 2 hk.ne'),one_mul]
+
+theorem r155_riesz_product_ray (e : Item14.X) (he : ‖e‖ = 1) (r : ℝ) (hr : 0 < r) :
+    Integrable (r155RieszProduct (r • e)) ∧
+      (∫ y : Item14.X, r155RieszProduct (r • e) y) =
+        (∫ y : Item14.X, r155RieszProduct e y)/r := by
+  let k := r⁻¹
+  have hk : 0 < k := inv_pos.mpr hr
+  have hkr : k*r = 1 := inv_mul_cancel₀ hr.ne'
+  have heq (y : Item14.X) : r155RieszProduct (r • e) y = k^4*r155RieszProduct e (k • y) := by
+    unfold r155RieszProduct
+    rw [r155_kernel_scale k hk (r • e-y),r155_kernel_scale k hk y,smul_sub,← mul_smul,hkr,one_smul]
+    ring
+  constructor
+  · exact ((r155_Riesz_unit_integrable e he).comp_smul hk.ne' |>.const_mul (k^4)).congr
+      (Eventually.of_forall fun y => (heq y).symm)
+  · simp_rw [heq]
+    rw [integral_const_mul,Measure.integral_comp_smul_of_nonneg
+      (volume : Measure Item14.X) (r155RieszProduct e) k (hR := hk.le),
+      show Module.finrank ℝ Item14.X = 3 by simp [Item14.X],smul_eq_mul]
+    dsimp [k]
+    field_simp [hr.ne']
+
+#print axioms r155_riesz_product_ray
+end HBL.V7.Item50
+end
+
+
+/-! Match the same forced similarity primitive at both endpoints. The
+matching constants are linear in the physical center parameter. -/
+noncomputable section
+open Complex MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+private theorem r161_slope_linear (m y : ℝ) :
+    r148SimilaritySlope m y = (m:ℂ)*r148SimilaritySlope 1 y := by
+  unfold r148SimilaritySlope r148Numerator
+  simp only [Complex.ofReal_one,one_mul,← mul_div_assoc]
+
+theorem r161_primitive_linear (m : ℝ) (C : ℂ) (y : ℝ) :
+    r148SimilarityPrimitive m ((m:ℂ)*C) y = (m:ℂ)*r148SimilarityPrimitive 1 C y := by
+  unfold r148SimilarityPrimitive
+  simp_rw [r161_slope_linear m]
+  rw [intervalIntegral.integral_const_mul,mul_add]
+
+/-- Fix the inner constant using the real monopole moment and read the
+remote constant off this very same similarity primitive. -/
+theorem r161_same_similarity_matching (k : ℝ) :
+    ∃ (C L : ℂ) (D₀ Dinf a b : ℝ), 0 ≤ D₀ ∧ 0 ≤ Dinf ∧ 0 < a ∧ 1 ≤ b ∧
+      (∀ m y : ℝ, 0 < y → y ≤ a →
+        ‖r148SimilarityPrimitive m ((m:ℂ)*C) y-(m:ℂ)*(Real.log y:ℂ)-
+          (m*k:ℝ)+(7*I/2)*(m:ℂ)*(y:ℂ)^2‖ ≤ |m| * D₀*y^4) ∧
+      (∀ m y : ℝ, b ≤ y →
+        ‖r148SimilarityPrimitive m ((m:ℂ)*C) y+(3*m:ℝ)*(Real.log y:ℂ)-(m:ℂ)*L‖ ≤
+          |m| * Dinf/y^2) := by
+  obtain ⟨C,D₀,a,hD₀,ha,h₀⟩ := r153_actual_inner_log_primitive 1 k
+  obtain ⟨L,Dinf,b,hDinf,hb,hinf⟩ := r151_actual_remote_log_primitive 1 C
+  refine ⟨C,L,D₀,Dinf,a,b,hD₀,hDinf,ha,hb,?_,?_⟩
+  · intro m y hy hya
+    have he :
+        r148SimilarityPrimitive m ((m:ℂ)*C) y-(m:ℂ)*(Real.log y:ℂ)-
+            (m*k:ℝ)+(7*I/2)*(m:ℂ)*(y:ℂ)^2 =
+          (m:ℂ)*(r148SimilarityPrimitive 1 C y-(Real.log y:ℂ)-(k:ℂ)+(7*I/2)*(y:ℂ)^2) := by
+      rw [r161_primitive_linear]
+      push_cast
+      ring
+    rw [he,norm_mul,Complex.norm_real,Real.norm_eq_abs]
+    have hh := h₀ y hy hya
+    norm_num at hh
+    exact (mul_le_mul_of_nonneg_left hh (abs_nonneg m)).trans_eq (by ring)
+  · intro m y hy
+    have he :
+        r148SimilarityPrimitive m ((m:ℂ)*C) y+(3*m:ℝ)*(Real.log y:ℂ)-(m:ℂ)*L =
+          (m:ℂ)*(r148SimilarityPrimitive 1 C y+3*(Real.log y:ℂ)-L) := by
+      rw [r161_primitive_linear]
+      push_cast
+      ring
+    rw [he,norm_mul,Complex.norm_real,Real.norm_eq_abs]
+    have hh := hinf y hy
+    norm_num at hh
+    exact (mul_le_mul_of_nonneg_left hh (abs_nonneg m)).trans_eq (by ring)
+
+#print axioms r161_same_similarity_matching
+end HBL.V7.Item50
+end
+
+
+/-! The terminal radiation includes the coefficient determined by the
+remote endpoint of the actual similarity solution. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+private def r162Cut (a r : ℝ) : ℝ := 1-cutoff (r/a)
+
+private def r162Shape (A B : ℝ → ℂ) (a m r : ℝ) : ℂ :=
+  (r*r162Cut a r) • (A r+m • B r)
+
+def r162Radiation (A B : ℝ → ℂ) (a m : ℝ) (x : Item14.X) : ℂ :=
+  r162Shape A B a m ‖x‖
+
+private theorem r162_cut_bounds (a r : ℝ) : 0 ≤ r162Cut a r ∧ r162Cut a r ≤ 1 := by
+  unfold r162Cut cutoff
+  exact ⟨sub_nonneg.mpr (Real.smoothTransition.le_one _),
+    sub_le_self _ (Real.smoothTransition.nonneg _)⟩
+
+private theorem r162_cut_core (a r : ℝ) (ha : 0 < a) (hr : r ≤ a) : r162Cut a r = 1 := by
+  unfold r162Cut
+  rw [cutoff_zero_of_le_one _ ((div_le_one ha).2 hr),sub_zero]
+
+private theorem r162_cut_far (a r : ℝ) (ha : 0 < a) (hr : 2*a ≤ r) : r162Cut a r = 0 := by
+  unfold r162Cut
+  rw [cutoff_one_of_two_le _ ((le_div_iff₀ ha).2 hr),sub_self]
+
+private theorem r162_shape_joint (A B : ℝ → ℂ) (hA : Continuous A) (hB : Continuous B) (a : ℝ) :
+    Continuous (fun p : ℝ×ℝ => r162Shape A B a p.1 p.2) := by
+  have hk : Continuous (r162Cut a) :=
+    continuous_const.sub (cutoff_contDiff_infty.continuous.comp (continuous_id.div_const a))
+  unfold r162Shape
+  exact (continuous_snd.mul (hk.comp continuous_snd)).smul
+    ((hA.comp continuous_snd).add (continuous_fst.smul (hB.comp continuous_snd)))
+
+private def r162Center (A B : ℝ → ℂ) (a m : ℝ) : ℝ :=
+  (4*Real.pi*hartreeKappa)*(∫ r in (0:ℝ)..(2*a), ‖r162Shape A B a m r‖^4)
+
+private theorem r162_center_continuous (A B : ℝ → ℂ) (hA : Continuous A) (hB : Continuous B) (a : ℝ) :
+    Continuous (r162Center A B a) := by
+  have h : Continuous (fun p : ℝ × ℝ => ‖r162Shape A B a p.1 p.2‖^4) :=
+    (r162_shape_joint A B hA hB a).norm.pow 4
+  exact (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (μ := volume) (f := fun m r => ‖r162Shape A B a m r‖^4) h 0 (2*a)).const_mul _
+
+private theorem r162_center_representation (A B : ℝ → ℂ) (hA : Continuous A) (hB : Continuous B)
+    (a m : ℝ) (ha : 0 < a) :
+    r162Center A B a m = hartreeKappa*∫ y : Item14.X, Item14.densityRow (r162Radiation A B a m) 0 y := by
+  let f : ℝ → ℝ := fun r => ‖r162Shape A B a m r‖^4
+  have hf : Continuous f :=
+    ((r162_shape_joint A B hA hB a).comp (continuous_const.prodMk continuous_id)).norm.pow 4
+  have hi : IntegrableOn f (Ioc (0:ℝ) (2*a)) :=
+    (hf.continuousOn.integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
+  have hind : (Ioi (0:ℝ)).indicator f = (Ioc (0:ℝ) (2*a)).indicator f := by
+    funext r
+    by_cases hr : 0 < r
+    · rw [indicator_of_mem (show r ∈ Ioi (0:ℝ) from hr)]
+      by_cases h : r ≤ 2*a
+      · rw [indicator_of_mem (show r ∈ Ioc (0:ℝ) (2*a) from ⟨hr,h⟩)]
+      · rw [indicator_of_notMem (show r ∉ Ioc (0:ℝ) (2*a) from fun hh => h hh.2)]
+        simp [f,r162Shape,r162_cut_far a r ha (le_of_lt (lt_of_not_ge h))]
+    · rw [indicator_of_notMem (show r ∉ Ioi (0:ℝ) from hr),
+        indicator_of_notMem (show r ∉ Ioc (0:ℝ) (2*a) from fun hh => hr hh.1)]
+  have hi' : IntegrableOn f (Ioi (0:ℝ)) := by
+    rw [← integrable_indicator_iff measurableSet_Ioi,hind,integrable_indicator_iff measurableSet_Ioc]
+    exact hi
+  have hh := (r53_origin_density f hi').2
+  have hI : (∫ r in Ioi (0:ℝ), f r) = ∫ r in (0:ℝ)..2*a, f r := by
+    rw [intervalIntegral.integral_of_le (by positivity : 0 ≤ 2*a),
+      ← integral_indicator measurableSet_Ioi,← integral_indicator measurableSet_Ioc,hind]
+  change _ = hartreeKappa*∫ y : Item14.X, physicalHartreeKernel (y-0)*f ‖y‖
+  simp_rw [sub_zero,hh,hI]
+  unfold r162Center
+  ring
+
+private theorem r162_center_zero_pos (A B : ℝ → ℂ) (hA : Continuous A) (hB : Continuous B)
+    (a : ℝ) (ha : 0 < a) (hAz : ∀ r ∈ Ioo (a/2) a, ‖A r‖ > 1/4) :
+    0 < r162Center A B a 0 := by
+  let f : ℝ → ℝ := fun r => ‖r162Shape A B a 0 r‖^4
+  have hf : Continuous f :=
+    ((r162_shape_joint A B hA hB a).comp (continuous_const.prodMk continuous_id)).norm.pow 4
+  let μ : Measure ℝ := volume.restrict (Ioc (0:ℝ) (2*a))
+  have hi : Integrable f μ :=
+    (hf.continuousOn.integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
+  have hs : MeasurableSet (Function.support f) :=
+    (measurableSet_singleton (0:ℝ)).compl.preimage hf.measurable
+  have hmass : 0 < μ (Function.support f) := by
+    dsimp [μ]
+    rw [Measure.restrict_apply hs]
+    apply lt_of_lt_of_le (b := volume (Ioo (a/2) a))
+    · rw [Real.volume_Ioo]
+      exact ENNReal.ofReal_pos.mpr (by linarith)
+    · apply measure_mono
+      intro r hr
+      have hp : 0 < r := (by linarith : 0 < a/2).trans hr.1
+      have hAne : A r ≠ 0 := norm_pos_iff.mp ((by norm_num : (0:ℝ)<1/4).trans (hAz r hr))
+      refine ⟨?_,⟨hp,by linarith [hr.2]⟩⟩
+      change f r ≠ 0
+      dsimp [f,r162Shape]
+      simp only [r162_cut_core a r ha hr.2.le,mul_one,zero_mul,add_zero,norm_mul,
+        Complex.norm_real,Real.norm_of_nonneg hp.le]
+      exact pow_ne_zero _ (mul_ne_zero hp.ne' (norm_ne_zero_iff.mpr hAne))
+  have hpos : 0 < ∫ r, f r ∂μ := by
+    exact (integral_pos_iff_support_of_nonneg (fun r => by dsimp [f]; positivity) hi).2 hmass
+  unfold r162Center
+  rw [intervalIntegral.integral_of_le (by positivity : 0 ≤ 2*a)]
+  have hk : 0 < hartreeKappa := by unfold hartreeKappa; positivity
+  exact mul_pos (by positivity) hpos
+
+private theorem r162_center_one_lt (A B : ℝ → ℂ) (hA : Continuous A) (hB : Continuous B)
+    (a : ℝ) (ha : 0 < a) (ha' : 2*a ≤ 1/4)
+    (hAb : ∀ r ∈ Icc (0:ℝ) (2*a), ‖A r‖+‖B r‖ ≤ 1) : r162Center A B a 1 < 1 := by
+  have hf : Continuous (fun r => ‖r162Shape A B a 1 r‖^4) :=
+    ((r162_shape_joint A B hA hB a).comp (continuous_const.prodMk continuous_id)).norm.pow 4
+  have hb (r : ℝ) (hr : r ∈ Icc (0:ℝ) (2*a)) : ‖r162Shape A B a 1 r‖^4 ≤ (1/4:ℝ)^4 := by
+    have hk := r162_cut_bounds a r
+    apply pow_le_pow_left₀ (norm_nonneg _) _ 4
+    rw [r162Shape,norm_smul,Real.norm_of_nonneg (mul_nonneg hr.1 hk.1),one_smul]
+    calc
+      _ ≤ (r*r162Cut a r)*1 :=
+        mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (hAb r hr)) (mul_nonneg hr.1 hk.1)
+      _ ≤ r := by rw [mul_one]; exact mul_le_of_le_one_right hr.1 hk.2
+      _ ≤ 1/4 := hr.2.trans ha'
+  have hI : (∫ r in (0:ℝ)..(2*a), ‖r162Shape A B a 1 r‖^4) ≤ (1/4:ℝ)^5 := by
+    have h := intervalIntegral.integral_mono_on (by positivity : (0:ℝ) ≤ 2*a)
+      (hf.intervalIntegrable (μ := volume) _ _) intervalIntegrable_const hb
+    apply h.trans
+    rw [intervalIntegral.integral_const,sub_zero,smul_eq_mul,pow_succ]
+    nlinarith only [mul_le_mul_of_nonneg_right ha' (by norm_num : 0 ≤ (1/4:ℝ)^4)]
+  have hκ : (4*Real.pi*hartreeKappa) = 12/Real.pi := by
+    unfold hartreeKappa
+    field_simp [Real.pi_ne_zero]
+    ring
+  rw [r162Center,hκ]
+  apply (mul_le_mul_of_nonneg_left hI (by positivity)).trans_lt
+  rw [div_mul_eq_mul_div]
+  apply (div_lt_iff₀ Real.pi_pos).2
+  nlinarith [Real.pi_gt_three]
+
+theorem r162_calibrate_affine_radiation (A B : ℝ → ℂ) (hA : Continuous A) (hB : Continuous B)
+    (hA0 : ‖A 0‖ = 1/2) (hB0 : B 0 = 0) :
+    ∃ a > 0, ∃ m ∈ Ioo (0:ℝ) 1,
+      m = hartreeKappa*∫ y : Item14.X, Item14.densityRow (r162Radiation A B a m) 0 y ∧
+      ∀ x : Item14.X, ‖x‖ ≤ a →
+        r162Radiation A B a m x = ‖x‖ • (A ‖x‖+m • B ‖x‖) := by
+  have hAn : ∀ᶠ r in 𝓝 (0:ℝ), ‖A r‖ ∈ Ioo (1/4:ℝ) (3/4) := by
+    exact hA.norm.continuousAt.eventually
+      (Ioo_mem_nhds (by change (1/4:ℝ) < ‖A 0‖; rw [hA0]; norm_num) (by change ‖A 0‖ < (3/4:ℝ); rw [hA0]; norm_num))
+  have hBn : ∀ᶠ r in 𝓝 (0:ℝ), ‖B r‖ < 1/4 :=
+    hB.norm.continuousAt.eventually (Iio_mem_nhds (by change ‖B 0‖ < (1/4:ℝ); rw [hB0,norm_zero]; norm_num))
+  have h := hAn.and hBn
+  obtain ⟨ε,hε,he⟩ := Metric.mem_nhds_iff.1 h
+  let a := min (ε/4) (1/8)
+  have ha : 0 < a := lt_min (by positivity) (by norm_num)
+  have ha' : 2*a ≤ 1/4 := by have h := min_le_right (ε/4) (1/8:ℝ); dsimp [a]; linarith
+  have hn (r : ℝ) (hr : r ∈ Icc (0:ℝ) (2*a)) : ‖A r‖ ∈ Ioo (1/4:ℝ) (3/4) ∧ ‖B r‖ < 1/4 := by
+    apply he
+    rw [Metric.mem_ball,Real.dist_eq,sub_zero,abs_of_nonneg hr.1]
+    have hh : a ≤ ε/4 := min_le_left _ _
+    linarith [hr.2]
+  let g : ℝ → ℝ := fun m => m-r162Center A B a m
+  have hc : Continuous g := continuous_id.sub (r162_center_continuous A B hA hB a)
+  have h0 : g 0 < 0 := sub_neg.mpr (r162_center_zero_pos A B hA hB a ha (fun r hr =>
+    (hn r ⟨by linarith [hr.1],by linarith [hr.2]⟩).1.1))
+  have h1 : 0 < g 1 := sub_pos.mpr (r162_center_one_lt A B hA hB a ha ha' (fun r hr =>
+    by have hn' := hn r hr; linarith [hn'.1.2,hn'.2]))
+  obtain ⟨m,hm,hgm⟩ := intermediate_value_Icc (by norm_num : (0:ℝ) ≤ 1) hc.continuousOn
+    (show (0:ℝ) ∈ Icc (g 0) (g 1) from ⟨h0.le,h1.le⟩)
+  have hm0 : 0 < m := lt_of_le_of_ne hm.1 (fun h => h0.ne (h.symm ▸ hgm))
+  have hm1 : m < 1 := lt_of_le_of_ne hm.2 (fun h => h1.ne' (h ▸ hgm))
+  refine ⟨a,ha,m,⟨hm0,hm1⟩,?_,?_⟩
+  · exact (sub_eq_zero.mp hgm).trans (r162_center_representation A B hA hB a m ha)
+  · intro x hx
+    simp only [r162Radiation,r162Shape,r162_cut_core a ‖x‖ ha hx,mul_one]
+
+private def r162Base (r : ℝ) : ℂ :=
+  Complex.I*((1/2:ℝ)-r^2/32+(Real.pi/60)*r^3 : ℝ)
+
+private def r162SimilarityRadiation (L : ℂ) (r : ℝ) : ℂ :=
+  Complex.I*(-(Real.pi/8)*r/6+(3*Real.pi/1280)*r^3 : ℝ)+
+    (r:ℂ)^4*(-(Complex.I/120)*L)+(Complex.I/40)*((r^3*(r*Real.log r):ℝ):ℂ)
+
+theorem r162_calibrated_similarity_radiation (L : ℂ) :
+    ∃ a > 0, ∃ m ∈ Ioo (0:ℝ) 1,
+      m = hartreeKappa*∫ y : Item14.X,
+        Item14.densityRow (r162Radiation r162Base (r162SimilarityRadiation L) a m) 0 y ∧
+      ∀ x : Item14.X, ‖x‖ ≤ a →
+        r162Radiation r162Base (r162SimilarityRadiation L) a m x =
+          ‖x‖ • (r162Base ‖x‖+m • r162SimilarityRadiation L ‖x‖) := by
+  apply r162_calibrate_affine_radiation
+  · unfold r162Base
+    fun_prop
+  · have hlog := (continuous_id.pow 3).mul Real.continuous_mul_log
+    unfold r162SimilarityRadiation
+    exact ((continuous_const.mul (Complex.continuous_ofReal.comp (by fun_prop))).add
+      (((Complex.continuous_ofReal.comp continuous_id).pow 4).mul continuous_const)).add
+        (continuous_const.mul (Complex.continuous_ofReal.comp hlog))
+  · norm_num [r162Base,norm_mul,Complex.norm_I]
+  · norm_num [r162SimilarityRadiation]
+
+#print axioms r162_calibrated_similarity_radiation
+end HBL.V7.Item50
+end
+
+
+/-! Exact physical logarithmic and polynomial jets on the outer side
+of the similarity transition. -/
+noncomputable section
+open Complex
+namespace HBL.V7.Item50
+
+def r171RadialComplexLap (f : ℝ → ℂ) (r : ℝ) : ℂ :=
+  deriv (deriv f) r+(2/(r:ℂ))*deriv f r
+
+private def r171LogRow (n : ℕ) (D E : ℂ) (r : ℝ) : ℂ :=
+  (r:ℂ)^n*(D*(Real.log r:ℂ)+E)
+
+private def r171LogLinear (n : ℕ) (D E : ℂ) (r : ℝ) : ℂ :=
+  (n:ℂ)*(D*(Real.log r:ℂ)+E)+D
+
+private theorem r171_pow_div (n : ℕ) (hn : 1 ≤ n) (r : ℝ) (hr : 0 < r) :
+    (r:ℂ)^(n-1) = (r:ℂ)^n/(r:ℂ) := by
+  have h := Nat.sub_add_cancel hn
+  apply (eq_div_iff (Complex.ofReal_ne_zero.mpr hr.ne')).2
+  rw [← pow_succ,h]
+
+private theorem r171_log_coeff_deriv (D E : ℂ) (r : ℝ) (hr : 0 < r) :
+    HasDerivAt (fun r : ℝ => D*(Real.log r:ℂ)+E) (D/(r:ℂ)) r := by
+  simpa only [Complex.ofReal_inv,div_eq_mul_inv] using
+    (((Real.hasDerivAt_log hr.ne').ofReal_comp).const_mul D).add_const E
+
+private theorem r171_log_row_deriv (n : ℕ) (hn : 1 ≤ n) (D E : ℂ) (r : ℝ) (hr : 0 < r) :
+    HasDerivAt (r171LogRow n D E) ((r:ℂ)^n/(r:ℂ)*r171LogLinear n D E r) r := by
+  unfold r171LogRow r171LogLinear
+  apply ((r147_pow_deriv r n).mul (r171_log_coeff_deriv D E r hr)).congr_deriv
+  rw [r171_pow_div n hn r hr]
+  ring
+
+private theorem r171_pow_div_deriv (n : ℕ) (hn : 1 ≤ n) (r : ℝ) (hr : 0 < r) :
+    HasDerivAt (fun r : ℝ => (r:ℂ)^n/(r:ℂ)) (((n:ℂ)-1)*(r:ℂ)^n/(r:ℂ)^2) r := by
+  have hz := Complex.ofReal_ne_zero.mpr hr.ne'
+  apply ((r147_pow_deriv r n).div (r147_cast_deriv r) hz).congr_deriv
+  rw [r171_pow_div n hn r hr]
+  field_simp [hz]
+
+private theorem r171_log_row_laplacian (n : ℕ) (hn : 1 ≤ n) (D E : ℂ) (r : ℝ) (hr : 0 < r) :
+    r171RadialComplexLap (r171LogRow n D E) r =
+      (r:ℂ)^n/(r:ℂ)^2*((n:ℂ)*((n:ℂ)+1)*(D*(Real.log r:ℂ)+E)+(2*(n:ℂ)+1)*D) := by
+  have hz := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hA : HasDerivAt (r171LogLinear n D E) ((n:ℂ)*(D/(r:ℂ))) r := by
+    unfold r171LogLinear
+    exact ((r171_log_coeff_deriv D E r hr).const_mul (n:ℂ)).add_const D
+  have hB := (r171_pow_div_deriv n hn r hr).mul hA
+  have hEq : deriv (r171LogRow n D E) =ᶠ[nhds r]
+      ((fun x : ℝ => (x:ℂ)^n/(x:ℂ)) * r171LogLinear n D E) := by
+    filter_upwards [Ioi_mem_nhds hr] with x hx
+    exact (r171_log_row_deriv n hn D E x hx).deriv
+  have hB' := hB.congr_of_eventuallyEq hEq
+  unfold r171RadialComplexLap
+  rw [hB'.deriv,(r171_log_row_deriv n hn D E r hr).deriv]
+  unfold r171LogLinear
+  field_simp [hz]
+  ring
+
+def r171OuterW5 (m : ℝ) (B₅ : ℂ) : ℝ → ℂ :=
+  r171LogRow 5 (I*(m:ℂ)/40) B₅
+
+def r171OuterH3 (m : ℝ) (B₅ : ℂ) : ℝ → ℂ :=
+  r171LogRow 3 (3*(m:ℂ)/4) (2*(m:ℂ)/5-30*I*B₅)
+
+def r171OuterQ1 (m : ℝ) (B₅ : ℂ) : ℝ → ℂ :=
+  r171LogRow 1 (-9*I*(m:ℂ)/2) (-103*I*(m:ℂ)/20-180*B₅)
+
+theorem r171_outer_first_jet (m : ℝ) (B₅ : ℂ) (r : ℝ) (hr : 0 < r) :
+    -I*r171RadialComplexLap (r171OuterW5 m B₅) r+(m:ℂ)*(r:ℂ)^3/8 =
+      r171OuterH3 m B₅ r := by
+  rw [r171OuterW5,r171_log_row_laplacian 5 (by decide) _ _ r hr]
+  unfold r171OuterH3 r171LogRow
+  norm_num
+  field_simp [Complex.ofReal_ne_zero.mpr hr.ne']
+  ring_nf
+  simp [Complex.I_sq]
+  ring
+
+theorem r171_outer_second_jet (m : ℝ) (B₅ : ℂ) (r : ℝ) (hr : 0 < r) :
+    (-I/2)*(r171RadialComplexLap (r171OuterH3 m B₅) r+(m:ℂ)*(r:ℂ)/4) =
+      r171OuterQ1 m B₅ r := by
+  rw [r171OuterH3,r171_log_row_laplacian 3 (by decide) _ _ r hr]
+  unfold r171OuterQ1 r171LogRow
+  norm_num
+  field_simp [Complex.ofReal_ne_zero.mpr hr.ne']
+  ring_nf
+  simp [Complex.I_sq]
+  ring
+
+theorem r171_outer_laplacian_jet (m : ℝ) (B₅ : ℂ) (r : ℝ) (hr : 0 < r) :
+    r171RadialComplexLap (r171OuterQ1 m B₅) r =
+      (-9*I*(m:ℂ)*(Real.log r:ℂ)-119*I*(m:ℂ)/5-360*B₅)/(r:ℂ) := by
+  rw [r171OuterQ1,r171_log_row_laplacian 1 (by decide) _ _ r hr]
+  norm_num
+  field_simp [Complex.ofReal_ne_zero.mpr hr.ne']
+  ring
+
+#print axioms r171_outer_first_jet
+#print axioms r171_outer_second_jet
+#print axioms r171_outer_laplacian_jet
 end HBL.V7.Item50
 end
 
