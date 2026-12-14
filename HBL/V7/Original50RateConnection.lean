@@ -11068,3 +11068,1175 @@ theorem r171_outer_laplacian_jet (m : ℝ) (B₅ : ℂ) (r : ℝ) (hr : 0 < r) :
 end HBL.V7.Item50
 end
 
+
+
+/-! A derivative bound for the actual affine reconstruction from the
+weighted integrability of its original-source equation. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+set_option maxHeartbeats 1800000 in
+theorem r175_second_profile_with_log_inputs (f : ℝ → ℝ) (hf : Continuous f) (h0 : f 0 = 0)
+    (D : ℝ) (hD : 0 ≤ D) (hb : ∀ r > 0, |f r| ≤ D ∧ |f r| ≤ D/r) :
+    ∃ q : ℝ → ℝ, Continuous q ∧ q 0 = 0 ∧
+      (∀ r > 0, DifferentiableAt ℝ q r ∧ DifferentiableAt ℝ (deriv q) r ∧
+        hPlusApply q r = f r) ∧
+      MemLp (fun r => weightedGreenDecay r*q r) 2 halfLineMeasure ∧
+      (∃ a d C : ℝ, Tendsto (fun r => q r-r99SecondProfileModel f r-a*r) atTop (𝓝 d) ∧
+        ∀ r > 2, |deriv q r-deriv (r99SecondProfileModel f) r| ≤ C) := by
+  let p := r99SecondProfileModel f
+  let g : ℝ → ℝ := fun r => 3*potential r*p r+nonlocalApply p r
+  have he := r99_model_equation f hf
+  have hp : Continuous p :=
+    continuous_iff_continuousAt.mpr fun r => (he.2.1 r).continuousAt
+  have hpw := r102_model_weighted_memLp f hf D hD (r99_model_bound f hf h0 D hD hb)
+  have hg : Continuous g :=
+    (((continuous_const.mul potential_continuous).mul hp).add
+      (nonlocalApply_continuous_of_weighted_memLp p hpw))
+  let σ : ℝ := 7/4
+  have hlocal (v : ℝ → ℝ) (hv : Continuous v)
+      (hvw : MemLp (fun r => weightedGreenDecay r*v r) 2 halfLineMeasure) :
+      InWeightedL2 σ (fun r => 3*potential r*v r) := by
+    have hi : MemLp (fun r => ‖9*(weightedGreenDecay r*v r)‖) 2 halfLineMeasure :=
+      (hvw.const_mul (9:ℝ)).norm
+    unfold InWeightedL2
+    refine hi.mono' (((affineJapaneseWeight_continuous σ).mul
+      ((continuous_const.mul potential_continuous).mul hv)).aestronglyMeasurable.restrict) ?_
+    filter_upwards with r
+    have hw : 0 ≤ affineJapaneseWeight σ r := by unfold affineJapaneseWeight; positivity
+    have hwm : affineJapaneseWeight σ r ≤ 1+r^2 := by
+      unfold affineJapaneseWeight σ
+      calc
+        _ ≤ (1+r^2)^(1:ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le (by linarith [sq_nonneg r]) (by norm_num)
+        _ = _ := Real.rpow_one _
+    have hp0 : 0 ≤ potential r := by unfold potential; positivity
+    change ‖affineJapaneseWeight σ r * (3*potential r*v r)‖ ≤
+      ‖9*(weightedGreenDecay r*v r)‖
+    rw [norm_mul,Real.norm_of_nonneg hw]
+    calc
+      _ ≤ (1+r^2)*‖3*potential r*v r‖ :=
+        mul_le_mul_of_nonneg_right hwm (norm_nonneg _)
+      _ = _ := by
+        rw [norm_mul,Real.norm_of_nonneg (mul_nonneg (by norm_num) hp0)]
+        unfold potential weightedGreenDecay
+        rw [norm_mul,norm_mul,Real.norm_of_nonneg (by norm_num : 0 ≤ (9:ℝ)),
+          Real.norm_of_nonneg (by positivity : 0 ≤ (1+r^2)⁻¹)]
+        field_simp; ring
+  have hgl := hlocal p hp hpw
+  have hgn : InWeightedL2 σ (nonlocalApply p) :=
+    general_nonlocal_source_weighted σ (by norm_num [σ]) p hpw
+  have hgw : InWeightedL2 σ g := by
+    unfold InWeightedL2 at *
+    have heq : (fun r => affineJapaneseWeight σ r * g r) =
+        (fun r => affineJapaneseWeight σ r*(3*potential r*p r)) +
+          (fun r => affineJapaneseWeight σ r*nonlocalApply p r) := by
+      funext r
+      simp only [g,mul_add,Pi.add_apply]
+    rw [heq]
+    exact hgl.add hgn
+  have hz : InWeightedL2 σ (fun _ : ℝ => (0:ℝ)) := by
+    unfold InWeightedL2
+    simp only [mul_zero]
+    exact MemLp.zero
+  obtain ⟨_,u,_,_,_,hu,_,hdu⟩ := exists_actualInner_classical_affine
+    σ (by norm_num [σ]) (by norm_num [σ]) g (fun _ => 0)
+    hgw hz hg continuous_const
+  have huw := hu.2.2.1 2 (by norm_num)
+  have hweight : affineJapaneseWeight (-2) = weightedGreenDecay := by
+    funext r
+    rw [affineJapaneseWeight,weightedGreenDecay,show (-2:ℝ)/2 = -1 by norm_num,
+      Real.rpow_neg_one]
+  unfold InWeightedL2 at huw
+  rw [hweight] at huw
+  let W : ℝ → ℝ := fun r => -(3*potential r*u r+nonlocalApply u r+g r)
+  have hWu : InWeightedL2 σ W := by
+    have h1 := hlocal u hu.1 huw
+    have h2 := general_nonlocal_source_weighted σ (by norm_num [σ]) u huw
+    unfold InWeightedL2 at h1 h2 hgw ⊢
+    have hEq : (fun r => affineJapaneseWeight σ r*W r) =
+      -((fun r => affineJapaneseWeight σ r*(3*potential r*u r))+
+        (fun r => affineJapaneseWeight σ r*nonlocalApply u r)+
+        (fun r => affineJapaneseWeight σ r*g r)) := by
+      funext r
+      simp only [W,Pi.add_apply,Pi.neg_apply]
+      ring
+    rw [hEq]
+    exact ((h1.add h2).add hgw).neg
+  have hWc : Continuous W :=
+    (((continuous_const.mul potential_continuous).mul hu.1).add
+      (nonlocalApply_continuous_of_weighted_memLp u huw) |>.add hg).neg
+  have hWi : IntegrableOn W (Ioi (0:ℝ)) :=
+    weightedSource_integrable σ (by norm_num [σ]) W hWu
+  have hWDeriv (r : ℝ) (hr : 0 < r) : HasDerivAt (deriv u) (W r) r := by
+    have e := (hdu r hr).2.2.2.2.1
+    unfold hPlusApply at e
+    apply (hdu r hr).2.1.hasDerivAt.congr_deriv
+    change _ = -(3*potential r*u r+nonlocalApply u r+g r)
+    linarith
+  refine ⟨fun r => p r+u r,hp.add hu.1,?_,?_,?_,?_⟩
+  · change p 0+u 0=0
+    rw [show p 0=0 from he.1,hu.2.1,add_zero]
+  · intro r hr
+    have hu' := hdu r hr
+    have hp' (y : ℝ) : DifferentiableAt ℝ p y := (he.2.1 y).differentiableAt
+    have hpd (y : ℝ) : DifferentiableAt ℝ (deriv p) y := (he.2.2 y).differentiableAt
+    have hd₁ := (hp' r).add hu'.1
+    have hd₂ : DifferentiableAt ℝ (deriv (fun y => p y+u y)) r := by
+      apply ((hpd r).add hu'.2.1).congr_of_eventuallyEq
+      filter_upwards [Ioi_mem_nhds hr] with y hy
+      exact ((hp' y).hasDerivAt.add (hdu y hy).1.hasDerivAt).deriv
+    refine ⟨hd₁,hd₂,?_⟩
+    have hi := nonlocalApply_integrable_of_weighted_memLp p hpw hr.le
+    have hj := nonlocalApply_integrable_of_weighted_memLp u huw hr.le
+    rw [HBL.V7.Item19RadialReturn.hPlus_add_positive p u hr (fun y _ => hp' y)
+      (fun y hy => (hdu y hy).1) (hpd r) hu'.2.1 hi hj,hu'.2.2.2.2.1]
+    change -deriv (deriv p) r - 3*potential r*p r - nonlocalApply p r + g r = f r
+    rw [(he.2.2 r).deriv]
+    unfold g
+    ring
+  · have hs : (fun r => weightedGreenDecay r*(p r+u r)) =
+        (fun r => weightedGreenDecay r*p r)+(fun r => weightedGreenDecay r*u r) := by
+      funext r
+      rw [Pi.add_apply,mul_add]
+    rw [hs]
+    exact hpw.add huw
+  · obtain ⟨d,hd⟩ := hu.2.2.2
+    let C := |deriv u 2|+(∫ r in Ioi (0:ℝ), |W r|)
+    refine ⟨HBL.Profile.ActualInner.actualPlusCharge g,d,C,?_,?_⟩
+    · apply hd.congr'
+      filter_upwards with r
+      change _ = (p r+u r)-p r-_
+      ring
+    · intro r hr
+      have hp' (x : ℝ) : DifferentiableAt ℝ p x := (he.2.1 x).differentiableAt
+      have hu' := (hdu r (by linarith)).1
+      change |deriv (fun x => p x+u x) r-deriv p r| ≤ C
+      rw [((hp' r).hasDerivAt.fun_add hu'.hasDerivAt).deriv,add_sub_cancel_left]
+      have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (f := deriv u) (f' := W) (a := (2:ℝ)) (b := r)
+        (fun x hx => hWDeriv x (lt_of_lt_of_le (by norm_num) ((uIcc_of_le hr.le ▸ hx).1)))
+        (hWc.intervalIntegrable 2 r)
+      have hbd : |deriv u r-deriv u 2| ≤ ∫ x in Ioi (0:ℝ), |W x| := by
+        rw [← hFTC,← Real.norm_eq_abs]
+        apply (intervalIntegral.norm_integral_le_integral_norm hr.le).trans
+        rw [intervalIntegral.integral_of_le hr.le]
+        exact setIntegral_mono_set hWi.abs (Eventually.of_forall fun _ => abs_nonneg _)
+          (Eventually.of_forall fun _ hx => (by norm_num : (0:ℝ)<2).trans hx.1)
+      have hs := abs_add_le (deriv u r-deriv u 2) (deriv u 2)
+      rw [sub_add_cancel] at hs
+      exact hs.trans ((add_le_add hbd le_rfl).trans_eq (add_comm _ _))
+
+#print axioms r175_second_profile_with_log_inputs
+end HBL.V7.Item50
+end
+
+
+
+/-! The free part of the real second profile grows logarithmically
+after undoing the radial conjugation. -/
+noncomputable section
+open Set MeasureTheory Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+private theorem r115_first_primitive_log_bound (f : ℝ → ℝ) (hf : Continuous f)
+    (D : ℝ) (hD : 0 ≤ D) (hq : ∀ r ≥ 0, ‖f r‖ ≤ D)
+    (ht : ∀r > 0, ‖f r‖ ≤ D/r) (s : ℝ) (hs : 0 ≤ s) :
+    ‖r99Primitive f s‖ ≤ D*(1+Real.log (max 1 s)) := by
+  have hsmall (r : ℝ) (hr : 0 ≤ r) : ‖r99Primitive f r‖ ≤ D*r := by
+    have h := r52_outer_primitive_bound (ContinuousLinearMap.id ℝ ℝ) f r 0 D hr
+      (by norm_num) (hf.intervalIntegrable _ _)
+      (fun y hy => by simpa only [Real.rpow_zero,mul_one] using hq y hy.1)
+    simpa only [r52OuterPrimitive,r99Primitive,ContinuousLinearMap.id_apply,
+      ContinuousLinearMap.norm_id,one_mul,zero_add,Real.rpow_one,div_one] using h
+  by_cases hs1 : s ≤ 1
+  · rw [max_eq_left hs1,Real.log_one,add_zero,mul_one]
+    exact (hsmall s hs).trans (mul_le_of_le_one_right hD hs1)
+  · have h1 : 1 ≤ s := (lt_of_not_ge hs1).le
+    have h1s : IntervalIntegrable (fun x : ℝ => D/x) volume 1 s := by
+      apply ContinuousOn.intervalIntegrable
+      rw [uIcc_of_le h1]
+      exact continuousOn_const.div continuousOn_id (fun x hx => (zero_lt_one.trans_le hx.1).ne')
+    have htail : ‖∫ y in (1:ℝ)..s, f y‖ ≤ D*Real.log s := by
+      calc
+        _ ≤ ∫ y in (1:ℝ)..s, ‖f y‖ := intervalIntegral.norm_integral_le_integral_norm h1
+        _ ≤ ∫ y in (1:ℝ)..s, D/y :=
+          intervalIntegral.integral_mono_on h1 (hf.intervalIntegrable _ _).norm h1s
+            (fun y hy => ht y (zero_lt_one.trans_le hy.1))
+        _ = _ := by
+          simp_rw [div_eq_mul_inv]
+          rw [intervalIntegral.integral_const_mul,
+            integral_inv_of_pos zero_lt_one (zero_lt_one.trans_le h1),div_one]
+    rw [max_eq_right h1, r99Primitive,
+      ← intervalIntegral.integral_add_adjacent_intervals (hf.intervalIntegrable (0:ℝ) 1)
+        (hf.intervalIntegrable 1 s)]
+    exact (norm_add_le _ _).trans
+      ((add_le_add ((hsmall 1 zero_le_one).trans_eq (mul_one D)) htail).trans_eq (by ring))
+
+theorem r115_second_model_log_bound (f : ℝ → ℝ) (hf : Continuous f)
+    (D : ℝ) (hD : 0 ≤ D) (h0 : f 0 = 0)
+    (hb : ∀ r > 0, |f r| ≤ D ∧ |f r| ≤ D/r) (r : ℝ) (hr : 1 ≤ r) :
+    |r99SecondProfileModel f r| ≤ D*r*(1+Real.log r) := by
+  have hq (s : ℝ) (hs : 0 ≤ s) : ‖f s‖ ≤ D := by
+    rcases hs.eq_or_lt with hz | hs
+    · simpa only [← hz,h0,norm_zero] using hD
+    · rw [Real.norm_eq_abs]
+      exact (hb s hs).1
+  have ht (s : ℝ) (hs : 0 < s) : ‖f s‖ ≤ D/s := by
+    rw [Real.norm_eq_abs]
+    exact (hb s hs).2
+  have hcont : Continuous (r99Primitive f) :=
+    continuous_iff_continuousAt.mpr (fun s => (r99_primitive_deriv f hf s).continuousAt)
+  have hbound (s : ℝ) (hs : s ∈ Icc (0:ℝ) r) :
+      ‖r99Primitive f s‖ ≤ D*(1+Real.log r) := by
+    refine (r115_first_primitive_log_bound f hf D hD hq ht s hs.1).trans ?_
+    apply mul_le_mul_of_nonneg_left _ hD
+    exact add_le_add le_rfl
+      (Real.log_le_log (zero_lt_one.trans_le (le_max_left _ _)) (max_le hr hs.2))
+  have hi := hcont.intervalIntegrable (μ := volume) (0:ℝ) r
+  have hr0 : 0 ≤ r := zero_le_one.trans hr
+  rw [r99SecondProfileModel,r99Primitive,abs_neg,← Real.norm_eq_abs]
+  calc
+    _ ≤ ∫ s in (0:ℝ)..r, ‖r99Primitive f s‖ := intervalIntegral.norm_integral_le_integral_norm hr0
+    _ ≤ ∫ _ : ℝ in (0:ℝ)..r, D*(1+Real.log r) :=
+      intervalIntegral.integral_mono_on hr0 hi.norm intervalIntegrable_const hbound
+    _ = _ := by rw [intervalIntegral.integral_const,sub_zero,smul_eq_mul]; ring
+
+#print axioms r115_second_model_log_bound
+end HBL.V7.Item50
+end
+
+
+/-! The real quadratic profile from the actual nonlocal source has a
+logarithmic far-field envelope and a matching first derivative bound. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.AffineTail HBL.Modulation.Monopole
+
+set_option maxHeartbeats 1500000 in
+theorem r116_actual_second_profile_log :
+    ∃ q : ℝ → ℝ, Continuous q ∧ q 0 = 0 ∧
+      (∀ r > 0, DifferentiableAt ℝ q r ∧ DifferentiableAt ℝ (deriv q) r ∧
+        hPlusApply q r = r95SecondProfileSource r) ∧
+      MemLp (fun r => weightedGreenDecay r*q r) 2 halfLineMeasure ∧
+      ∃ K > 0, ∀ r ≥ 3, |q r/r| ≤ K*(1+Real.log r) ∧
+        |deriv q r| ≤ K*(1+Real.log r) := by
+  let f := r103SecondSourceExtension
+  let p := r99SecondProfileModel f
+  have hf : Continuous f := r103_secondSource_continuous
+  have h0 : f 0 = 0 := by simp [f,r103SecondSourceExtension]
+  obtain ⟨D,hD,hb⟩ := r95_second_profile_source_bound
+  have hb' (r : ℝ) (hr : 0 < r) : |f r| ≤ D ∧ |f r| ≤ D/r := by
+    simpa only [f,r103SecondSourceExtension,ite_eq_left hr] using ⟨(hb r hr).1,(hb r hr).2.1⟩
+  have hqsrc (r : ℝ) (hr : 0 ≤ r) : ‖f r‖ ≤ D := by
+    rcases hr.eq_or_lt with h | hp
+    · rw [← h,h0,norm_zero]
+      exact hD.le
+    · rw [Real.norm_eq_abs]
+      exact (hb' r hp).1
+  have htsrc (r : ℝ) (hr : 0 < r) : ‖f r‖ ≤ D/r := by
+    rw [Real.norm_eq_abs]
+    exact (hb' r hr).2
+  obtain ⟨q,hqc,hq0,hq,hw,a,d,C,ht,hd⟩ :=
+    r175_second_profile_with_log_inputs f hf h0 D hD.le hb'
+  let e : ℝ → ℝ := fun r => q r-p r-a*r
+  have hpe := r99_model_equation f hf
+  have hp : Continuous p :=
+    continuous_iff_continuousAt.mpr fun r => (hpe.2.1 r).continuousAt
+  have he : Continuous e := (hqc.sub hp).sub (continuous_const.mul continuous_id)
+  obtain ⟨R,hR⟩ := Metric.tendsto_atTop.mp ht 1 zero_lt_one
+  obtain ⟨M,hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (s := Icc (3:ℝ) (max 3 R)) he.continuousOn
+  let U := |M|+|d|+1
+  have hU : 0 ≤ U := by dsimp [U]; positivity
+  have hu (r : ℝ) (hr : 3 ≤ r) : |e r| ≤ U := by
+    by_cases h : r ≤ max 3 R
+    · have hh := hM r ⟨hr,h⟩
+      rw [← Real.norm_eq_abs]
+      exact hh.trans (by dsimp [U]; linarith [le_abs_self M,abs_nonneg d])
+    · have hh := hR r ((le_max_right 3 R).trans (le_of_lt (lt_of_not_ge h)))
+      change dist (e r) d < 1 at hh
+      rw [Real.dist_eq] at hh
+      have hq : |e r| ≤ |e r-d|+|d| := by simpa only [sub_add_cancel] using abs_add_le (e r-d) d
+      exact hq.trans (by dsimp [U]; linarith [abs_nonneg M])
+  let K := D+|a|+U+|C|+1
+  refine ⟨q,hqc,hq0,fun r hr => ?_,hw,K,by dsimp [K]; positivity,fun r hr => ?_⟩
+  · simpa only [f,r103SecondSourceExtension,ite_eq_left hr] using hq r hr
+  · have hr1 : 1 ≤ r := (by norm_num : (1:ℝ) ≤ 3).trans hr
+    have hr0 : 0 < r := zero_lt_one.trans_le hr1
+    have hl : 1 ≤ 1+Real.log r := by linarith [Real.log_nonneg hr1]
+    have hpb : |p r| ≤ D*r*(1+Real.log r) := r115_second_model_log_bound f hf D hD.le h0 hb' r hr1
+    have hp' : |deriv p r| ≤ D*(1+Real.log r) := by
+      rw [(hpe.2.1 r).deriv,abs_neg]
+      rw [← Real.norm_eq_abs]
+      simpa only [max_eq_right hr1] using r115_first_primitive_log_bound f hf D hD.le hqsrc htsrc r hr0.le
+    have hqa : |q r| ≤ |p r|+|a| * r+|e r| := by
+      rw [show q r = p r+a*r+e r by dsimp [e]; ring]
+      exact (abs_add_le _ _).trans (add_le_add
+        (by simpa only [abs_mul,abs_of_pos hr0] using abs_add_le (p r) (a*r)) le_rfl)
+    have hda : |deriv q r-deriv p r| ≤ |C| :=
+      (hd r (lt_of_lt_of_le (by norm_num : (2:ℝ)<3) hr)).trans (le_abs_self _)
+    have hq' : |deriv q r| ≤ |deriv p r|+|a|+|C| := by
+      have hcomb := abs_add_le (deriv p r) (deriv q r-deriv p r)
+      rw [show deriv p r+(deriv q r-deriv p r) = deriv q r by ring] at hcomb
+      exact (hcomb.trans (add_le_add le_rfl hda)).trans (by linarith [abs_nonneg a])
+    constructor
+    · rw [abs_div,abs_of_pos hr0]
+      apply (div_le_iff₀ hr0).2
+      have hAU : |a| * r ≤ |a| * (1+Real.log r)*r :=
+        mul_le_mul_of_nonneg_right (le_mul_of_one_le_right (abs_nonneg _) hl) hr0.le
+      have hUr : U ≤ U*(1+Real.log r)*r :=
+        (le_mul_of_one_le_right hU hl).trans
+          (le_mul_of_one_le_right (by positivity : 0 ≤ U*(1+Real.log r)) hr1)
+      have hrest : 0 ≤ (|C|+1)*(1+Real.log r)*r := by positivity
+      calc
+        _ ≤ D*r*(1+Real.log r)+|a| * r+U := hqa.trans (add_le_add (add_le_add hpb le_rfl) (hu r hr))
+        _ ≤ K*(1+Real.log r)*r := by dsimp [K]; linarith only [hAU,hUr,hrest]
+    · have hrest : |a|+|C| ≤ (|a|+U+|C|+1)*(1+Real.log r) :=
+        (by linarith : |a|+|C| ≤ (|a|+U+|C|+1)).trans
+          (le_mul_of_one_le_right (by positivity) hl)
+      calc
+        _ ≤ D*(1+Real.log r)+|a|+|C| := hq'.trans (add_le_add (add_le_add hp' le_rfl) le_rfl)
+        _ ≤ K*(1+Real.log r) := by dsimp [K]; linarith only [hrest]
+
+#print axioms r116_actual_second_profile_log
+end HBL.V7.Item50
+end
+
+
+
+/-! The phase source from the actual monopole, the actual first Hartree
+potential, and the explicit scaling profile. The potential is extended at
+the origin by its Cartesian integral. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology ContDiff
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.AffineTail HBL.Modulation.Monopole
+
+private def r119DilationA (r : ℝ) : ℝ :=
+  deriv monopoleLogModel r + monopoleAffineSlope * deriv model r +
+    halfLineGreenTail monopoleRemainderSource r - r92A r / 2
+
+private theorem r119_dilationA_eq {r : ℝ} (hr : 0 < r) :
+    r119DilationA r = dilationGenerator r92A r := by
+  have he := (r92_A_eventuallyEq hr).deriv_eq
+  unfold r119DilationA
+  rw [r92_A_eq hr.ne',← monopoleRadialProfile_dilation_green_eq hr]
+  unfold dilationGenerator
+  rw [he,r92_A_eq hr.ne']
+
+private theorem r119_dilationA_continuousOn : ContinuousOn r119DilationA (Ici 0) := by
+  have hlog : Continuous (deriv monopoleLogModel) :=
+    (contDiff_infty_iff_deriv.mp monopoleLogModel_contDiff_infty).2.continuous
+  have hm : Continuous (deriv model) :=
+    (contDiff_infty_iff_deriv.mp model_contDiff_infty).2.continuous
+  have ht : ContinuousOn (halfLineGreenTail monopoleRemainderSource) (Ici 0) := by
+    intro r hr
+    rcases (show 0 ≤ r from hr).eq_or_lt with h0 | hp
+    · rw [← h0]
+      exact (halfLineGreenTail_hasDerivWithinAt_zero
+        monopoleRemainderSource_continuous monopoleRemainderSource_integrable).continuousWithinAt
+    · exact (halfLineGreenTail_hasDerivAt
+        monopoleRemainderSource_continuous monopoleRemainderSource_integrable hp).continuousAt.continuousWithinAt
+  exact ((hlog.continuousOn.add (hm.const_mul _).continuousOn).add ht).sub
+    (r92_A_continuousOn.div_const 2)
+
+private def r119FirstDensity (r : ℝ) : ℝ := 4*bubble r^3*r92A r
+
+private def r119FirstPotential (r : ℝ) : ℝ :=
+  hartreeKappa * ∫ y : Item14.X, physicalHartreeKernel (r • HBL.V7.Spherical.axis-y) *
+    r119FirstDensity ‖y‖
+
+private theorem r119_firstDensity_bounds :
+    Measurable r119FirstDensity ∧ ContinuousOn r119FirstDensity (Ici 0) ∧
+      ∀ r ≥ 0, |r119FirstDensity r| ≤ (4*(monopoleRadialBoundConstant+|r92A 0|))*bubble r^2 := by
+  have hm := bubble_contDiff_infty.continuous.measurable
+  have hc := bubble_contDiff_infty.continuous.continuousOn (s := Ici (0:ℝ))
+  refine ⟨(measurable_const.mul (hm.pow_const (3:ℕ))).mul r92_A_measurable,
+    ((hc.pow 3).const_mul 4).mul r92_A_continuousOn,?_⟩
+  intro r hr
+  have hA : |r92A r| ≤ monopoleRadialBoundConstant+|r92A 0| := by
+    rcases hr.eq_or_lt with h0 | hp
+    · rw [← h0]
+      exact le_add_of_nonneg_left monopoleRadialBoundConstant_pos.le
+    · exact (r92_A_bound r hp).trans (le_add_of_nonneg_right (abs_nonneg _))
+  have hW : bubble r^3 ≤ bubble r^2 := by
+    simpa only [pow_succ] using mul_le_of_le_one_right (sq_nonneg (bubble r)) (bubble_le_one r)
+  have hM : 0 ≤ monopoleRadialBoundConstant+|r92A 0| :=
+    add_nonneg monopoleRadialBoundConstant_pos.le (abs_nonneg _)
+  unfold r119FirstDensity
+  rw [abs_mul,abs_of_nonneg (mul_nonneg (by norm_num) (pow_nonneg (bubble_nonneg r) 3))]
+  calc
+    _ ≤ 4*bubble r^2*(monopoleRadialBoundConstant+|r92A 0|) := by gcongr
+    _ = _ := by ring
+
+private theorem r119_firstPotential_eq {r : ℝ} (hr : 0 < r) :
+    r119FirstPotential r = r95FirstPotential r := by
+  let e : Item14.X := HBL.V7.Spherical.axis
+  have hn : ‖r • e‖ = r := by
+    rw [norm_smul,HBL.V7.Spherical.axis_norm,Real.norm_of_nonneg hr.le,mul_one]
+  have hz : r • e ≠ 0 := norm_pos_iff.1 (by rw [hn]; exact hr)
+  obtain ⟨hm,_,hb⟩ := r119_firstDensity_bounds
+  let M := 4*(monopoleRadialBoundConstant+|r92A 0|)
+  have hM : 0 ≤ M := mul_nonneg (by norm_num)
+    (add_nonneg monopoleRadialBoundConstant_pos.le (abs_nonneg _))
+  have hrow := (r95_radial_potential_bound r119FirstDensity hm M r hM hr
+    (fun x hx => hb x hx.le)).1
+  have hh := (HBL.V7.Item19PhysicalRieszRow.physical_riesz_row
+    (r • e) hz r119FirstDensity hm (by rwa [hn])).2
+  rw [hn] at hh
+  change r119FirstPotential r = radialHartreePotential r119FirstDensity r
+  rw [← hh]
+  unfold r119FirstPotential physicalHartreeKernel
+  simp only [norm_sub_rev,e]
+
+private theorem r119_firstPotential_continuous : Continuous r119FirstPotential := by
+  let ρ : Item14.X → ℝ := fun x => r119FirstDensity ‖x‖
+  let M := 4*(monopoleRadialBoundConstant+|r92A 0|)
+  have hM : 0 ≤ M := mul_nonneg (by norm_num)
+    (add_nonneg monopoleRadialBoundConstant_pos.le (abs_nonneg _))
+  obtain ⟨_,hc,hb⟩ := r119_firstDensity_bounds
+  have hρ : Continuous ρ := hc.comp_continuous continuous_norm (fun _ => norm_nonneg _)
+  have hbs (x : Item14.X) : |ρ x| ≤ M*r78SmoothKernel x := by
+    have he : bubble ‖x‖^2 = r78SmoothKernel x := by
+      rw [bubble,r78SmoothKernel,inv_pow,Real.sq_sqrt (by positivity)]
+    simpa only [ρ,he] using hb ‖x‖ (norm_nonneg x)
+  exact ((r98_cartesian_potential_continuous ρ hρ M hM hbs).const_mul hartreeKappa).comp
+    (continuous_id.smul continuous_const)
+
+private def r119PhaseSourceOnRay (m r : ℝ) : ℝ :=
+  m*(2*(r119DilationA r-r92A r) +
+    3*r97B r*bubble r^2*(1+r119FirstPotential r+6*bubble r*r92A r))
+
+/-- The coefficient of the normalized imaginary residual at order five,
+continued through the origin with its actual Hartree potential. -/
+def r119PhaseSource (m r : ℝ) : ℝ := r119PhaseSourceOnRay m (max r 0)
+
+private theorem r119_phaseSource_continuous (m : ℝ) : Continuous (r119PhaseSource m) := by
+  have hW := bubble_contDiff_infty.continuous.continuousOn (s := Ici (0:ℝ))
+  have h1 := (r119_dilationA_continuousOn.sub r92_A_continuousOn).const_mul 2
+  have h2 := (((continuousOn_const : ContinuousOn (fun _ : ℝ => (1:ℝ)) (Ici 0)).add r119_firstPotential_continuous.continuousOn).add
+    ((hW.mul r92_A_continuousOn).const_mul (6:ℝ)))
+  have h3 := (((r108_B_continuous.continuousOn.const_mul (3:ℝ)).mul (hW.pow 2)).mul h2)
+  have hc : ContinuousOn (r119PhaseSourceOnRay m) (Ici 0) := by
+    unfold r119PhaseSourceOnRay
+    convert (h1.add h3).const_mul m using 2
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+    ring
+  exact hc.comp_continuous (continuous_id.max continuous_const) (fun r => le_max_right r 0)
+
+private theorem r119_phaseSource_bounded (m : ℝ) :
+    ∃ K ≥ 0, ∀ r ≥ 0, |r119PhaseSource m r| ≤ K := by
+  obtain ⟨D,hD,hd⟩ := r92_A_dilation_bound
+  let M := monopoleRadialBoundConstant
+  let Mp := 4*(M+|r92A 0|)
+  let P := 2*Real.pi*hartreeKappa*Mp*radialHartreeBubbleBoundConstant
+  let K := |m| * (2*(D+M)+12*(1+P+6*M))
+  have hM : 0 ≤ M := monopoleRadialBoundConstant_pos.le
+  have hMp : 0 ≤ Mp := mul_nonneg (by norm_num) (add_nonneg hM (abs_nonneg _))
+  have hP : 0 ≤ P := by
+    dsimp [P]
+    have hk : 0 ≤ hartreeKappa := by unfold hartreeKappa; positivity
+    have hr := radialHartreeBubbleBoundConstant_pos
+    positivity
+  have hK : 0 ≤ K := by dsimp [K]; positivity
+  have hb (r : ℝ) (hr : 0 < r) : |r119PhaseSource m r| ≤ K := by
+    obtain ⟨hm,_,hρ⟩ := r119_firstDensity_bounds
+    have hp : |r119FirstPotential r| ≤ P := by
+      rw [r119_firstPotential_eq hr]
+      exact (r95_radial_potential_bound r119FirstDensity hm Mp r hMp hr
+        (fun x hx => hρ x hx.le)).2
+    have hA := r92_A_bound r hr
+    have hδ : |r119DilationA r-r92A r| ≤ D+M := by
+      exact (abs_sub _ _).trans (add_le_add (by rw [r119_dilationA_eq hr]; exact hd r hr) hA)
+    have hWB : |r97B r| * bubble r^2 ≤ 4 := by
+      have hwb : (1+r)*bubble r^2 ≤ 2 := by
+        rw [bubble,inv_pow,Real.sq_sqrt (by positivity),← div_eq_mul_inv]
+        apply (div_le_iff₀ (by positivity : 0 < 1+r^2)).2
+        nlinarith [sq_nonneg (r-1)]
+      calc
+        _ ≤ (2*(1+r))*bubble r^2 :=
+          mul_le_mul_of_nonneg_right (r108_B_linear_bound r hr.le) (sq_nonneg _)
+        _ = 2*((1+r)*bubble r^2) := by ring
+        _ ≤ _ := by linarith
+    have hWA : |6*bubble r*r92A r| ≤ 6*M := by
+      rw [abs_mul,abs_of_nonneg (mul_nonneg (by norm_num) (bubble_nonneg r))]
+      calc
+        _ ≤ (6*1)*M := by gcongr; exact bubble_le_one r
+        _ = _ := by ring
+    have hs : |1+r119FirstPotential r+6*bubble r*r92A r| ≤ 1+P+6*M := by
+      apply (abs_add_le _ _).trans
+      exact add_le_add ((abs_add_le _ _).trans (by simpa using add_le_add_left hp (1:ℝ))) hWA
+    rw [r119PhaseSource,max_eq_left hr.le,r119PhaseSourceOnRay,abs_mul]
+    apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+    apply (abs_add_le _ _).trans
+    have hterm : |3*r97B r*bubble r^2*(1+r119FirstPotential r+6*bubble r*r92A r)| ≤
+        12*(1+P+6*M) := by
+      rw [abs_mul,abs_mul,abs_mul,abs_of_pos (by norm_num : (0:ℝ) < 3),
+        abs_of_nonneg (sq_nonneg (bubble r)),mul_assoc (3:ℝ) |r97B r| (bubble r^2)]
+      have hcoef : 3*(|r97B r| * bubble r^2) ≤ 12 := by linarith
+      exact mul_le_mul hcoef hs (abs_nonneg _) (by norm_num)
+    rw [abs_mul,abs_of_pos (by norm_num : (0:ℝ) < 2)]
+    exact add_le_add (mul_le_mul_of_nonneg_left hδ (by norm_num)) hterm
+  refine ⟨K,hK,fun r hr => ?_⟩
+  rcases hr.eq_or_lt with h0 | hp
+  · rw [← h0]
+    have ht : Tendsto (fun x => |r119PhaseSource m x|) (𝓝[>] (0:ℝ))
+        (𝓝 |r119PhaseSource m 0|) :=
+      ((r119_phaseSource_continuous m).abs.continuousAt (x := (0:ℝ))).tendsto.mono_left nhdsWithin_le_nhds
+    exact le_of_tendsto ht (by
+      filter_upwards [self_mem_nhdsWithin (s := Ioi (0:ℝ))] with x hx
+      exact hb x hx)
+  · exact hb r hp
+
+/-- Actual positive-radius phase-channel correction. The normalization is
+the zero primitive used by the inverse, with the free resonance fixed. -/
+theorem r119_actual_third_phase (m : ℝ) :
+    let q := r107PhaseCorrection (r119PhaseSource m)
+    Continuous q ∧ q 0 = 0 ∧ ∀ r > 0,
+      DifferentiableAt ℝ q r ∧ DifferentiableAt ℝ (deriv q) r ∧
+      hMinusApply q r = r*(m*(2*(dilationGenerator r92A r-r92A r)+
+        3*r97B r*bubble r^2*(1+r95FirstPotential r+6*bubble r*r92A r))) := by
+  obtain ⟨M,hM,hb⟩ := r119_phaseSource_bounded m
+  obtain ⟨hc,h0,hq⟩ := r107_actual_phase_inverse _ (r119_phaseSource_continuous m) M hM hb
+  refine ⟨hc,h0,fun r hr => ?_⟩
+  obtain ⟨hd,hd2,he⟩ := hq r hr
+  refine ⟨hd,hd2,?_⟩
+  simpa only [r119PhaseSource,max_eq_left hr.le,r119PhaseSourceOnRay,
+    r119_dilationA_eq hr,r119_firstPotential_eq hr] using he
+
+#print axioms r119_actual_third_phase
+end HBL.V7.Item50
+end
+
+
+
+/-! The first nonlocal correction has the actual inverse-radius bound.
+This fixes the logarithmic far-field coefficient of the third phase
+source without changing the Hartree polynomial. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+private theorem r156_actual_firstPotential_decay :
+    ∃ P ≥ 0, ∀ r > 0, |r119FirstPotential r| ≤ P/r := by
+  let e : Item14.X := HBL.V7.Spherical.axis
+  let M := 4*(monopoleRadialBoundConstant+|r92A 0|)
+  let P := hartreeKappa*M*(∫ y : Item14.X, r155RieszProduct e y)
+  have hκ : 0 ≤ hartreeKappa := by unfold hartreeKappa; positivity
+  have hM : 0 ≤ M := by
+    dsimp [M]
+    have h := monopoleRadialBoundConstant_pos
+    positivity
+  have hProd (x y : Item14.X) : 0 ≤ r155RieszProduct x y :=
+    mul_nonneg (r155_kernel_nonneg _) (r155_kernel_nonneg _)
+  have hp : 0 ≤ P := mul_nonneg (mul_nonneg hκ hM) (integral_nonneg (hProd e))
+  refine ⟨P,hp,?_⟩
+  intro r hr
+  let ρ : Item14.X → ℝ := fun y => physicalHartreeKernel (r • e-y)*r119FirstDensity ‖y‖
+  have ⟨hρm,_,hρb⟩ := r119_firstDensity_bounds
+  have hm : Measurable ρ := by
+    unfold ρ physicalHartreeKernel
+    fun_prop
+  obtain ⟨hprod,heq⟩ := r155_riesz_product_ray e HBL.V7.Spherical.axis_norm r hr
+  have hb : ∀ᵐ y : Item14.X ∂volume, ‖ρ y‖ ≤ M*r155RieszProduct (r • e) y := by
+    filter_upwards [(volume : Measure Item14.X).ae_ne (0:Item14.X)] with y hy
+    have hy0 : 0 < ‖y‖ := norm_pos_iff.mpr hy
+    have hK : bubble ‖y‖^2 ≤ physicalHartreeKernel y := by
+      unfold bubble physicalHartreeKernel
+      rw [inv_pow,Real.sq_sqrt (by positivity)]
+      exact inv_anti₀ (by positivity) (le_add_of_nonneg_left zero_le_one)
+    dsimp [ρ]
+    rw [abs_mul,abs_of_nonneg (r155_kernel_nonneg _),r155RieszProduct]
+    calc
+      _ ≤ physicalHartreeKernel (r • e-y)*(M*bubble ‖y‖^2) :=
+        mul_le_mul_of_nonneg_left (hρb _ hy0.le) (r155_kernel_nonneg _)
+      _ ≤ _ := by
+        rw [mul_left_comm M (physicalHartreeKernel (r • e-y))]
+        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hK hM)
+          (r155_kernel_nonneg _)
+  have hmaj := hprod.const_mul M
+  have hi := hmaj.mono' hm.aestronglyMeasurable hb
+  change |hartreeKappa*(∫ y : Item14.X, ρ y)| ≤ P/r
+  rw [abs_mul,abs_of_nonneg hκ]
+  calc
+    _ ≤ hartreeKappa*(∫ y : Item14.X, ‖ρ y‖) := mul_le_mul_of_nonneg_left
+      (by simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm ρ) hκ
+    _ ≤ hartreeKappa*(∫ y : Item14.X, M*r155RieszProduct (r • e) y) :=
+      mul_le_mul_of_nonneg_left (integral_mono_ae hi.norm hmaj hb) hκ
+    _ = _ := by rw [integral_const_mul,heq]; dsimp [P]; ring
+
+private theorem r156_B_offset_bounded :
+    ∃ D ≥ 0, ∀ r ≥ 3, |r97B r-r/6| ≤ D := by
+  let D := Real.pi/3+4/3+1/12+32/3
+  refine ⟨D,by dsimp [D]; positivity,?_⟩
+  intro r hr
+  have hr0 : 0 < r := by linarith
+  have hr1 : 1 ≤ r := by linarith
+  have hlog0 := Real.log_nonneg hr1
+  have hlog := Real.log_le_self hr0.le
+  have hthird : |(4*Real.log r/3-1/12)/r| ≤ 4/3+1/12 := by
+    rw [abs_div,abs_of_pos hr0]
+    apply (div_le_iff₀ hr0).2
+    have h := abs_sub (4*Real.log r/3) (1/12:ℝ)
+    rw [abs_of_nonneg (by positivity : 0 ≤ 4*Real.log r/3),abs_of_pos (by norm_num : (0:ℝ)<1/12)] at h
+    exact h.trans (by linarith)
+  have htail : 32/(3*r^2) ≤ (32/3:ℝ) := by
+    apply (div_le_iff₀ (by positivity : 0 < 3*r^2)).2
+    nlinarith [sq_nonneg (r-1)]
+  have he : r97B r-r/6 =
+      (r97B r-(r/6-Real.pi/3+(4*Real.log r/3-1/12)/r))+
+        (-Real.pi/3+(4*Real.log r/3-1/12)/r) := by ring
+  rw [he]
+  have hsmall : |-Real.pi/3+(4*Real.log r/3-1/12)/r| ≤ Real.pi/3+(4/3+1/12) := by
+    apply (abs_add_le _ _).trans
+    have hπ : |-Real.pi/3| = Real.pi/3 := by rw [neg_div,abs_neg,abs_of_nonneg (by positivity)]
+    rw [hπ]
+    exact add_le_add le_rfl hthird
+  calc
+    _ ≤ 32/3+(Real.pi/3+(4/3+1/12)) := (abs_add_le _ _).trans
+      (add_le_add ((r154_B_far r hr1).trans htail) hsmall)
+    _ = _ := by dsimp [D]; ring
+
+private theorem r156_actual_BW_tail :
+    ∃ D ≥ 0, ∀ r ≥ 3, |3*r97B r*bubble r^2-1/(2*r)| ≤ D/r^2 := by
+  obtain ⟨D,hD,hb⟩ := r156_B_offset_bounded
+  refine ⟨3*D+1/2,by positivity,?_⟩
+  intro r hr
+  have hr0 : 0 < r := by linarith
+  have hW : bubble r^2 = (1+r^2)⁻¹ := by unfold bubble; rw [inv_pow,Real.sq_sqrt (by positivity)]
+  have he : 3*r97B r*bubble r^2-1/(2*r) =
+      3*(r97B r-r/6)/(1+r^2)-1/(2*r*(1+r^2)) := by
+    rw [hW]
+    field_simp [hr0.ne']
+    ring
+  rw [he]
+  apply (abs_sub _ _).trans
+  rw [abs_div,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<3),
+    abs_of_nonneg (by positivity : 0 ≤ 1+r^2),abs_of_nonneg (by positivity : 0 ≤ 1/(2*r*(1+r^2)))]
+  have h1 : 3*|r97B r-r/6|/(1+r^2) ≤ 3*D/r^2 := by
+    calc
+      _ ≤ 3*D/(1+r^2) := div_le_div_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (hb r hr) (by norm_num)) (by positivity)
+      _ ≤ _ := div_le_div_of_nonneg_left (by positivity) (by positivity)
+        (le_add_of_nonneg_left zero_le_one)
+  have h2 : 1/(2*r*(1+r^2)) ≤ (1/2:ℝ)/r^2 := by
+    apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+    nlinarith [mul_nonneg (sq_nonneg r) (by linarith : 0 ≤ r-1)]
+  exact (add_le_add h1 h2).trans_eq (by ring)
+
+theorem r156_actual_phase_source_tail (m : ℝ) :
+    ∃ D ≥ 0, ∀ r ≥ 3,
+      |r119PhaseSource m r-
+        m*(-monopoleAffineSlope+(5/2-3*monopoleTailConstant-3*Real.log r)/r)| ≤ D/r^2 := by
+  obtain ⟨P,hP,hPdef⟩ := r156_actual_firstPotential_decay
+  obtain ⟨D,hD,hBd⟩ := r156_actual_BW_tail
+  let A := monopoleRadialBoundConstant
+  let C := monopoleSourceDecayConstant
+  let K := |m| * (4*C+D+(D+1/2)*(P+6*A))
+  have hA : 0 ≤ A := monopoleRadialBoundConstant_pos.le
+  have hC : 0 ≤ C := monopoleSourceDecayConstant_nonneg
+  refine ⟨K,by dsimp [K]; positivity,?_⟩
+  intro r hr
+  have hr0 : 0 < r := by linarith
+  have hr1 : 1 ≤ r := by linarith
+  let a := 2*(dilationGenerator r92A r-r92A r)
+  let a₀ := -monopoleAffineSlope+(2-3*(Real.log r+monopoleTailConstant))/r
+  let b := 3*r97B r*bubble r^2
+  let b₀ := 1/(2*r)
+  let c := r119FirstPotential r+6*bubble r*r92A r
+  have hAerr : |a-a₀| ≤ 4*C/r^2 := r154_A_dilation_tail r (by linarith)
+  have hBerr : |b-b₀| ≤ D/r^2 := hBd r hr
+  have hBsize : |b| ≤ (D+1/2)/r := by
+    have hdiv : D/r^2 ≤ D/r :=
+      div_le_div_of_nonneg_left hD hr0 (by nlinarith [sq_nonneg (r-1)])
+    have h := abs_add_le (b-b₀) b₀
+    have hb₀ : 0 ≤ b₀ := by dsimp [b₀]; positivity
+    rw [sub_add_cancel,abs_of_nonneg hb₀] at h
+    exact h.trans ((add_le_add (hBerr.trans hdiv) le_rfl).trans_eq (by dsimp [b₀]; ring))
+  have hCsize : |c| ≤ (P+6*A)/r := by
+    have hW : bubble r ≤ r⁻¹ := by
+      rw [← one_div]
+      exact (le_div_iff₀ hr0).2 (by simpa only [mul_comm] using radius_mul_bubble_le_one hr0.le)
+    apply (abs_add_le _ _).trans
+    rw [abs_mul,abs_mul,abs_of_nonneg (by norm_num : 0 ≤ (6:ℝ)),
+      abs_of_nonneg (bubble_nonneg r)]
+    calc
+      _ ≤ P/r+(6*r⁻¹)*A := add_le_add (hPdef r hr0)
+        (mul_le_mul (mul_le_mul_of_nonneg_left hW (by norm_num)) (r92_A_bound r hr0)
+          (abs_nonneg _) (by positivity))
+      _ = _ := by ring
+  have he : r119PhaseSource m r-
+      m*(-monopoleAffineSlope+(5/2-3*monopoleTailConstant-3*Real.log r)/r) =
+        m*((a-a₀)+(b-b₀)+b*c) := by
+    rw [r119PhaseSource,max_eq_left hr0.le,r119PhaseSourceOnRay,r119_dilationA_eq hr0]
+    dsimp [a,a₀,b,b₀,c]
+    ring
+  rw [he,abs_mul]
+  apply (mul_le_mul_of_nonneg_left (abs_add_le _ _) (abs_nonneg _)).trans
+  rw [abs_mul]
+  calc
+    _ ≤ |m| * (4*C/r^2+D/r^2+((D+1/2)/r)*((P+6*A)/r)) :=
+      mul_le_mul_of_nonneg_left
+        (add_le_add ((abs_add_le _ _).trans (add_le_add hAerr hBerr))
+          (mul_le_mul hBsize hCsize (abs_nonneg _) (by positivity)))
+        (abs_nonneg _)
+    _ = _ := by dsimp [K]; ring
+
+#print axioms r156_actual_phase_source_tail
+end HBL.V7.Item50
+end
+
+
+/-! Carry the actual phase source asymptotic through the first primitive
+of the zero-energy phase inverse. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology Interval
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+private theorem r157_resonance_near_one (r : ℝ) (hr : 1 ≤ r) :
+    |resonanceMinus r-1| ≤ 1/r^2 := by
+  have hr0 : 0 < r := zero_lt_one.trans_le hr
+  let R := Real.sqrt (1+r^2)
+  have hR : 0 < R := Real.sqrt_pos.2 (by positivity)
+  have hRs : R^2=1+r^2 := Real.sq_sqrt (by positivity)
+  have hRr : r ≤ R := by
+    by_contra! h
+    have hp := mul_neg_of_neg_of_pos (sub_neg.mpr h) (add_pos hR hr0)
+    nlinarith only [hRs,hp]
+  have he : resonanceMinus r = r/R := by
+    simp only [resonanceMinus_def,bubble,div_eq_mul_inv,R]
+  rw [he,abs_of_nonpos (sub_nonpos.mpr ((div_le_one hR).2 hRr))]
+  have heq : -(r/R-1) = 1/(R*(R+r)) := by
+    have hp : 0 < R+r := add_pos hR hr0
+    field_simp [hR.ne',hp.ne']
+    nlinarith
+  rw [heq]
+  apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+  have hp : 0 ≤ R*r := mul_nonneg hR.le hr0.le
+  nlinarith only [hp,hRs]
+
+private theorem r157_primitive_comparison (f p p' g : ℝ → ℝ) (a r : ℝ) (har : a ≤ r)
+    (hf : Continuous f) (hp : ∀ x ∈ [[a,r]], HasDerivAt p (p' x) x)
+    (hp' : IntervalIntegrable p' volume a r) (hg : IntervalIntegrable g volume a r)
+    (hle : ∀ x ∈ Icc a r, |f x-p' x| ≤ g x) :
+    |r99Primitive f r-p r| ≤ |r99Primitive f a-p a|+∫ x in a..r, g x := by
+  have hAdj := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
+    (hf.intervalIntegrable 0 a) (hf.intervalIntegrable a r)
+  have hP := intervalIntegral.integral_eq_sub_of_hasDerivAt hp hp'
+  have hEq : r99Primitive f r-p r =
+      (r99Primitive f a-p a)+(∫ x in a..r, f x-p' x) := by
+    rw [intervalIntegral.integral_sub (hf.intervalIntegrable a r) hp',hP]
+    unfold r99Primitive
+    rw [← hAdj]
+    ring
+  rw [hEq]
+  apply (abs_add_le _ _).trans
+  apply add_le_add le_rfl
+  rw [← Real.norm_eq_abs]
+  exact intervalIntegral.norm_integral_le_of_norm_le har
+    (Eventually.of_forall fun x hx => by rw [Real.norm_eq_abs]; exact hle x (Ioc_subset_Icc_self hx)) hg
+
+private def r157LeadA (m : ℝ) : ℝ := -m*monopoleAffineSlope
+private def r157LeadB (m : ℝ) : ℝ := m*(5/2-3*monopoleTailConstant)
+private def r157LeadC (m : ℝ) : ℝ := -3*m
+
+private def r157PhaseRow (m r : ℝ) : ℝ :=
+  resonanceMinus r*r*r119PhaseSource m r
+
+private def r157AccumModel (m r : ℝ) : ℝ :=
+  (r157LeadA m/2)*r^2+(r157LeadB m-r157LeadC m)*r+r157LeadC m*r*Real.log r
+
+private def r157AccumModelSlope (m r : ℝ) : ℝ :=
+  r157LeadA m*r+r157LeadB m+r157LeadC m*Real.log r
+
+private theorem r157_accum_model_deriv (m r : ℝ) (hr : 0 < r) :
+    HasDerivAt (r157AccumModel m) (r157AccumModelSlope m r) r := by
+  unfold r157AccumModel r157AccumModelSlope
+  have h1 := ((hasDerivAt_id' r).pow 2).const_mul (r157LeadA m/2)
+  have h2 := (hasDerivAt_id' r).const_mul (r157LeadB m-r157LeadC m)
+  have h3 := ((hasDerivAt_id' r).const_mul (r157LeadC m)).mul (Real.hasDerivAt_log hr.ne')
+  apply ((h1.add h2).add h3).congr_deriv
+  norm_num
+  field_simp [hr.ne']
+  ring
+
+private theorem r157_phase_row_continuous (m : ℝ) : Continuous (r157PhaseRow m) := by
+  have hq : Continuous resonanceMinus := by
+    change Continuous (id*bubble : ℝ → ℝ)
+    exact continuous_id.mul bubble_contDiff_infty.continuous
+  exact ((hq.mul continuous_id).mul (r119_phaseSource_continuous m))
+
+private theorem r157_phase_row_approximation (m : ℝ) :
+    ∃ C ≥ 0, ∀ r ≥ 3, |r157PhaseRow m r-r157AccumModelSlope m r| ≤ C/r := by
+  obtain ⟨M,hM,hb⟩ := r119_phaseSource_bounded m
+  obtain ⟨D,hD,hd⟩ := r156_actual_phase_source_tail m
+  refine ⟨M+D,add_nonneg hM hD,?_⟩
+  intro r hr
+  have hr1 : 1 ≤ r := by linarith
+  have hr0 : 0 < r := zero_lt_one.trans_le hr1
+  let v := m*(-monopoleAffineSlope+(5/2-3*monopoleTailConstant-3*Real.log r)/r)
+  have he : r157PhaseRow m r-r157AccumModelSlope m r =
+      (resonanceMinus r-1)*r*r119PhaseSource m r+r*(r119PhaseSource m r-v) := by
+    unfold r157PhaseRow r157AccumModelSlope r157LeadA r157LeadB r157LeadC
+    dsimp [v]
+    field_simp [hr0.ne']
+    ring
+  rw [he]
+  apply (abs_add_le _ _).trans
+  rw [abs_mul,abs_mul,abs_mul,abs_of_pos hr0]
+  calc
+    _ ≤ (1/r^2)*r*M+r*(D/r^2) := add_le_add
+      (mul_le_mul (mul_le_mul_of_nonneg_right (r157_resonance_near_one r hr1) hr0.le)
+        (hb r hr0.le) (abs_nonneg _) (by positivity))
+      (mul_le_mul_of_nonneg_left (hd r hr) hr0.le)
+    _ = _ := by field_simp [hr0.ne']
+
+theorem r157_actual_phase_accum_tail (m : ℝ) :
+    ∃ D ≥ 0, ∀ r ≥ 3,
+      |r107PhaseAccum (r119PhaseSource m) r-r157AccumModel m r| ≤ D*(1+Real.log r) := by
+  obtain ⟨C,hC,hrow⟩ := r157_phase_row_approximation m
+  let D := |r99Primitive (r157PhaseRow m) 3-r157AccumModel m 3|+C
+  refine ⟨D,by dsimp [D]; positivity,?_⟩
+  intro r hr
+  have hpos (x : ℝ) (hx : x ∈ [[(3:ℝ),r]]) : 0 < x := by
+    rw [uIcc_of_le hr] at hx
+    exact (by norm_num : (0:ℝ)<3).trans_le hx.1
+  have hp : ContinuousOn (r157AccumModelSlope m) [[(3:ℝ),r]] := by
+    unfold r157AccumModelSlope
+    have hlog : ContinuousOn Real.log [[(3:ℝ),r]] :=
+      Real.continuousOn_log.mono (fun x hx => (hpos x hx).ne')
+    change ContinuousOn (fun x => (r157LeadA m*x+r157LeadB m)+r157LeadC m*Real.log x) _
+    exact (((continuous_id.const_mul (r157LeadA m)).add_const (r157LeadB m)).continuousOn).add
+      (hlog.const_mul (r157LeadC m))
+  have hg : ContinuousOn (fun x : ℝ => C/x) [[(3:ℝ),r]] :=
+    continuousOn_const.div continuousOn_id (fun x hx => (hpos x hx).ne')
+  have hb := r157_primitive_comparison (r157PhaseRow m) (r157AccumModel m)
+    (r157AccumModelSlope m) (fun x => C/x) 3 r hr (r157_phase_row_continuous m)
+    (fun x hx => r157_accum_model_deriv m x (hpos x hx))
+    hp.intervalIntegrable hg.intervalIntegrable (fun x hx => hrow x hx.1)
+  have hlog (x : ℝ) (hx : x ∈ [[(3:ℝ),r]]) :
+      HasDerivAt (fun x => C*Real.log x) (C/x) x := by
+    simpa only [div_eq_mul_inv] using (Real.hasDerivAt_log (hpos x hx).ne').const_mul C
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hlog hg.intervalIntegrable] at hb
+  change |r99Primitive (r157PhaseRow m) r-r157AccumModel m r| ≤ _
+  refine hb.trans ?_
+  have hr1 : 1 ≤ r := by linarith
+  have hl := Real.log_nonneg hr1
+  have h3 := Real.log_nonneg (by norm_num : (1:ℝ) ≤ 3)
+  dsimp [D]
+  nlinarith only [mul_nonneg hC h3,
+    mul_nonneg (abs_nonneg (r99Primitive (r157PhaseRow m) 3-r157AccumModel m 3)) hl,hC]
+
+#print axioms r157_actual_phase_accum_tail
+end HBL.V7.Item50
+end
+
+
+/-! The actual third phase agrees with the two leading matching terms
+and the monopole moment, with a quantitative logarithmic remainder. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology Interval
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+private def r158PhaseModel (m r : ℝ) : ℝ :=
+  -(r157LeadA m/6)*r^3-(r157LeadC m/2)*r^2*Real.log r+
+    (3*r157LeadC m/4-r157LeadB m/2)*r^2
+
+private theorem r158_model_deriv (m r : ℝ) (hr : 0 < r) :
+    HasDerivAt (r158PhaseModel m) (-r157AccumModel m r) r := by
+  unfold r158PhaseModel r157AccumModel
+  have h1 := ((hasDerivAt_id' r).pow 3).const_mul (-(r157LeadA m/6))
+  have h2 := (((hasDerivAt_id' r).pow 2).const_mul (r157LeadC m/2)).mul
+    (Real.hasDerivAt_log hr.ne')
+  have h3 := ((hasDerivAt_id' r).pow 2).const_mul (3*r157LeadC m/4-r157LeadB m/2)
+  apply ((h1.sub h2).add h3).congr_deriv
+  norm_num
+  field_simp [hr.ne']
+  ring
+
+private theorem r158_phase_slope_tail (m : ℝ) :
+    ∃ D ≥ 0, ∀ r ≥ 3,
+      |r107PhaseSlope (r119PhaseSource m) r- -r157AccumModel m r| ≤ D*(1+Real.log r) := by
+  obtain ⟨D,hD,hbd⟩ := r157_actual_phase_accum_tail m
+  let H := 2*D+|r157LeadA m/2|+|r157LeadB m-r157LeadC m|+|r157LeadC m|
+  refine ⟨H,by dsimp [H]; positivity,?_⟩
+  intro r hr
+  have hr1 : 1 ≤ r := by linarith
+  have hr0 : 0 < r := zero_lt_one.trans_le hr1
+  have hl := Real.log_nonneg hr1
+  have hQi : ((resonanceMinus r)^2)⁻¹ = 1+(r^2)⁻¹ := by
+    rw [resonanceMinus_def,bubble,mul_pow,inv_pow,Real.sq_sqrt (by positivity)]
+    field_simp [hr0.ne']
+    ring
+  let E := r107PhaseAccum (r119PhaseSource m) r-r157AccumModel m r
+  have he : r107PhaseSlope (r119PhaseSource m) r- -r157AccumModel m r =
+      -E*(1+(r^2)⁻¹)-r157AccumModel m r*(r^2)⁻¹ := by
+    rw [r107PhaseSlope,ite_eq_left hr0,div_eq_mul_inv,hQi]
+    dsimp [E]
+    ring
+  have hr2 : 0 < r^2 := sq_pos_of_pos hr0
+  have hinv : (r^2)⁻¹ ≤ 1 := (inv_le_one₀ hr2).2 (by nlinarith [sq_nonneg (r-1)])
+  have hir : r⁻¹ ≤ 1 := (inv_le_one₀ hr0).2 hr1
+  have hEd : |E| ≤ D*(1+Real.log r) := hbd r hr
+  have hA :
+      |r157AccumModel m r*(r^2)⁻¹| ≤
+        (|r157LeadA m/2|+|r157LeadB m-r157LeadC m|+|r157LeadC m|)*(1+Real.log r) := by
+    have hEq : r157AccumModel m r*(r^2)⁻¹ =
+        r157LeadA m/2+(r157LeadB m-r157LeadC m)*r⁻¹+r157LeadC m*Real.log r*r⁻¹ := by
+      unfold r157AccumModel
+      field_simp [hr0.ne']
+    rw [hEq]
+    have h1 : |(r157LeadB m-r157LeadC m)*r⁻¹| ≤ |r157LeadB m-r157LeadC m| := by
+      rw [abs_mul,abs_of_pos (inv_pos.mpr hr0)]
+      exact mul_le_of_le_one_right (abs_nonneg _) hir
+    have h2 : |r157LeadC m*Real.log r*r⁻¹| ≤ |r157LeadC m| * Real.log r := by
+      rw [abs_mul,abs_mul,abs_of_nonneg hl,abs_of_pos (inv_pos.mpr hr0)]
+      exact mul_le_of_le_one_right (by positivity) hir
+    apply (abs_add_le _ _).trans ((add_le_add ((abs_add_le _ _).trans (add_le_add le_rfl h1)) h2).trans ?_)
+    nlinarith only [mul_nonneg (abs_nonneg (r157LeadA m/2)) hl,
+      mul_nonneg (abs_nonneg (r157LeadB m-r157LeadC m)) hl,abs_nonneg (r157LeadC m)]
+  rw [he]
+  apply (abs_sub _ _).trans
+  rw [abs_mul,abs_neg,abs_of_nonneg (by positivity : 0 ≤ 1+(r^2)⁻¹)]
+  calc
+    _ ≤ D*(1+Real.log r)*2+
+        (|r157LeadA m/2|+|r157LeadB m-r157LeadC m|+|r157LeadC m|)*(1+Real.log r) :=
+      add_le_add (mul_le_mul hEd (by linarith) (by positivity) (by positivity)) hA
+    _ = _ := by dsimp [H]; ring
+
+private theorem r158_actual_phase_primitive_tail (m : ℝ) :
+    ∃ D ≥ 0, ∀ r ≥ 3,
+      |r99Primitive (r107PhaseSlope (r119PhaseSource m)) r-r158PhaseModel m r| ≤
+        D*r*(1+Real.log r) := by
+  let f := r107PhaseSlope (r119PhaseSource m)
+  obtain ⟨D,hD,hrow⟩ := r158_phase_slope_tail m
+  obtain ⟨M,hM,hf⟩ := r119_phaseSource_bounded m
+  have hc : Continuous f :=
+    r107_phaseSlope_continuous _ (r119_phaseSource_continuous m) M hM hf
+  let C := |r99Primitive f 3-r158PhaseModel m 3|+D
+  refine ⟨C,by dsimp [C]; positivity,?_⟩
+  intro r hr
+  have hr1 : 1 ≤ r := by linarith
+  have hl := Real.log_nonneg hr1
+  have hpos (x : ℝ) (hx : x ∈ [[(3:ℝ),r]]) : 0 < x := by
+    rw [uIcc_of_le hr] at hx
+    exact (by norm_num : (0:ℝ)<3).trans_le hx.1
+  have hp : ContinuousOn (fun x => -r157AccumModel m x) [[(3:ℝ),r]] := by
+    intro x hx
+    exact (r157_accum_model_deriv m x (hpos x hx)).continuousAt.neg.continuousWithinAt
+  let k := D*(1+Real.log r)
+  have hcomp := r157_primitive_comparison f (r158PhaseModel m) (fun x => -r157AccumModel m x)
+    (fun _ => k) 3 r hr hc (fun x hx => r158_model_deriv m x (hpos x hx))
+    hp.intervalIntegrable intervalIntegrable_const (fun x hx =>
+      (hrow x hx.1).trans (mul_le_mul_of_nonneg_left
+        (add_le_add le_rfl (Real.log_le_log (by linarith [hx.1] : 0 < x) hx.2)) hD))
+  rw [intervalIntegral.integral_const,smul_eq_mul] at hcomp
+  refine hcomp.trans ?_
+  have hk : 0 ≤ k := by dsimp [k]; positivity
+  have hlead : 1 ≤ r*(1+Real.log r) :=
+    one_le_mul_of_one_le_of_one_le hr1 (by linarith)
+  dsimp [C]
+  calc
+    _ ≤ |r99Primitive f 3-r158PhaseModel m 3|+r*k := by linarith
+    _ ≤ |r99Primitive f 3-r158PhaseModel m 3| * (r*(1+Real.log r))+r*k :=
+      add_le_add (le_mul_of_one_le_right (abs_nonneg _) hlead) le_rfl
+    _ = _ := by dsimp [k]; ring
+
+/-- The actual third phase has the quadratic and logarithmic terms
+required by the fixed-scale similarity matching. -/
+theorem r158_actual_third_phase_tail (m : ℝ) :
+    ∃ D ≥ 0, ∀ r ≥ 3,
+      |r107PhaseCorrection (r119PhaseSource m) r/r-
+        (m*monopoleAffineSlope*r^2/6+3*m*r*Real.log r/2+
+          m*(3*monopoleTailConstant-7)*r/2)| ≤ D*(1+Real.log r) := by
+  obtain ⟨D,hD,hbd⟩ := r158_actual_phase_primitive_tail m
+  let M := |r157LeadA m/6|+|r157LeadC m/2|+
+    |3*r157LeadC m/4-r157LeadB m/2|
+  refine ⟨D+M,by dsimp [M]; positivity,?_⟩
+  intro r hr
+  have hr1 : 1 ≤ r := by linarith
+  have hr0 : 0 < r := zero_lt_one.trans_le hr1
+  have hl := Real.log_nonneg hr1
+  have hQ : 0 ≤ resonanceMinus r ∧ resonanceMinus r ≤ 1 := by
+    rw [resonanceMinus_def]
+    exact ⟨mul_nonneg hr0.le (bubble_nonneg r),radius_mul_bubble_le_one hr0.le⟩
+  have hm : |r158PhaseModel m r| ≤ M*r^3*(1+Real.log r) := by
+    have hsq : r^2 ≤ r^3 := by
+      exact (le_mul_of_one_le_right (sq_nonneg r) hr1).trans_eq (by ring)
+    let A := r157LeadA m/6
+    let B := r157LeadC m/2
+    let C := 3*r157LeadC m/4-r157LeadB m/2
+    change |-A*r^3-B*r^2*Real.log r+C*r^2| ≤ (|A|+|B|+|C|)*r^3*(1+Real.log r)
+    calc
+      _ ≤ (|-A*r^3|+|B*r^2*Real.log r|)+|C*r^2| :=
+        (abs_add_le _ _).trans (add_le_add (abs_sub _ _) le_rfl)
+      _ = |A| * r^3+|B| * r^2*Real.log r+|C| * r^2 := by
+        simp only [abs_mul, abs_neg, abs_of_nonneg (pow_nonneg hr0.le 3),
+          abs_of_nonneg (sq_nonneg r), abs_of_nonneg hl]
+      _ ≤ _ := by
+        nlinarith only [mul_nonneg (abs_nonneg A) (mul_nonneg (pow_nonneg hr0.le 3) hl),
+          mul_nonneg (abs_nonneg B) (mul_nonneg (sub_nonneg.mpr hsq) hl),
+          mul_nonneg (abs_nonneg B) (pow_nonneg hr0.le 3),
+          mul_nonneg (abs_nonneg C) (sub_nonneg.mpr hsq),
+          mul_nonneg (abs_nonneg C) (mul_nonneg (pow_nonneg hr0.le 3) hl)]
+  let E := r99Primitive (r107PhaseSlope (r119PhaseSource m)) r-r158PhaseModel m r
+  have he : r107PhaseCorrection (r119PhaseSource m) r/r-
+      (m*monopoleAffineSlope*r^2/6+3*m*r*Real.log r/2+m*(3*monopoleTailConstant-7)*r/2) =
+      (resonanceMinus r*E+(resonanceMinus r-1)*r158PhaseModel m r)/r := by
+    unfold r107PhaseCorrection
+    dsimp [E]
+    unfold r158PhaseModel r157LeadA r157LeadB r157LeadC
+    field_simp [hr0.ne']
+    ring
+  rw [he,abs_div,abs_of_pos hr0]
+  apply (div_le_iff₀ hr0).2
+  apply (abs_add_le _ _).trans
+  rw [abs_mul,abs_mul,abs_of_nonneg hQ.1]
+  calc
+    _ ≤ 1*(D*r*(1+Real.log r))+(1/r^2)*(M*r^3*(1+Real.log r)) :=
+      add_le_add (mul_le_mul hQ.2 (hbd r hr) (abs_nonneg _) zero_le_one)
+        (mul_le_mul (r157_resonance_near_one r hr1) hm (abs_nonneg _) (by positivity))
+    _ = _ := by field_simp [hr0.ne']
+
+#print axioms r158_actual_third_phase_tail
+end HBL.V7.Item50
+end
+
+
+/-! Positive-radius cancellation for the same actual second and third
+profiles selected by their quantitative tails. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+def r168ActualC₃ (m r : ℝ) : ℝ := r107PhaseCorrection (r119PhaseSource m) r/r
+
+theorem r168_actual_third_phase_radial (m r : ℝ) (hr : 0 < r) :
+    radialLaplacian (r168ActualC₃ m) r+3*bubble r^4*r168ActualC₃ m r+
+      r119PhaseSource m r = 0 := by
+  let p := r107PhaseCorrection (r119PhaseSource m)
+  obtain ⟨M,hM,hs⟩ := r119_phaseSource_bounded m
+  obtain ⟨_,_,h⟩ := r107_actual_phase_inverse _ (r119_phaseSource_continuous m) M hM hs
+  have hD (x : ℝ) (hx : 0 < x) : DifferentiableAt ℝ p x := (h x hx).1
+  have e := (h r hr).2.2
+  have hV : potential r = 3*bubble r^4 := by
+    unfold potential
+    rw [show bubble r^4 = (bubble r^2)^2 by ring,bubble_sq,inv_pow]
+    ring
+  rw [hMinusApply,hV] at e
+  unfold r168ActualC₃
+  rw [radialLaplacian_div_radius p hD hr (h r hr).2.1]
+  change deriv (deriv p) r/r+3*bubble r^4*(p r/r)+r119PhaseSource m r = 0
+  field_simp [hr.ne']
+  linear_combination -e
+
+private theorem r168_actual_first_phase_radial (r : ℝ) (hr : 0 < r) :
+    radialLaplacian r97B r+3*bubble r^4*r97B r+
+      (2/3)*dilationGenerator bubble r = 0 := by
+  let p := fun x : ℝ => x*r97B x
+  let Q := resonanceMinus
+  let S := r97BShape
+  have hp : p = fun x => Q x*S x := by
+    funext x
+    change x*r97B x = Q x*S x
+    by_cases hx : x = 0
+    · simp [hx,Q,resonanceMinus_def]
+    · change x*r97B x = resonanceMinus x*r97BShape x
+      rw [r97B,Function.update_of_ne hx,resonanceMinus_def]
+      ring
+  have hQ (x : ℝ) : DifferentiableAt ℝ Q x :=
+    differentiableAt_id.mul (bubble_differentiable x)
+  have hQd : HasDerivAt (deriv Q) (deriv (deriv Q) r) r := by
+    change HasDerivAt (deriv resonanceMinus) (deriv (deriv resonanceMinus) r) r
+    rw [resonanceMinus_second_deriv_closed,show deriv resonanceMinus = bubbleRadialEnergyDerivative
+      from funext r97_resonanceMinus_deriv]
+    exact bubbleRadialEnergyDerivative_hasDerivAt_closed r
+  have hD (x : ℝ) (hx : 0 < x) : DifferentiableAt ℝ p x := by
+    rw [hp]
+    exact ((hQ x).hasDerivAt.mul (r97_BShape_hasDerivAt x hx)).differentiableAt
+  have hD₂ : DifferentiableAt ℝ (deriv p) r := by
+    have hd := (hQd.mul (r97_BShape_hasDerivAt r hr)).add
+      ((hQ r).hasDerivAt.mul (r97_BShapeDeriv_hasDerivAt r hr))
+    apply hd.differentiableAt.congr_of_eventuallyEq
+    filter_upwards [Ioi_mem_nhds hr] with x hx
+    rw [hp]
+    exact ((hQ x).hasDerivAt.mul (r97_BShape_hasDerivAt x hx)).deriv
+  have he : r97B = fun x => p x/x := by
+    funext x
+    by_cases hx : x = 0
+    · simp [hx,r97B]
+    · dsimp [p]
+      field_simp [hx]
+  have h := r97_B_equation r hr
+  change hMinusApply p r = _ at h
+  have hV : potential r = 3*bubble r^4 := by
+    unfold potential
+    rw [show bubble r^4 = (bubble r^2)^2 by ring,bubble_sq,inv_pow]
+    ring
+  rw [hMinusApply,hV,resonancePlus_def] at h
+  rw [he,radialLaplacian_div_radius p hD hr hD₂]
+  change deriv (deriv p) r/r+3*bubble r^4*(p r/r)+(2/3)*dilationGenerator bubble r = 0
+  have hz : deriv (deriv p) r+3*bubble r^4*p r+
+      (2/3)*(r*dilationGenerator bubble r) = 0 := by
+    linear_combination -h
+  calc
+    _ = (deriv (deriv p) r+3*bubble r^4*p r+
+        (2/3)*(r*dilationGenerator bubble r))/r := by
+      field_simp [hr.ne']
+    _ = 0 := by rw [hz,zero_div]
+
+theorem r168_actual_inner_phase_cancellation (m t r : ℝ) (hr : 0 < r) :
+    3*t^3*(radialLaplacian r97B r+3*bubble r^4*r97B r)+
+      2*t^3*dilationGenerator bubble r+
+      t^5*(radialLaplacian (r168ActualC₃ m) r+3*bubble r^4*r168ActualC₃ m r)+
+        t^5*r119PhaseSource m r = 0 := by
+  linear_combination 3*t^3*(r168_actual_first_phase_radial r hr)+
+    t^5*(r168_actual_third_phase_radial m r hr)
+
+theorem r169_actual_second_profile_log_and_cancellation :
+    ∃ q : ℝ → ℝ, Continuous q ∧ q 0 = 0 ∧
+      (∀ r > 0, DifferentiableAt ℝ q r ∧ DifferentiableAt ℝ (deriv q) r) ∧
+      (∃ K > 0, ∀ r ≥ 3, |q r/r| ≤ K*(1+Real.log r) ∧
+        |deriv q r| ≤ K*(1+Real.log r)) ∧
+      ∀ r > 0,
+        radialLaplacian (fun y => q y/y) r + 9*bubble r^4*(q r/r) +
+          r105LinearPotential (fun y => q y/y) r*bubble r^3 +
+          bubble r^2*(3*r92A r + 3*r95FirstPotential r*r92A r +
+            bubble r*r95QuadraticPotential r + 9*bubble r*r92A r^2) = 0 := by
+  obtain ⟨q,hq,hq0,he,_,hb⟩ := r116_actual_second_profile_log
+  refine ⟨q,hq,hq0,fun r hr => ⟨(he r hr).1,(he r hr).2.1⟩,hb,?_⟩
+  intro r hr
+  have hqeq := HBL.V7.Item19RadialReturn.radial_real_operator_conjugacy q
+    (fun y hy => (he y hy).1) hr (he r hr).2.1
+  rw [(he r hr).2.2,HBL.V7.Item19RadialReturn.radialRealOperator,
+    radialHartreePotential_bubble_four hr] at hqeq
+  rw [r105_linear_potential]
+  have hR : r95SecondProfileSource r/r =
+      bubble r^2*(3*r92A r + 3*r95FirstPotential r*r92A r +
+        bubble r*r95QuadraticPotential r + 9*bubble r*r92A r^2) := by
+    unfold r95SecondProfileSource
+    field_simp [hr.ne']
+  rw [hR] at hqeq
+  linear_combination -hqeq
+
+#print axioms r168_actual_inner_phase_cancellation
+#print axioms r169_actual_second_profile_log_and_cancellation
+end HBL.V7.Item50
+end
+
