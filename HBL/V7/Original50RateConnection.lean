@@ -1,3 +1,4 @@
+import Batteries.Tactic.OpenPrivate
 import Mathlib.Topology.Sequences
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -15997,5 +15998,305 @@ theorem r232_actual_phase_calibrates_first_center_variation (w ψ : ℝ → ℂ)
 
 #print axioms r232_actual_mixed_center_linear_density
 #print axioms r232_actual_phase_calibrates_first_center_variation
+end HBL.V7.Item50
+end
+
+/-! The physical directional derivative at the uncut stationary bubble.
+Its potential is a polynomial in the real direction parameter even though
+the bubble itself is outside the inhomogeneous H² coordinate space. -/
+noncomputable section
+open MeasureTheory Filter
+open scoped SchwartzMap Laplacian
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.Monopole HBL.Modulation.AffineTail
+open private interpolateQuartic integral_interpolateQuartic
+  interpolate_norm_four norm_sq_real_line from HBL.V7.Item14HartreeDerivative
+
+private def r230QuarticSlope (f : ℝ → ℝ) : ℝ :=
+  (8*f 1-8*f (-1)-f 2+f (-2))/12
+
+private theorem r230_quadratic_perturbation_deriv (a b : ℝ) (g : ℝ → ℝ)
+    (hg : DifferentiableAt ℝ g 0) :
+    HasDerivAt (fun t : ℝ => a+t*b+t^2*g t) b 0 := by
+  have hs := ((hasDerivAt_id (0:ℝ)).fun_pow' 2).fun_mul hg.hasDerivAt
+  have hl := ((hasDerivAt_id (0:ℝ)).mul_const b).const_add a
+  simpa [id_eq,Finset.sum_range_succ] using hl.fun_add hs
+
+private theorem r230_interpolate_deriv (f : ℝ → ℝ) :
+    HasDerivAt (interpolateQuartic f) (r230QuarticSlope f) 0 := by
+  let g : ℝ → ℝ := fun t =>
+    (1/4*t^2-5/4)*f 0 + (-1/6*t^2-1/6*t+2/3)*f 1 +
+      (-1/6*t^2+1/6*t+2/3)*f (-1) +
+      (1/24*t^2+1/12*t-1/24)*f 2 + (1/24*t^2-1/12*t-1/24)*f (-2)
+  have he : interpolateQuartic f = fun t => f 0+t*r230QuarticSlope f+t^2*g t := by
+    funext t
+    unfold interpolateQuartic r230QuarticSlope g
+    ring
+  rw [he]
+  exact r230_quadratic_perturbation_deriv _ _ _ (by dsimp [g]; fun_prop)
+
+private theorem r230_interpolate_slope_integral (D : ℝ → Item14.X → ℝ)
+    (hi : ∀ s, Integrable (D s)) :
+    r230QuarticSlope (fun s => ∫ y, D s y) = ∫ y, r230QuarticSlope (fun s => D s y) := by
+  have h₁ := (hi 1).const_mul (8:ℝ)
+  have h₂ := (hi (-1)).const_mul (8:ℝ)
+  have h₁₂ : Integrable (fun y => 8*D 1 y-8*D (-1) y) := h₁.sub h₂
+  have hAll : Integrable (fun y => 8*D 1 y-8*D (-1) y-D 2 y) := h₁₂.sub (hi 2)
+  symm
+  unfold r230QuarticSlope
+  simp only [div_eq_mul_inv]
+  rw [integral_mul_const,integral_add hAll (hi (-2)),integral_sub h₁₂ (hi 2),integral_sub h₁ h₂]
+  simp only [integral_const_mul]
+
+private theorem r230_density_slope (k : ℝ) (a b : ℂ) :
+    r230QuarticSlope (fun t => k*‖a+(t:ℂ)*b‖^4) =
+      k*(4*(a.re^2+a.im^2)*(a.re*b.re+a.im*b.im)) := by
+  have hp (t : ℝ) : ‖a+(t:ℂ)*b‖^4 = (‖a+(t:ℂ)*b‖^2)^2 := by ring
+  unfold r230QuarticSlope
+  simp_rw [hp,norm_sq_real_line]
+  ring
+
+theorem r230_actual_potential_direction_at_zero (v w : Item14.Field) (x : Item14.X)
+    (hvCont : Continuous v) (hwCont : Continuous w)
+    (hv : Integrable (Item14.densityRow v x)) (hw : Integrable (Item14.densityRow w x)) :
+    HasDerivAt (fun t : ℝ => ∫ y : Item14.X,
+        Item14.densityRow (fun z => v z+(t:ℂ)*w z) x y)
+      (∫ y : Item14.X, physicalHartreeKernel (y-x)*
+        (4*((v y).re^2+(v y).im^2)*((v y).re*(w y).re+(v y).im*(w y).im))) 0 := by
+  let D : ℝ → Item14.X → ℝ :=
+    fun s => Item14.densityRow (fun z => v z+(s:ℂ)*w z) x
+  have hi : ∀ s, Integrable (D s) :=
+    Item14.densityRow_direction_integrable v w x hvCont hwCont hv hw
+  have he : (fun t => ∫ y, D t y) = interpolateQuartic (fun s => ∫ y, D s y) := by
+    funext t
+    rw [← integral_interpolateQuartic D hi t]
+    apply integral_congr_ae
+    filter_upwards with y
+    exact interpolate_norm_four (physicalHartreeKernel (y-x)) (v y) (w y) t
+  have h := r230_interpolate_deriv (fun s => ∫ y, D s y)
+  rw [← he,r230_interpolate_slope_integral D hi] at h
+  have hSlope : (∫ y, r230QuarticSlope (fun s => D s y)) =
+      ∫ y : Item14.X, physicalHartreeKernel (y-x)*
+        (4*((v y).re^2+(v y).im^2)*((v y).re*(w y).re+(v y).im*(w y).im)) := by
+    apply integral_congr_ae
+    filter_upwards with y
+    exact r230_density_slope (physicalHartreeKernel (y-x)) (v y) (w y)
+  rwa [hSlope] at h
+
+private theorem r230_norm_sq_direction (a b : ℂ) :
+    HasDerivAt (fun t : ℝ => ‖a+(t:ℂ)*b‖^2) (2*(a.re*b.re+a.im*b.im)) 0 := by
+  simp_rw [norm_sq_real_line]
+  exact r230_quadratic_perturbation_deriv _ _ _ (differentiableAt_const _)
+
+private theorem r230_kernel_swap (x y : Item14.X) :
+    physicalHartreeKernel (y-x) = physicalHartreeKernel (x-y) := by
+  unfold physicalHartreeKernel
+  rw [norm_sub_rev]
+
+theorem r230_actual_ground_directional_derivative (w : Item14.Field) (x : Item14.X)
+    (hc : Continuous w) (hi : Integrable (Item14.densityRow w x)) :
+    Item14.linearized w x =
+      (hartreeKappa : ℂ) *
+        (((4*r182Bubble x^3*r182Riesz (fun y => r182Bubble y^3*(w y).re) x : ℝ) : ℂ) +
+          (r182Riesz (fun y => r182Bubble y^4) x : ℂ) *
+            (((r182Bubble x^2 : ℝ) : ℂ) * w x +
+              ((2*r182Bubble x^2*(w x).re : ℝ) : ℂ))) := by
+  let p : ℝ → ℝ := fun t => ∫ y : Item14.X,
+    Item14.densityRow (fun z => Item14.ground z+(t:ℂ)*w z) x y
+  let c : ℝ := r182Riesz (fun y => r182Bubble y^4) x
+  let d : ℝ := r182Riesz (fun y => r182Bubble y^3*(w y).re) x
+  have hp₀ : p 0 = c := by
+    apply integral_congr_ae
+    filter_upwards with y
+    unfold Item14.densityRow Item14.ground
+    simp only [Complex.ofReal_zero,zero_mul,add_zero,Complex.norm_real,
+      Real.norm_of_nonneg (bubble_nonneg ‖y‖),r230_kernel_swap x y,r182Bubble]
+  have hp' := r230_actual_potential_direction_at_zero Item14.ground w x
+    Item14.ground_smooth.continuous hc (Item14.ground_row_integrable_all x) hi
+  change HasDerivAt p _ 0 at hp'
+  have hSlope : (∫ y : Item14.X, physicalHartreeKernel (y-x)*
+      (4*((Item14.ground y).re^2+(Item14.ground y).im^2)*
+        ((Item14.ground y).re*(w y).re+(Item14.ground y).im*(w y).im))) = 4*d := by
+    change _ = 4*(∫ y : Item14.X, physicalHartreeKernel (x-y)*(r182Bubble y^3*(w y).re))
+    rw [← integral_const_mul]
+    apply integral_congr_ae
+    filter_upwards with y
+    rw [r230_kernel_swap x y]
+    simp only [Item14.ground,Complex.ofReal_re,Complex.ofReal_im,zero_pow (by decide : 2 ≠ 0),
+      zero_mul,add_zero,r182Bubble]
+    ring
+  rw [hSlope] at hp'
+  have hq := r230_norm_sq_direction (Item14.ground x) (w x)
+  have hw := ((hasDerivAt_id (0:ℝ)).ofReal_comp.mul_const (w x)).const_add (Item14.ground x)
+  have hp := (hp'.const_mul hartreeKappa).ofReal_comp
+  have h := (hp.fun_mul hq.ofReal_comp).fun_mul hw
+  unfold Item14.linearized
+  change deriv (fun t : ℝ => ((hartreeKappa*p t:ℝ):ℂ) *
+    (‖Item14.ground x+(t:ℂ)*w x‖^2:ℝ) * (Item14.ground x+(t:ℂ)*w x)) 0 = _
+  have hd := h.deriv
+  simp only [id_eq] at hd
+  rw [hd]
+  simp [hp₀,Item14.ground,Complex.norm_real,Real.norm_of_nonneg (bubble_nonneg ‖x‖),
+    Complex.ofReal_mul,Complex.ofReal_pow,r182Bubble]
+  dsimp only [c,d,r182Bubble]
+  ring
+
+theorem r230_actual_Hartree_spectral_components (a b : 𝓢(Item14.X,ℝ)) (x : Item14.X)
+    (hi : Integrable (Item14.densityRow (fun y => (a y:ℂ)+Complex.I*(b y:ℂ)) x)) :
+    ((Δ a) x:ℂ)+Complex.I*((Δ b) x:ℂ) +
+      Item14.linearized (fun y => (a y:ℂ)+Complex.I*(b y:ℂ)) x =
+        -(r182ActualHplus a x:ℂ)-Complex.I*(r182ActualHminus b x:ℂ) := by
+  rw [r230_actual_ground_directional_derivative _ _ (by fun_prop) hi]
+  unfold r182ActualHplus r182ActualHminus r182PhaseHessian r182RealHessian
+  simp only [Complex.add_re,Complex.mul_re,Complex.I_re,Complex.I_im,Complex.ofReal_re,
+    Complex.ofReal_im,zero_mul,mul_zero,sub_zero,add_zero,Complex.ofReal_sub,
+    Complex.ofReal_neg,Complex.ofReal_mul,Complex.ofReal_pow]
+  norm_num
+  ring
+
+#print axioms r230_actual_potential_direction_at_zero
+#print axioms r230_actual_ground_directional_derivative
+#print axioms r230_actual_Hartree_spectral_components
+end HBL.V7.Item50
+end
+
+/-! The free resolvent (λ - iΔ)⁻¹, acting on the actual physical L²
+space and returning the actual H² graph coordinate. -/
+noncomputable section
+open Set Filter MeasureTheory FourierTransform
+open scoped Topology ENNReal
+namespace HBL.V7.Item50
+
+private def r222Denominator (lam : ℝ) (x : Item14.X) : ℂ :=
+  (lam:ℂ)+Complex.I*(r74Frequency x:ℂ)
+
+private def r222FreeSymbol (lam : ℝ) (x : Item14.X) : ℂ :=
+  ((1+‖x‖^2:ℝ):ℂ)/r222Denominator lam x
+
+private theorem r222_denominator_bounds (lam : ℝ) (x : Item14.X) :
+    lam ≤ ‖r222Denominator lam x‖ ∧ r74Frequency x ≤ ‖r222Denominator lam x‖ := by
+  constructor
+  · simpa [r222Denominator,Complex.add_re,Complex.mul_re] using (Complex.re_le_norm (r222Denominator lam x))
+  · simpa [r222Denominator,Complex.add_im,Complex.mul_im] using (Complex.im_le_norm (r222Denominator lam x))
+
+private theorem r222_denominator_ne (lam : ℝ) (hlam : 0 < lam) (x : Item14.X) :
+    r222Denominator lam x ≠ 0 := norm_pos_iff.mp (hlam.trans_le (r222_denominator_bounds lam x).1)
+
+private theorem r222_symbol_top (lam : ℝ) (hlam : 0 < lam) :
+    MemLp (r222FreeSymbol lam) ∞ (volume : Measure Item14.X) := by
+  have hd : Continuous (r222Denominator lam) := by
+    unfold r222Denominator r74Frequency
+    fun_prop
+  have hc : Continuous (r222FreeSymbol lam) :=
+    (Complex.continuous_ofReal.comp (continuous_const.add (continuous_norm.pow 2))).div hd
+      (r222_denominator_ne lam hlam)
+  refine memLp_top_of_bound hc.aestronglyMeasurable (lam⁻¹+(4*Real.pi^2)⁻¹) ?_
+  filter_upwards with x
+  have hD := r222_denominator_bounds lam x
+  have hpos := hlam.trans_le hD.1
+  have hk : 0 < 4*Real.pi^2 := by positivity
+  rw [r222FreeSymbol,norm_div,Complex.norm_real,Real.norm_of_nonneg (by positivity),add_div,one_div]
+  refine add_le_add (inv_anti₀ hlam hD.1) ?_
+  apply (div_le_iff₀ hpos).2
+  apply (le_inv_mul_iff₀ hk).2
+  exact hD.2
+
+private theorem r222_bessel_symbol (lam : ℝ) (x : Item14.X) :
+    r76BesselWeight x*r222FreeSymbol lam x = (r222Denominator lam x)⁻¹ := by
+  have hx : 0 < 1+‖x‖^2 := by positivity
+  unfold r76BesselWeight r222FreeSymbol
+  rw [show (-2:ℝ)/2 = -1 by norm_num,Real.rpow_neg_one,Complex.ofReal_inv,div_eq_mul_inv,← mul_assoc,
+    inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr hx.ne'),one_mul]
+
+private theorem r222_generator_symbol (lam : ℝ) (hlam : 0 < lam) (x : Item14.X) :
+    ((lam:ℂ)*r76BesselWeight x-Complex.I*r76LaplacianWeight x)*r222FreeSymbol lam x = 1 := by
+  rw [r76LaplacianWeight,Complex.ofReal_neg]
+  calc
+    _ = r222Denominator lam x*(r76BesselWeight x*r222FreeSymbol lam x) := by unfold r222Denominator; ring
+    _ = _ := by rw [r222_bessel_symbol lam,mul_inv_cancel₀ (r222_denominator_ne lam hlam x)]
+
+def r222FreeGraphResolvent (lam : ℝ) (hlam : 0 < lam) : H2 →L[ℂ] H2 :=
+  ((ContinuousLinearMap.lsmul ℂ ℂ).holderL (volume : Measure Item14.X) ∞ 2 2
+    ((r222_symbol_top lam hlam).toLp (r222FreeSymbol lam))).comp
+      (Lp.fourierTransformₗᵢ Item14.X ℂ).toLinearIsometry.toContinuousLinearMap
+
+private theorem r222_resolvent_frequency_ae (lam : ℝ) (hlam : 0 < lam) (v : H2) :
+    (r222FreeGraphResolvent lam hlam v : Item14.X → ℂ) =ᵐ[volume]
+      fun x => r222FreeSymbol lam x*(Lp.fourierTransformₗᵢ Item14.X ℂ v) x :=
+  r134_frequency_multiplier_ae (r222_symbol_top lam hlam) (Lp.fourierTransformₗᵢ Item14.X ℂ v)
+
+theorem r222_actual_free_resolvent_right_inverse (lam : ℝ) (hlam : 0 < lam) (v : H2) :
+    (lam:ℂ) • r76PhysicalL2 (r222FreeGraphResolvent lam hlam v)-
+      Complex.I • r76LaplacianL2 (r222FreeGraphResolvent lam hlam v) = v := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  let a := r76_besselWeight_top.toLp r76BesselWeight
+  let b := r76_laplacianWeight_top.toLp r76LaplacianWeight
+  let w := r222FreeGraphResolvent lam hlam v
+  apply F.injective
+  change F ((lam:ℂ) • F.symm (a • w : H2)-Complex.I • F.symm (b • w : H2)) = F v
+  rw [map_sub,map_smul,map_smul,F.apply_symm_apply,F.apply_symm_apply]
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_sub ((lam:ℂ) • (a • w : H2)) (Complex.I • (b • w : H2)),
+    Lp.coeFn_smul (lam:ℂ) (a • w : H2),Lp.coeFn_smul Complex.I (b • w : H2),
+    r134_frequency_multiplier_ae r76_besselWeight_top w,r134_frequency_multiplier_ae r76_laplacianWeight_top w,
+    r222_resolvent_frequency_ae lam hlam v] with x hsub ha hb hA hB hW
+  rw [hsub,Pi.sub_apply,ha,hb,Pi.smul_apply,Pi.smul_apply,smul_eq_mul,smul_eq_mul,hA,hB]
+  change w x = r222FreeSymbol lam x*F v x at hW
+  rw [hW]
+  calc
+    _ = (((lam:ℂ)*r76BesselWeight x-Complex.I*r76LaplacianWeight x)*r222FreeSymbol lam x)*F v x := by ring
+    _ = _ := by rw [r222_generator_symbol lam hlam,one_mul]
+
+theorem r222_actual_free_resolvent_left_inverse (lam : ℝ) (hlam : 0 < lam) (v : H2) :
+    r222FreeGraphResolvent lam hlam ((lam:ℂ) • r76PhysicalL2 v-Complex.I • r76LaplacianL2 v) = v := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  let a := r76_besselWeight_top.toLp r76BesselWeight
+  let b := r76_laplacianWeight_top.toLp r76LaplacianWeight
+  let u := (lam:ℂ) • r76PhysicalL2 v-Complex.I • r76LaplacianL2 v
+  have he : F u = (lam:ℂ) • (a • v : H2)-Complex.I • (b • v : H2) := by
+    change F ((lam:ℂ) • F.symm (a • v : H2)-Complex.I • F.symm (b • v : H2)) = _
+    rw [map_sub,map_smul,map_smul,F.apply_symm_apply,F.apply_symm_apply]
+  apply Lp.ext
+  filter_upwards [r222_resolvent_frequency_ae lam hlam u,
+    Lp.coeFn_sub ((lam:ℂ) • (a • v : H2)) (Complex.I • (b • v : H2)),
+    Lp.coeFn_smul (lam:ℂ) (a • v : H2),Lp.coeFn_smul Complex.I (b • v : H2),
+    r134_frequency_multiplier_ae r76_besselWeight_top v,r134_frequency_multiplier_ae r76_laplacianWeight_top v]
+      with x hR hsub ha hb hA hB
+  change r222FreeGraphResolvent lam hlam u x = r222FreeSymbol lam x*F u x at hR
+  change r222FreeGraphResolvent lam hlam u x = v x
+  rw [hR,he,hsub,Pi.sub_apply,ha,hb,Pi.smul_apply,Pi.smul_apply,smul_eq_mul,smul_eq_mul,hA,hB]
+  calc
+    _ = (((lam:ℂ)*r76BesselWeight x-Complex.I*r76LaplacianWeight x)*r222FreeSymbol lam x)*v x := by ring
+    _ = _ := by rw [r222_generator_symbol lam hlam,one_mul]
+
+theorem r222_actual_free_resolvent_physical_norm (lam : ℝ) (hlam : 0 < lam) (v : H2) :
+    ‖r76PhysicalL2 (r222FreeGraphResolvent lam hlam v)‖ ≤ lam⁻¹*‖v‖ := by
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  let a := r76_besselWeight_top.toLp r76BesselWeight
+  let w := r222FreeGraphResolvent lam hlam v
+  have hA : ∀ᵐ x : Item14.X, (a • w : H2) x = (r222Denominator lam x)⁻¹*F v x := by
+    filter_upwards [r134_frequency_multiplier_ae r76_besselWeight_top w,r222_resolvent_frequency_ae lam hlam v]
+      with x hx hw
+    change w x = r222FreeSymbol lam x*F v x at hw
+    rw [hx,hw,← mul_assoc,r222_bessel_symbol lam]
+  have hI (z : H2) : Integrable (fun x : Item14.X => ‖z x‖^2) :=
+    (memLp_two_iff_integrable_sq_norm (Lp.memLp z).aestronglyMeasurable).1 (Lp.memLp z)
+  have hB : ‖a • w‖^2 ≤ (lam⁻¹*‖v‖)^2 := by
+    calc
+      _ = ∫ x : Item14.X, ‖(a • w : H2) x‖^2 := (lap_square (a • w)).symm
+      _ ≤ ∫ x : Item14.X, lam⁻¹^2*‖F v x‖^2 := by
+        refine integral_mono_ae (hI (a • w)) ((hI (F v)).const_mul _) ?_
+        filter_upwards [hA] with x hx
+        rw [hx,norm_mul,mul_pow,norm_inv]
+        have h := inv_anti₀ hlam (r222_denominator_bounds lam x).1
+        exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (inv_nonneg.mpr (norm_nonneg _)) h 2) (sq_nonneg _)
+      _ = _ := by rw [integral_const_mul,lap_square,F.norm_map,mul_pow]
+  change ‖F.symm (a • w : H2)‖ ≤ _
+  rw [F.symm.norm_map]
+  exact le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (inv_nonneg.mpr hlam.le) (norm_nonneg _)) hB
+
+#print axioms r222_actual_free_resolvent_right_inverse
+#print axioms r222_actual_free_resolvent_left_inverse
+#print axioms r222_actual_free_resolvent_physical_norm
 end HBL.V7.Item50
 end
