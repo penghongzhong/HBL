@@ -21,6 +21,9 @@ import Mathlib.Analysis.Distribution.Sobolev
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Fourier.Convolution
+import Mathlib.Analysis.Complex.RealDeriv
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-! Final environment only. Reuse the historical construction, exact PDE
 return and Haar derivative transport. Replace the old two-strong-trace
@@ -9216,3 +9219,947 @@ theorem r113_local_H2_compact (K : Set Item14.X) (hK : IsCompact K)
 #print axioms r113_local_H2_compact
 end HBL.V7.Item50
 end
+
+
+/-! Explicit coefficient identities for the forced similarity equation
+at the prescribed Hartree rate. -/
+noncomputable section
+open Complex
+namespace HBL.V7.Item50
+
+def r147SimilarityP (y : ℝ) : ℂ :=
+  (y:ℂ)⁻¹+(3*I/2)*(y:ℂ)-(1/4)*(y:ℂ)^3-(I/120)*(y:ℂ)^5
+
+private def r147P1 (y : ℝ) : ℂ :=
+  -((y:ℂ)^2)⁻¹+3*I/2-(3/4)*(y:ℂ)^2-(I/24)*(y:ℂ)^4
+
+private def r147P2 (y : ℝ) : ℂ :=
+  2*((y:ℂ)^3)⁻¹-(3/2)*(y:ℂ)-(I/6)*(y:ℂ)^3
+
+def r147SimilarityS (y : ℝ) : ℂ :=
+  (y:ℂ)⁻¹+(12*I/5)*(y:ℂ)+(43/20)*(y:ℂ)^3+
+    (161*I/300)*(y:ℂ)^5-(109/1200)*(y:ℂ)^7-
+    (7*I/1200)*(y:ℂ)^9+(1/4800)*(y:ℂ)^11
+
+private def r147S1 (y : ℝ) : ℂ :=
+  -((y:ℂ)^2)⁻¹+12*I/5+(129/20)*(y:ℂ)^2+
+    (161*I/60)*(y:ℂ)^4-(763/1200)*(y:ℂ)^6-
+    (21*I/400)*(y:ℂ)^8+(11/4800)*(y:ℂ)^10
+
+def r147SimilarityG (y : ℝ) : ℂ :=
+  -((y:ℂ)^3)⁻¹-2*I*(y:ℂ)⁻¹+2*(y:ℂ)+(I/4)*(y:ℂ)^3-(1/80)*(y:ℂ)^5
+
+def r147SimilarityOp (f : ℝ → ℂ) (y : ℝ) : ℂ :=
+  deriv (deriv f) y+(2/(y:ℂ)+I*(y:ℂ)/2)*deriv f y-(5*I/2)*f y
+
+private theorem r147_cast_deriv (x : ℝ) :
+    HasDerivAt (fun y : ℝ => (y:ℂ)) 1 x := by
+  simpa only [id] using (hasDerivAt_id' (x:ℂ)).comp_ofReal
+
+private theorem r147_pow_deriv (x : ℝ) (n : ℕ) :
+    HasDerivAt (fun y : ℝ => (y:ℂ)^n) ((n:ℂ)*(x:ℂ)^(n-1)) x := by
+  simpa only [mul_one] using (r147_cast_deriv x).fun_pow n
+
+private theorem r147_inv_deriv (x : ℝ) (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ => (y:ℂ)⁻¹) (-((x:ℂ)^2)⁻¹) x := by
+  simpa only [neg_div,one_div] using
+    (r147_cast_deriv x).fun_inv (Complex.ofReal_ne_zero.mpr hx)
+
+private theorem r147_P_deriv (x : ℝ) (hx : x ≠ 0) :
+    HasDerivAt r147SimilarityP (r147P1 x) x := by
+  unfold r147SimilarityP r147P1
+  apply ((((r147_inv_deriv x hx).add ((r147_cast_deriv x).const_mul (3*I/2))).sub
+    ((r147_pow_deriv x 3).const_mul (1/4))).sub
+    ((r147_pow_deriv x 5).const_mul (I/120))).congr_deriv
+  norm_num
+  ring
+
+private theorem r147_P_second (x : ℝ) (hx : x ≠ 0) :
+    HasDerivAt r147P1 (r147P2 x) x := by
+  have hn : (x:ℂ)^2 ≠ 0 := pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hx)
+  have hi := ((r147_pow_deriv x 2).inv hn).neg
+  unfold r147P1 r147P2
+  apply (((hi.add_const (3*I/2)).sub ((r147_pow_deriv x 2).const_mul (3/4))).sub
+    ((r147_pow_deriv x 4).const_mul (I/24))).congr_deriv
+  norm_num
+  field_simp [Complex.ofReal_ne_zero.mpr hx]
+  ring
+
+private theorem r147_S_deriv (x : ℝ) (hx : x ≠ 0) :
+    HasDerivAt r147SimilarityS (r147S1 x) x := by
+  unfold r147SimilarityS r147S1
+  have h1 := (r147_inv_deriv x hx).add ((r147_cast_deriv x).const_mul (12*I/5))
+  have h2 := (h1.add ((r147_pow_deriv x 3).const_mul (43/20))).add
+    ((r147_pow_deriv x 5).const_mul (161*I/300))
+  have h3 := (h2.sub ((r147_pow_deriv x 7).const_mul (109/1200))).sub
+    ((r147_pow_deriv x 9).const_mul (7*I/1200))
+  apply (h3.add ((r147_pow_deriv x 11).const_mul (1/4800))).congr_deriv
+  norm_num
+  ring
+
+theorem r147_similarity_homogeneous (y : ℝ) (hy : 0 < y) :
+    r147SimilarityOp r147SimilarityP y = 0 := by
+  have h₁ := r147_P_deriv y hy.ne'
+  have h₂ : HasDerivAt (deriv r147SimilarityP) (r147P2 y) y := by
+    apply (r147_P_second y hy.ne').congr_of_eventuallyEq
+    filter_upwards [IsOpen.mem_nhds isOpen_Ioi (show y ∈ Set.Ioi (0:ℝ) from hy)] with x hx
+    exact (r147_P_deriv x (ne_of_gt hx)).deriv
+  unfold r147SimilarityOp
+  rw [h₁.deriv,h₂.deriv]
+  unfold r147SimilarityP r147P1 r147P2
+  field_simp [Complex.ofReal_ne_zero.mpr hy.ne']
+  ring_nf
+  simp [Complex.I_sq]
+
+theorem r147_similarity_source_primitive (y : ℝ) (hy : 0 < y) :
+    (y:ℂ)^2*r147SimilarityP y*r147SimilarityG y =
+      deriv r147SimilarityS y+I*(y:ℂ)/2*r147SimilarityS y-32*I/5 := by
+  rw [(r147_S_deriv y hy.ne').deriv]
+  unfold r147SimilarityS r147S1 r147SimilarityP r147SimilarityG
+  field_simp [Complex.ofReal_ne_zero.mpr hy.ne']
+  ring_nf
+  simp [Complex.I_sq]
+  ring
+
+theorem r147_similarity_P_ne_zero {y : ℝ} (hy : 0 < y) : r147SimilarityP y ≠ 0 := by
+  intro h
+  have hpoly : (y:ℂ)*r147SimilarityP y =
+      (1-y^4/4 : ℝ)+(3*y^2/2-y^6/120 : ℝ)*I := by
+    unfold r147SimilarityP
+    push_cast
+    field_simp [Complex.ofReal_ne_zero.mpr hy.ne']
+    ring
+  rw [h,mul_zero] at hpoly
+  have hRe := congrArg Complex.re hpoly
+  have hIm := congrArg Complex.im hpoly
+  simp [Complex.add_re,Complex.add_im,Complex.mul_re,Complex.mul_im,-Complex.ofReal_pow] at hRe hIm
+  have h4 : y^4 = 4 := by linarith
+  have h6 : y^6 = 4*y^2 := by
+    calc
+      _ = y^4*y^2 := by ring
+      _ = _ := by rw [h4]
+  rw [h6] at hIm
+  nlinarith [sq_pos_of_pos hy]
+
+#print axioms r147_similarity_homogeneous
+#print axioms r147_similarity_source_primitive
+#print axioms r147_similarity_P_ne_zero
+end HBL.V7.Item50
+end
+
+
+/-! The forced similarity correction constructed by the actual Fresnel
+primitive and a second single-variable integral. -/
+noncomputable section
+open Complex MeasureTheory Set Filter
+open scoped Topology Interval
+namespace HBL.V7.Item50
+
+private def r148SimilarityPhase (s : ℝ) : ℂ := I/4*(s:ℂ)^2
+
+def r148SimilarityExpo (s : ℝ) : ℂ := Complex.exp (r148SimilarityPhase s)
+
+def r148Fresnel (s : ℝ) : ℂ := ∫ x in (0:ℝ)..s, r148SimilarityExpo x
+
+private def r148FresnelMinus (s : ℝ) : ℂ := Complex.exp (-r148SimilarityPhase s)
+
+private def r148SimilarityJ (s : ℝ) : ℂ := (s:ℂ)^2*(r147SimilarityP s)^2
+
+private def r148SimilarityJ1 (s : ℝ) : ℂ :=
+  2*(s:ℂ)*(r147SimilarityP s)^2+
+    2*(s:ℂ)^2*r147SimilarityP s*r147P1 s
+
+private def r148Numerator (m s : ℝ) : ℂ :=
+  (m:ℂ)*(r147SimilarityS s-(32*I/5)*(r148FresnelMinus s*r148Fresnel s))
+
+private def r148Numerator1 (m s : ℝ) : ℂ :=
+  (m:ℂ)*(r147S1 s-(32*I/5)*
+    ((-I*(s:ℂ)/2*r148FresnelMinus s)*r148Fresnel s+1))
+
+def r148SimilaritySlope (m s : ℝ) : ℂ := r148Numerator m s/r148SimilarityJ s
+
+private def r148SimilaritySlope1 (m s : ℝ) : ℂ :=
+  (r148Numerator1 m s*r148SimilarityJ s-r148Numerator m s*r148SimilarityJ1 s)/
+    (r148SimilarityJ s)^2
+
+def r148SimilarityPrimitive (m : ℝ) (C : ℂ) (s : ℝ) : ℂ :=
+  C+∫ y in (1:ℝ)..s, r148SimilaritySlope m y
+
+def r148SimilarityCorrection (m : ℝ) (C : ℂ) (s : ℝ) : ℂ :=
+  r147SimilarityP s*r148SimilarityPrimitive m C s
+
+private theorem r148_exp_continuous : Continuous r148SimilarityExpo := by
+  unfold r148SimilarityExpo r148SimilarityPhase
+  fun_prop
+
+private theorem r148_fresnel_deriv (y : ℝ) :
+    HasDerivAt r148Fresnel (r148SimilarityExpo y) y := by
+  exact intervalIntegral.integral_hasDerivAt_right
+    (r148_exp_continuous.intervalIntegrable 0 y)
+    (r148_exp_continuous.stronglyMeasurableAtFilter volume (𝓝 y))
+    r148_exp_continuous.continuousAt
+
+private theorem r148_exp_minus_deriv (y : ℝ) :
+    HasDerivAt r148FresnelMinus (-I*(y:ℂ)/2*r148FresnelMinus y) y := by
+  unfold r148FresnelMinus r148SimilarityPhase
+  apply (((r147_pow_deriv y 2).const_mul (I/4)).neg.cexp).congr_deriv
+  norm_num
+  ring
+
+private theorem r148_exp_mul (y : ℝ) :
+    r148FresnelMinus y*r148SimilarityExpo y = 1 := by
+  rw [r148FresnelMinus,r148SimilarityExpo,← Complex.exp_add,neg_add_cancel,Complex.exp_zero]
+
+private theorem r148_numerator_deriv (m y : ℝ) (hy : 0 < y) :
+    HasDerivAt (r148Numerator m) (r148Numerator1 m y) y := by
+  unfold r148Numerator r148Numerator1
+  have h := ((r148_exp_minus_deriv y).mul (r148_fresnel_deriv y)).const_mul (32*I/5)
+  apply (((r147_S_deriv y hy.ne').sub h).const_mul (m:ℂ)).congr_deriv
+  rw [r148_exp_mul]
+
+private theorem r148_J_deriv (y : ℝ) (hy : 0 < y) :
+    HasDerivAt r148SimilarityJ (r148SimilarityJ1 y) y := by
+  unfold r148SimilarityJ r148SimilarityJ1
+  apply ((r147_pow_deriv y 2).mul ((r147_P_deriv y hy.ne').pow 2)).congr_deriv
+  norm_num
+  ring
+
+private theorem r148_J_ne (y : ℝ) (hy : 0 < y) :
+    r148SimilarityJ y ≠ 0 :=
+  mul_ne_zero (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hy.ne'))
+    (pow_ne_zero _ (r147_similarity_P_ne_zero hy))
+
+private theorem r148_slope_deriv (m y : ℝ) (hy : 0 < y) :
+    HasDerivAt (r148SimilaritySlope m) (r148SimilaritySlope1 m y) y :=
+  (r148_numerator_deriv m y hy).div (r148_J_deriv y hy) (r148_J_ne y hy)
+
+private theorem r148_primitive_deriv (m : ℝ) (C : ℂ) (y : ℝ) (hy : 0 < y) :
+    HasDerivAt (r148SimilarityPrimitive m C) (r148SimilaritySlope m y) y := by
+  have hc : ContinuousAt (r148SimilaritySlope m) y := (r148_slope_deriv m y hy).continuousAt
+  have hci : ContinuousOn (r148SimilaritySlope m) [[(1:ℝ),y]] := by
+    intro t ht
+    have hp : 0 < t := by
+      rcases mem_uIcc.mp ht with ht | ht
+      · exact zero_lt_one.trans_le ht.1
+      · exact hy.trans_le ht.1
+    exact (r148_slope_deriv m t hp).continuousAt.continuousWithinAt
+  exact (intervalIntegral.integral_hasDerivAt_right hci.intervalIntegrable
+    (ContinuousAt.stronglyMeasurableAtFilter isOpen_Ioi
+      (fun x hx => (r148_slope_deriv m x hx).continuousAt) y hy) hc).const_add C
+
+private theorem r148_numerator_transport (m y : ℝ) (hy : 0 < y) :
+    r148Numerator1 m y+I*(y:ℂ)/2*r148Numerator m y =
+      (m:ℂ)*(y:ℂ)^2*r147SimilarityP y*r147SimilarityG y := by
+  calc
+    _ = (m:ℂ)*(deriv r147SimilarityS y+I*(y:ℂ)/2*r147SimilarityS y-32*I/5) := by
+      rw [(r147_S_deriv y hy.ne').deriv]
+      unfold r148Numerator r148Numerator1
+      ring
+    _ = _ := by rw [← r147_similarity_source_primitive y hy]; ring
+
+private theorem r148_slope_transport (m y : ℝ) (hy : 0 < y) :
+    r147SimilarityP y*r148SimilaritySlope1 m y+
+      (2*r147P1 y+(2/(y:ℂ)+I*(y:ℂ)/2)*r147SimilarityP y)*r148SimilaritySlope m y =
+      (m:ℂ)*r147SimilarityG y := by
+  have hz : (y:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hy.ne'
+  let a : ℂ := (y:ℂ)^2*r147SimilarityP y
+  have ha : a ≠ 0 := mul_ne_zero (pow_ne_zero _ hz) (r147_similarity_P_ne_zero hy)
+  apply mul_left_cancel₀ ha
+  have h1 : r148SimilarityJ y*r148SimilaritySlope1 m y+
+      (r148SimilarityJ1 y+I*(y:ℂ)/2*r148SimilarityJ y)*r148SimilaritySlope m y =
+      r148Numerator1 m y+I*(y:ℂ)/2*r148Numerator m y := by
+    unfold r148SimilaritySlope r148SimilaritySlope1
+    field_simp [r148_J_ne y hy]
+    ring
+  calc
+    _ = r148SimilarityJ y*r148SimilaritySlope1 m y+
+          (r148SimilarityJ1 y+I*(y:ℂ)/2*r148SimilarityJ y)*r148SimilaritySlope m y := by
+      dsimp [a,r148SimilarityJ,r148SimilarityJ1]
+      field_simp [hz]
+      ring
+    _ = r148Numerator1 m y+I*(y:ℂ)/2*r148Numerator m y := h1
+    _ = a*((m:ℂ)*r147SimilarityG y) := by
+      rw [r148_numerator_transport m y hy]
+      dsimp [a]
+      ring
+
+/-- This explicit radial row solves the full forced positive similarity
+equation from the Hartree transition, with its integration constant left
+available for matching at the inner endpoint. -/
+theorem r148_actual_similarity_equation (m : ℝ) (C : ℂ) (y : ℝ) (hy : 0 < y) :
+    DifferentiableAt ℝ (r148SimilarityCorrection m C) y ∧
+    DifferentiableAt ℝ (deriv (r148SimilarityCorrection m C)) y ∧
+    r147SimilarityOp (r148SimilarityCorrection m C) y = (m:ℂ)*r147SimilarityG y := by
+  let U := r148SimilarityPrimitive m C
+  let p := r147SimilarityP
+  let q := r148SimilaritySlope m
+  have h1 (x : ℝ) (hx : 0 < x) : HasDerivAt (r148SimilarityCorrection m C)
+      (r147P1 x*U x+p x*q x) x :=
+    (r147_P_deriv x hx.ne').mul (r148_primitive_deriv m C x hx)
+  have h2 : HasDerivAt (deriv (r148SimilarityCorrection m C))
+      (r147P2 y*U y+2*r147P1 y*q y+p y*r148SimilaritySlope1 m y) y := by
+    have hk := ((r147_P_second y hy.ne').mul (r148_primitive_deriv m C y hy)).add
+      ((r147_P_deriv y hy.ne').mul (r148_slope_deriv m y hy))
+    have hk' : HasDerivAt (fun x => r147P1 x*U x+p x*q x)
+        (r147P2 y*U y+2*r147P1 y*q y+p y*r148SimilaritySlope1 m y) y :=
+      hk.congr_deriv (by dsimp [U,p,q]; ring)
+    apply hk'.congr_of_eventuallyEq
+    filter_upwards [IsOpen.mem_nhds isOpen_Ioi (show y ∈ Ioi (0:ℝ) from hy)] with x hx
+    exact (h1 x hx).deriv
+  refine ⟨(h1 y hy).differentiableAt,h2.differentiableAt,?_⟩
+  have hp2 : HasDerivAt (deriv p) (r147P2 y) y := by
+    apply (r147_P_second y hy.ne').congr_of_eventuallyEq
+    filter_upwards [IsOpen.mem_nhds isOpen_Ioi (show y ∈ Ioi (0:ℝ) from hy)] with x hx
+    exact (r147_P_deriv x (ne_of_gt hx)).deriv
+  have hp := r147_similarity_homogeneous y hy
+  change r147SimilarityOp p y = 0 at hp
+  rw [r147SimilarityOp,(r147_P_deriv y hy.ne').deriv,hp2.deriv] at hp
+  have hq := r148_slope_transport m y hy
+  unfold r147SimilarityOp
+  rw [h2.deriv,(h1 y hy).deriv]
+  change r147P2 y*U y+2*r147P1 y*q y+p y*r148SimilaritySlope1 m y+
+      (2/(y:ℂ)+I*(y:ℂ)/2)*(r147P1 y*U y+p y*q y)-(5*I/2)*(p y*U y) = _
+  calc
+    _ = U y*(r147P2 y+(2/(y:ℂ)+I*(y:ℂ)/2)*r147P1 y-(5*I/2)*p y)+
+        (p y*r148SimilaritySlope1 m y+
+          (2*r147P1 y+(2/(y:ℂ)+I*(y:ℂ)/2)*p y)*q y) := by ring
+    _ = _ := by rw [hp,mul_zero,zero_add]; exact hq
+
+#print axioms r148_actual_similarity_equation
+end HBL.V7.Item50
+end
+
+
+/-! Uniform Fresnel bounds at both endpoints of the actual similarity
+coordinate. -/
+noncomputable section
+open Complex MeasureTheory Set Filter
+open scoped Topology Interval
+namespace HBL.V7.Item50
+
+private theorem r149_exp_norm (y : ℝ) : ‖r148SimilarityExpo y‖ = 1 := by
+  rw [r148SimilarityExpo,Complex.norm_exp]
+  simp [r148SimilarityPhase,← Complex.ofReal_pow,Complex.mul_re]
+
+private theorem r149_phase_norm (y : ℝ) : ‖r148SimilarityPhase y‖ = y^2/4 := by
+  rw [r148SimilarityPhase,norm_mul,norm_div,Complex.norm_I,norm_pow,Complex.norm_real,
+    Real.norm_eq_abs,sq_abs]
+  norm_num
+  ring
+
+theorem r149_fresnel_local (y : ℝ) (hy : 0 ≤ y) : ‖r148Fresnel y‖ ≤ y := by
+  unfold r148Fresnel
+  refine (intervalIntegral.norm_integral_le_integral_norm hy).trans_eq ?_
+  simp_rw [r149_exp_norm]
+  simp
+
+theorem r149_fresnel_expansion (y : ℝ) (hy : 0 ≤ y) (h₁ : y ≤ 1) :
+    ‖r148Fresnel y-(y:ℂ)‖ ≤ y^3/6 := by
+  have hconst : IntervalIntegrable (fun _ : ℝ => (1:ℂ)) volume 0 y :=
+    continuous_const.intervalIntegrable _ _
+  have hs : (∫ t in (0:ℝ)..y, (1:ℂ)) = (y:ℂ) := by simp
+  rw [r148Fresnel,← hs,← intervalIntegral.integral_sub (r148_exp_continuous.intervalIntegrable _ _) hconst]
+  have hp : Continuous (fun x : ℝ => x^2/2) := by fun_prop
+  have hnorm : Continuous (fun x : ℝ => ‖r148SimilarityExpo x-1‖) :=
+    (r148_exp_continuous.sub continuous_const).norm
+  have hle : ∀ x ∈ Icc (0:ℝ) y, ‖r148SimilarityExpo x-1‖ ≤ x^2/2 := by
+    intro x hx
+    have h0 : 0 ≤ x := hx.1
+    have hm : x ≤ 1 := hx.2.trans h₁
+    have hsmall : ‖r148SimilarityPhase x‖ ≤ 1 := by
+      rw [r149_phase_norm]
+      nlinarith only [mul_nonneg h0 (sub_nonneg.mpr hm),hm]
+    unfold r148SimilarityExpo
+    exact (Complex.norm_exp_sub_one_le hsmall).trans_eq (by rw [r149_phase_norm]; ring)
+  have hd (x : ℝ) : HasDerivAt (fun x : ℝ => x^3/6) (x^2/2) x := by
+    apply (((hasDerivAt_id' x).pow 3).div_const (6:ℝ)).congr_deriv
+    norm_num
+    ring
+  calc
+    _ ≤ ∫ t in (0:ℝ)..y, ‖r148SimilarityExpo t-1‖ :=
+      intervalIntegral.norm_integral_le_integral_norm hy
+    _ ≤ ∫ t in (0:ℝ)..y, t^2/2 :=
+      intervalIntegral.integral_mono_on hy (hnorm.intervalIntegrable _ _)
+        (hp.intervalIntegrable _ _) hle
+    _ = _ := by
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
+        (hp.intervalIntegrable _ _)]
+      norm_num
+
+private def r149FresnelBoundary (y : ℝ) : ℂ :=
+  (2/I)*r148SimilarityExpo y*(y:ℂ)⁻¹
+
+private def r149FresnelCorrection (y : ℝ) : ℂ :=
+  (2/I)*r148SimilarityExpo y*((y:ℂ)^2)⁻¹
+
+private theorem r149_boundary_deriv (y : ℝ) (hy : 0 < y) :
+    HasDerivAt r149FresnelBoundary (r148SimilarityExpo y-r149FresnelCorrection y) y := by
+  have hE : HasDerivAt r148SimilarityExpo (I*(y:ℂ)/2*r148SimilarityExpo y) y := by
+    unfold r148SimilarityExpo r148SimilarityPhase
+    apply (((r147_pow_deriv y 2).const_mul (I/4)).cexp).congr_deriv
+    norm_num
+    ring
+  unfold r149FresnelBoundary r149FresnelCorrection
+  apply ((hE.const_mul (2/I)).mul (r147_inv_deriv y hy.ne')).congr_deriv
+  field_simp [Complex.I_ne_zero,Complex.ofReal_ne_zero.mpr hy.ne']
+  ring
+
+private theorem r149_boundary_norm (y : ℝ) (hy : 0 < y) : ‖r149FresnelBoundary y‖ = 2/y := by
+  rw [r149FresnelBoundary,norm_mul,norm_mul,norm_div,Complex.norm_I,r149_exp_norm,norm_inv,
+    Complex.norm_real,Real.norm_of_nonneg hy.le]
+  norm_num [div_eq_mul_inv]
+
+private theorem r149_correction_norm (y : ℝ) (hy : 0 < y) :
+    ‖r149FresnelCorrection y‖ = 2/y^2 := by
+  rw [r149FresnelCorrection,norm_mul,norm_mul,norm_div,Complex.norm_I,r149_exp_norm,norm_inv,
+    norm_pow,Complex.norm_real,Real.norm_of_nonneg hy.le]
+  norm_num [div_eq_mul_inv]
+
+theorem r149_fresnel_tail_bound (y : ℝ) (hy : 1 ≤ y) : ‖r148Fresnel y‖ ≤ 7 := by
+  let C := r149FresnelCorrection
+  let B := r149FresnelBoundary
+  let E := r148SimilarityExpo
+  have hE := r148_exp_continuous
+  have hC : ContinuousOn C (Icc 1 y) := by
+    intro x hx
+    have hx' : 0 < x := zero_lt_one.trans_le hx.1
+    have h := ((r147_pow_deriv x 2).inv
+      (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hx'.ne'))).continuousAt
+    exact ((hE.continuousAt.const_mul (2/I)).mul h).continuousWithinAt
+  have hCi : IntervalIntegrable C volume 1 y := hC.intervalIntegrable_of_Icc hy
+  have hEq := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := B) (f' := fun s => E s-C s) (a := (1:ℝ)) (b := y)
+    (fun t ht => r149_boundary_deriv t
+      (zero_lt_one.trans_le ((uIcc_of_le hy ▸ ht).1))) ((hE.intervalIntegrable _ _).sub hCi)
+  rw [intervalIntegral.integral_sub (hE.intervalIntegrable _ _) hCi] at hEq
+  have hCInt : ‖∫ x in (1:ℝ)..y, C x‖ ≤ 2 := by
+    have he : (∫ x in (1:ℝ)..y, ‖C x‖) = ∫ x in (1:ℝ)..y, 2/x^2 := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      exact r149_correction_norm x (zero_lt_one.trans_le ((uIcc_of_le hy ▸ hx).1))
+    have hmain : (∫ x in (1:ℝ)..y, 2/x^2) = 2-2/y := by
+      have hfun : ContinuousOn (fun x : ℝ => 2/x^2) (Icc 1 y) := by
+        refine continuousOn_const.div (continuousOn_id.pow 2) ?_
+        exact fun x hx => pow_ne_zero _ (zero_lt_one.trans_le hx.1).ne'
+      have hderiv : ∀ x ∈ [[(1:ℝ),y]],
+          HasDerivAt (fun s : ℝ => -2/s) (2/x^2) x := by
+        intro x hx
+        have hx' := (zero_lt_one.trans_le ((uIcc_of_le hy ▸ hx).1)).ne'
+        convert (hasDerivAt_inv hx').const_mul (-2:ℝ) using 1 <;>
+          simp [div_eq_mul_inv]
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hfun.intervalIntegrable_of_Icc hy)]
+      norm_num
+      ring
+    exact (intervalIntegral.norm_integral_le_integral_norm hy).trans
+      (by
+        rw [he,hmain]
+        have hnonneg : 0 ≤ (2:ℝ)/y := by positivity
+        linarith)
+  have hBy : ‖B y‖ ≤ 2 := by
+    rw [r149_boundary_norm y (zero_lt_one.trans_le hy)]
+    exact (div_le_iff₀ (zero_lt_one.trans_le hy)).mpr (by linarith)
+  have hB1 : ‖B 1‖ = 2 := by simp [B,r149_boundary_norm (1:ℝ) zero_lt_one]
+  have heq : r148Fresnel y = r148Fresnel 1+(B y-B 1)+∫ x in (1:ℝ)..y, C x := by
+    unfold r148Fresnel
+    change (∫ x in (0:ℝ)..y, E x) = _
+    rw [← intervalIntegral.integral_add_adjacent_intervals (hE.intervalIntegrable 0 1)
+      (hE.intervalIntegrable 1 y)]
+    rw [← hEq]
+    abel
+  rw [heq]
+  have h := (norm_add_le _ _).trans
+    (add_le_add ((norm_add_le _ _).trans
+      (add_le_add (r149_fresnel_local 1 zero_le_one)
+        ((norm_sub_le _ _).trans (add_le_add hBy hB1.le)))) hCInt)
+  norm_num at h
+  exact h
+
+#print axioms r149_fresnel_local
+#print axioms r149_fresnel_expansion
+#print axioms r149_fresnel_tail_bound
+end HBL.V7.Item50
+end
+
+
+/-! Integrable correction to the logarithmic slope at the remote end
+of the actual forced similarity row. -/
+noncomputable section
+open Complex MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+private def r150ScaledP (s : ℝ) : ℂ :=
+  (s:ℂ)^6+(3*I/2)*(s:ℂ)^4-(1/4)*(s:ℂ)^2-I/120
+
+private def r150PRem (s : ℝ) : ℂ :=
+  (s:ℂ)^4+(3*I/2)*(s:ℂ)^2-1/4
+
+private def r150SRem (s : ℝ) : ℂ :=
+  (s:ℂ)^10+(12*I/5)*(s:ℂ)^8+(43/20)*(s:ℂ)^6+
+    (161*I/300)*(s:ℂ)^4-(109/1200)*(s:ℂ)^2-7*I/1200
+
+private def r150Poly (s : ℝ) : ℂ :=
+  r150SRem s+3*r150PRem s*(r150ScaledP s-I/120)
+
+private theorem r150_scaledP_identity (y : ℝ) (hy : y ≠ 0) :
+    r147SimilarityP y = (y:ℂ)^5*r150ScaledP y⁻¹ := by
+  unfold r147SimilarityP r150ScaledP
+  push_cast
+  field_simp [Complex.ofReal_ne_zero.mpr hy]
+
+private theorem r150_scaledS_identity (y : ℝ) (hy : y ≠ 0) :
+    r147SimilarityS y = (y:ℂ)^11*(1/4800+(y⁻¹:ℝ)^2*r150SRem y⁻¹) := by
+  unfold r147SimilarityS r150SRem
+  push_cast
+  field_simp [Complex.ofReal_ne_zero.mpr hy]
+  ring
+
+private theorem r150_scaledJ_identity (y : ℝ) (hy : y ≠ 0) :
+    r148SimilarityJ y = (y:ℂ)^12*(r150ScaledP y⁻¹)^2 := by
+  rw [r148SimilarityJ,r150_scaledP_identity y hy]
+  ring
+
+private theorem r150_constant_cancel (s : ℝ) :
+    1/4800+(s:ℂ)^2*r150SRem s+3*(r150ScaledP s)^2 =
+      (s:ℂ)^2*r150Poly s := by
+  have hp : r150ScaledP s=(s:ℂ)^2*r150PRem s-I/120 := by
+    unfold r150ScaledP r150PRem
+    ring
+  unfold r150Poly
+  rw [hp]
+  ring_nf
+  simp [Complex.I_sq]
+  ring
+
+theorem r150_similarity_slope_asymptotic_identity (m y : ℝ) (hy : 0 < y) :
+    r148SimilaritySlope m y+(3*m:ℝ)/(y:ℂ) =
+      (m:ℂ)*(((y:ℂ)⁻¹)^2*r150Poly y⁻¹-
+        (32*I/5)*r148FresnelMinus y*r148Fresnel y*((y:ℂ)⁻¹)^11)/
+        ((y:ℂ)*(r150ScaledP y⁻¹)^2) := by
+  have hz : (y:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hy.ne'
+  have hp : r150ScaledP y⁻¹ ≠ 0 := by
+    intro hp
+    have h := r150_scaledP_identity y hy.ne'
+    rw [hp,mul_zero] at h
+    exact r147_similarity_P_ne_zero hy h
+  let z : ℂ := y
+  let A := r150ScaledP y⁻¹
+  let U := (32*I/5)*r148FresnelMinus y*r148Fresnel y
+  have hC : 1/4800+z⁻¹^2*r150SRem y⁻¹+3*A^2 = z⁻¹^2*r150Poly y⁻¹ := by
+    simpa only [z,A,Complex.ofReal_inv] using r150_constant_cancel y⁻¹
+  have hC' : 1/4800+z⁻¹^2*r150SRem y⁻¹-U*z⁻¹^11+3*A^2 =
+      z⁻¹^2*r150Poly y⁻¹-U*z⁻¹^11 := by linear_combination hC
+  have h : r148SimilaritySlope m y+((3*m:ℝ):ℂ)/z =
+      (m:ℂ)*(1/4800+z⁻¹^2*r150SRem y⁻¹-U*z⁻¹^11+3*A^2)/(z*A^2) := by
+    rw [r148SimilaritySlope,r148Numerator,r150_scaledJ_identity y hy.ne',
+      r150_scaledS_identity y hy.ne']
+    dsimp [z,A,U]
+    push_cast
+    field_simp [hz,hp]
+  rw [h,hC']
+
+theorem r150_similarity_slope_asymptotic_bound (m : ℝ) :
+    ∃ D ≥ 0, ∀ᶠ y : ℝ in atTop,
+      ‖r148SimilaritySlope m y+(3*m:ℝ)/(y:ℂ)‖ ≤ D/y^3 := by
+  have hpC : Continuous r150ScaledP := by unfold r150ScaledP; fun_prop
+  have hp0 : r150ScaledP 0 = -I/120 := by simp [r150ScaledP,neg_div]
+  have hpn0 : ‖r150ScaledP 0‖ = 1/120 := by
+    rw [hp0,norm_div,norm_neg,Complex.norm_I]
+    norm_num
+  have hlim : Tendsto (fun y : ℝ => ‖r150ScaledP y⁻¹‖) atTop (𝓝 (1/120:ℝ)) := by
+    rw [← hpn0]
+    exact hpC.norm.continuousAt.tendsto.comp tendsto_inv_atTop_zero
+  have hlarge := hlim.eventually (Ioi_mem_nhds (by norm_num : (1/240:ℝ)<1/120))
+  have hc : Continuous r150Poly := by
+    unfold r150Poly r150SRem r150PRem r150ScaledP
+    fun_prop
+  obtain ⟨d,hd⟩ := isCompact_Icc.bddAbove_image
+    (f := fun x : ℝ => ‖r150Poly x‖) (K := Icc 0 1) hc.norm.continuousOn
+  let C := max d 0
+  let D := |m| * (C+(32/5)*7)*(240:ℝ)^2
+  refine ⟨D,by dsimp [D,C]; positivity,?_⟩
+  filter_upwards [hlarge,eventually_ge_atTop (1:ℝ)] with y hpy hy
+  have hyn : 0 < y := zero_lt_one.trans_le hy
+  have hyi : 0 < y⁻¹ := inv_pos.mpr hyn
+  have hyi1 : y⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hy
+  have hpc : ‖r150Poly y⁻¹‖ ≤ C := (hd ⟨y⁻¹,⟨hyi.le,hyi1⟩,rfl⟩).trans (le_max_left _ _)
+  have hExpo : ‖r148FresnelMinus y‖ = 1 := by
+    rw [r148FresnelMinus,Complex.norm_exp]
+    simp [r148SimilarityPhase,← Complex.ofReal_pow,Complex.mul_re]
+  have hNum :
+      ‖(y:ℂ)⁻¹^2*r150Poly y⁻¹-
+        (32*I/5)*r148FresnelMinus y*r148Fresnel y*(y:ℂ)⁻¹^11‖ ≤
+        (C+(32/5)*7)*y⁻¹^2 := by
+    apply (norm_sub_le _ _).trans
+    simp only [norm_mul,norm_pow,norm_inv,Complex.norm_real,Real.norm_of_nonneg hyn.le,hExpo,
+      norm_div,Complex.norm_I,Complex.norm_ofNat,mul_one]
+    have hpow : (y⁻¹)^11 ≤ (y⁻¹)^2 :=
+      pow_le_pow_of_le_one hyi.le hyi1 (by norm_num)
+    calc
+      _ ≤ (y⁻¹)^2*C+(32/5 : ℝ)*7*(y⁻¹)^2 := by
+        gcongr
+        exact r149_fresnel_tail_bound y hy
+      _ = _ := by ring
+  have hden : y*(1/240:ℝ)^2 ≤ ‖(y:ℂ)*(r150ScaledP y⁻¹)^2‖ := by
+    rw [norm_mul,Complex.norm_real,Real.norm_of_nonneg hyn.le,norm_pow]
+    have hp' : (1/240:ℝ) ≤ ‖r150ScaledP y⁻¹‖ := (show 1/240 < ‖r150ScaledP y⁻¹‖ from hpy).le
+    gcongr
+  rw [r150_similarity_slope_asymptotic_identity m y hyn,norm_div,norm_mul,Complex.norm_real,Real.norm_eq_abs]
+  apply (div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_left hNum (abs_nonneg m)) (norm_nonneg _)).trans
+  apply (div_le_div_of_nonneg_left (by dsimp [C]; positivity) (by positivity) hden).trans_eq
+  dsimp [D]
+  field_simp [hyn.ne']
+
+#print axioms r150_similarity_slope_asymptotic_identity
+#print axioms r150_similarity_slope_asymptotic_bound
+end HBL.V7.Item50
+end
+
+
+/-! Fix the remote logarithmic matching coefficient by integrating the
+actual slope, with a quantified tail for the same primitive. -/
+noncomputable section
+open Complex MeasureTheory Set Filter
+open scoped Topology Interval
+namespace HBL.V7.Item50
+
+private def r151TailSlope (m y : ℝ) : ℂ :=
+  r148SimilaritySlope m y+(3*m:ℝ)/(y:ℂ)
+
+private def r151RemoteLog (m : ℝ) (C : ℂ) (y : ℝ) : ℂ :=
+  r148SimilarityPrimitive m C y+(3*m:ℝ)*(Real.log y:ℂ)
+
+private theorem r151_tailSlope_continuous (m : ℝ) :
+    ContinuousOn (r151TailSlope m) (Ioi 0) := by
+  intro y hy
+  have hy' : 0 < y := hy
+  have hq := (r148_slope_deriv m y hy').continuousAt
+  have h1 : ContinuousAt (fun y : ℝ => ((3*m:ℝ):ℂ)/(y:ℂ)) y :=
+    continuousAt_const.div (r147_cast_deriv y).continuousAt (Complex.ofReal_ne_zero.mpr hy'.ne')
+  exact (hq.add h1).continuousWithinAt
+
+private theorem r151_remoteLog_deriv (m : ℝ) (C : ℂ) (y : ℝ) (hy : 0 < y) :
+    HasDerivAt (r151RemoteLog m C) (r151TailSlope m y) y := by
+  have hlog := (Real.hasDerivAt_log hy.ne').ofReal_comp
+  unfold r151RemoteLog r151TailSlope
+  simpa only [Complex.ofReal_inv,div_eq_mul_inv] using
+    (r148_primitive_deriv m C y hy).fun_add (hlog.const_mul ((3*m:ℝ):ℂ))
+
+private theorem r151_rpow_integrals (a : ℝ) (ha : 0 < a) :
+    IntegrableOn (fun x : ℝ => 1/x^3) (Ioi a) ∧
+      (∫ x in Ioi a, 1/x^3) = 1/(2*a^2) := by
+  have hEq : ∀ x ∈ Ioi a, x^(-3:ℝ) = 1/x^3 := by
+    intro x hx
+    rw [show (-3:ℝ) = -((3:ℕ):ℝ) by norm_num,Real.rpow_neg (ha.trans hx).le,
+      Real.rpow_natCast,one_div]
+  have hi := integrableOn_Ioi_rpow_of_lt (a := (-3:ℝ)) (by norm_num) ha
+  refine ⟨hi.congr_fun hEq measurableSet_Ioi,?_⟩
+  rw [← setIntegral_congr_fun measurableSet_Ioi hEq,
+    integral_Ioi_rpow_of_lt (a := (-3:ℝ)) (by norm_num) ha]
+  norm_num
+  ring
+
+/-- The constant in the remote logarithmic asymptotic is determined by
+the same integral that defines the positive-radius similarity solution. -/
+theorem r151_actual_remote_log_primitive (m : ℝ) (C : ℂ) :
+    ∃ (L : ℂ) (D a : ℝ), 0 ≤ D ∧ 1 ≤ a ∧ ∀ y ≥ a,
+      ‖r148SimilarityPrimitive m C y+(3*m:ℝ)*(Real.log y:ℂ)-L‖ ≤ D/y^2 := by
+  obtain ⟨M,hM,hbig⟩ := r150_similarity_slope_asymptotic_bound m
+  obtain ⟨a₀,ha₀⟩ := eventually_atTop.1 hbig
+  let a := max 1 a₀
+  have ha : 1 ≤ a := le_max_left _ _
+  have hap : 0 < a := zero_lt_one.trans_le ha
+  let g := r151TailSlope m
+  have hg := r151_tailSlope_continuous m
+  have ht (x : ℝ) (hx : a ≤ x) : ‖g x‖ ≤ M/x^3 :=
+    ha₀ x ((le_max_right 1 a₀).trans hx)
+  have hmaj (y : ℝ) (hy : 0 < y) :
+      IntegrableOn (fun x : ℝ => M/x^3) (Ioi y) ∧
+        (∫ x in Ioi y, M/x^3) = M/(2*y^2) := by
+    obtain ⟨hi,he⟩ := r151_rpow_integrals y hy
+    have hEq : (fun x : ℝ => M/x^3) = fun x => M*(1/x^3) := by
+      funext x
+      ring
+    rw [hEq]
+    refine ⟨hi.const_mul M,?_⟩
+    rw [integral_const_mul,he]
+    ring
+  have hgi : IntegrableOn g (Ioi a) := (hmaj a hap).1.mono'
+    ((hg.mono (Ioi_subset_Ioi hap.le)).aestronglyMeasurable measurableSet_Ioi) (by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+      exact ht x hx.le)
+  let L := r151RemoteLog m C a+(∫ x in Ioi a, g x)
+  refine ⟨L,M/2,a,by positivity,ha,?_⟩
+  intro y hy
+  have hyp : 0 < y := hap.trans_le hy
+  have hc : ContinuousOn g (Icc a y) :=
+    hg.mono (fun _ ht => hap.trans_le ht.1)
+  have hF := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := r151RemoteLog m C) (f' := g) (a := a) (b := y)
+    (fun x hx => r151_remoteLog_deriv m C x
+      (hap.trans_le ((uIcc_of_le hy ▸ hx).1))) (hc.intervalIntegrable_of_Icc hy)
+  have hEq : r151RemoteLog m C y-L = -(∫ x in Ioi y, g x) := by
+    dsimp [L]
+    rw [sub_add_eq_sub_sub,← hF,← intervalIntegral.integral_Ioi_sub_Ioi hgi hy]
+    abel
+  have hbd : ‖∫ x in Ioi y, g x‖ ≤ M/(2*y^2) := by
+    rw [← (hmaj y hyp).2]
+    exact (norm_integral_le_integral_norm g).trans
+      (integral_mono_ae (hgi.mono_set (Ioi_subset_Ioi hy)).norm (hmaj y hyp).1 (by
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+        exact ht x (hy.trans hx.le)))
+  change ‖r151RemoteLog m C y-L‖ ≤ _
+  rw [hEq,norm_neg]
+  exact hbd.trans_eq (by ring)
+
+#print axioms r151_actual_remote_log_primitive
+end HBL.V7.Item50
+end
+
+
+/-! The coefficient needed to match the actual inner third phase is
+the next term of the same Fresnel slope. -/
+noncomputable section
+open Complex MeasureTheory Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+private def r152PRem (s : ℝ) : ℂ := -(1/4)-(I/120)*(s:ℂ)^2
+private def r152PSplit (s : ℝ) : ℂ := 3*I/2+(s:ℂ)^2*r152PRem s
+private def r152PScaled (s : ℝ) : ℂ := 1+(s:ℂ)^2*r152PSplit s
+
+private def r152SRem (s : ℝ) : ℂ :=
+  43/20+(161*I/300)*(s:ℂ)^2-(109/1200)*(s:ℂ)^4-
+    (7*I/1200)*(s:ℂ)^6+(1/4800)*(s:ℂ)^8
+
+private def r152JRem (s : ℝ) : ℂ :=
+  2*r152PRem s+(r152PSplit s)^2
+
+private def r152Poly (s : ℝ) : ℂ :=
+  r152SRem s-((1-7*I*(s:ℂ)^2)*r152JRem s+21)
+
+private theorem r152_P_scale (y : ℝ) (hy : y ≠ 0) :
+    (y:ℂ)*r147SimilarityP y = r152PScaled y := by
+  unfold r147SimilarityP r152PScaled r152PSplit r152PRem
+  field_simp [Complex.ofReal_ne_zero.mpr hy]
+  ring
+
+private theorem r152_S_scale (y : ℝ) (hy : y ≠ 0) :
+    (y:ℂ)*r147SimilarityS y =
+      1+(12*I/5)*(y:ℂ)^2+(y:ℂ)^4*r152SRem y := by
+  unfold r147SimilarityS r152SRem
+  field_simp [Complex.ofReal_ne_zero.mpr hy]
+  ring
+
+private theorem r152_J_scale (y : ℝ) (hy : y ≠ 0) :
+    r148SimilarityJ y = (r152PScaled y)^2 := by
+  rw [r148SimilarityJ,← r152_P_scale y hy,mul_pow]
+
+private theorem r152_J_expansion (y : ℝ) (hy : y ≠ 0) :
+    r148SimilarityJ y = 1+3*I*(y:ℂ)^2+(y:ℂ)^4*r152JRem y := by
+  rw [r152_J_scale y hy]
+  unfold r152PScaled r152JRem
+  have h := show r152PSplit y = 3*I/2+(y:ℂ)^2*r152PRem y from rfl
+  linear_combination 2*(y:ℂ)^2*h
+
+theorem r152_similarity_slope_inner_identity (m y : ℝ) (hy : 0 < y) :
+    r148SimilaritySlope m y-(m:ℂ)/(y:ℂ)+7*I*(m:ℂ)*(y:ℂ) =
+      (m:ℂ)*((y:ℂ)^4*r152Poly y-(32*I/5)*(y:ℂ)*
+        (r148FresnelMinus y*r148Fresnel y-(y:ℂ)))/
+        ((y:ℂ)*r148SimilarityJ y) := by
+  have hz : (y:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hy.ne'
+  have hJ := r148_J_ne y hy
+  apply (eq_div_iff (mul_ne_zero hz hJ)).2
+  have hA :
+      (y:ℂ)*r147SimilarityS y-(1-7*I*(y:ℂ)^2)*r148SimilarityJ y-(32*I/5)*(y:ℂ)^2 =
+        (y:ℂ)^4*r152Poly y := by
+    rw [r152_S_scale y hy.ne',r152_J_expansion y hy.ne']
+    unfold r152Poly
+    ring_nf
+    simp [Complex.I_sq]
+    ring
+  calc
+    _ = (m:ℂ)*((y:ℂ)*r147SimilarityS y-(1-7*I*(y:ℂ)^2)*r148SimilarityJ y-
+        (32*I/5)*(y:ℂ)*r148FresnelMinus y*r148Fresnel y) := by
+      unfold r148SimilaritySlope r148Numerator
+      field_simp [hz,hJ]
+      ring
+    _ = _ := by linear_combination (m:ℂ)*hA
+
+private theorem r152_exp_minus_near (y : ℝ) (hy : 0 ≤ y) (hy₁ : y ≤ 1) :
+    ‖r148FresnelMinus y-1‖ ≤ y^2/2 := by
+  have hp : ‖-r148SimilarityPhase y‖ ≤ 1 := by
+    rw [norm_neg,r149_phase_norm]
+    nlinarith only [mul_nonneg hy (sub_nonneg.mpr hy₁),hy₁]
+  rw [r148FresnelMinus]
+  exact (Complex.norm_exp_sub_one_le hp).trans_eq (by rw [norm_neg,r149_phase_norm]; ring)
+
+private theorem r152_exp_fresnel_near (y : ℝ) (hy : 0 ≤ y) (hy₁ : y ≤ 1) :
+    ‖r148FresnelMinus y*r148Fresnel y-(y:ℂ)‖ ≤ (2/3)*y^3 := by
+  have h :
+      r148FresnelMinus y*r148Fresnel y-(y:ℂ) =
+        (r148FresnelMinus y-1)*r148Fresnel y+(r148Fresnel y-(y:ℂ)) := by ring
+  rw [h]
+  apply (norm_add_le _ _).trans
+  rw [norm_mul]
+  calc
+    _ ≤ (y^2/2)*y+y^3/6 := add_le_add
+      (mul_le_mul (r152_exp_minus_near y hy hy₁) (r149_fresnel_local y hy)
+        (norm_nonneg _) (by positivity)) (r149_fresnel_expansion y hy hy₁)
+    _ = _ := by ring
+
+theorem r152_similarity_slope_inner_bound (m : ℝ) :
+    ∃ D ≥ 0, ∀ᶠ y : ℝ in 𝓝[>] 0,
+      ‖r148SimilaritySlope m y-(m:ℂ)/(y:ℂ)+7*I*(m:ℂ)*(y:ℂ)‖ ≤ D*y^3 := by
+  have hc : Continuous r152Poly := by
+    unfold r152Poly r152JRem r152SRem r152PSplit r152PRem
+    fun_prop
+  obtain ⟨D₀,hD₀⟩ := isCompact_Icc.bddAbove_image
+    (f := fun x : ℝ => ‖r152Poly x‖) (K := Icc 0 1) hc.norm.continuousOn
+  have hpC : Continuous r152PScaled := by unfold r152PScaled r152PSplit r152PRem; fun_prop
+  have hp0 : r152PScaled 0 = 1 := by simp [r152PScaled]
+  have ht : Tendsto (fun y : ℝ => ‖r152PScaled y‖) (𝓝[>] 0) (𝓝 (1:ℝ)) := by
+    rw [← show ‖r152PScaled 0‖ = (1:ℝ) by simp [hp0]]
+    exact hpC.norm.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  let D := 4 * |m| * (max D₀ 0+(32/5)*(2/3))
+  refine ⟨D,by dsimp [D]; positivity,?_⟩
+  filter_upwards [ht.eventually (Ioi_mem_nhds (by norm_num : (1/2:ℝ)<1)),
+    self_mem_nhdsWithin (s := Ioi (0:ℝ)),
+    mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds (by norm_num : (0:ℝ)<1))] with y hp hy h₁
+  have hyn : 0 < y := hy
+  have hy1 : y ≤ 1 := (show y < 1 from h₁).le
+  have hp' : (1/2:ℝ) ≤ ‖r152PScaled y‖ := (show 1/2 < ‖r152PScaled y‖ from hp).le
+  have hP : ‖r152Poly y‖ ≤ max D₀ 0 :=
+    (hD₀ ⟨y,⟨hyn.le,hy1⟩,rfl⟩).trans (le_max_left _ _)
+  have hN : ‖(y:ℂ)^4*r152Poly y-(32*I/5)*(y:ℂ)*
+      (r148FresnelMinus y*r148Fresnel y-(y:ℂ))‖ ≤
+        (max D₀ 0+(32/5)*(2/3))*y^4 := by
+    apply (norm_sub_le _ _).trans
+    simp only [norm_mul,norm_pow,norm_div,Complex.norm_ofNat,Complex.norm_I,mul_one,
+      Complex.norm_real,Real.norm_of_nonneg hyn.le]
+    calc
+      _ ≤ y^4*max D₀ 0+(32/5:ℝ)*y*((2/3)*y^3) := add_le_add
+        (mul_le_mul_of_nonneg_left hP (by positivity))
+        (mul_le_mul_of_nonneg_left (r152_exp_fresnel_near y hyn.le hy1) (by positivity))
+      _ = _ := by ring
+  have hden : y*(1/2:ℝ)^2 ≤ ‖(y:ℂ)*r148SimilarityJ y‖ := by
+    rw [r152_J_scale y hyn.ne',norm_mul,norm_pow,Complex.norm_real,Real.norm_of_nonneg hyn.le]
+    gcongr
+  rw [r152_similarity_slope_inner_identity m y hyn,norm_div,norm_mul,Complex.norm_real,Real.norm_eq_abs]
+  apply (div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_left hN (abs_nonneg m)) (norm_nonneg _)).trans
+  apply (div_le_div_of_nonneg_left (by positivity) (by positivity) hden).trans_eq
+  dsimp [D]
+  field_simp [hyn.ne']
+  ring
+
+#print axioms r152_similarity_slope_inner_identity
+#print axioms r152_similarity_slope_inner_bound
+end HBL.V7.Item50
+end
+
+
+/-! The actual inner logarithmic constant is fixed by the integration
+constant, with the third-phase linear coefficient retained. -/
+noncomputable section
+open Complex MeasureTheory Set Filter
+open scoped Topology Interval
+namespace HBL.V7.Item50
+
+private def r153InnerSlope (m y : ℝ) : ℂ :=
+  r148SimilaritySlope m y-(m:ℂ)/(y:ℂ)+7*I*(m:ℂ)*(y:ℂ)
+
+private def r153InnerLog (m : ℝ) (C : ℂ) (y : ℝ) : ℂ :=
+  r148SimilarityPrimitive m C y-(m:ℂ)*(Real.log y:ℂ)+(7*I/2)*(m:ℂ)*(y:ℂ)^2
+
+private theorem r153_innerLog_deriv (m : ℝ) (C : ℂ) (y : ℝ) (hy : 0 < y) :
+    HasDerivAt (r153InnerLog m C) (r153InnerSlope m y) y := by
+  have hl := (Real.hasDerivAt_log hy.ne').ofReal_comp
+  have h := ((r148_primitive_deriv m C y hy).sub (hl.const_mul (m:ℂ))).add
+    ((r147_pow_deriv y 2).const_mul ((7*I/2)*(m:ℂ)))
+  unfold r153InnerLog r153InnerSlope
+  apply h.congr_deriv
+  simp only [Complex.ofReal_inv,div_eq_mul_inv]
+  norm_num
+  ring
+
+private theorem r153_inner_log_primitive (m : ℝ) :
+    ∃ (L : ℂ) (D a : ℝ), 0 ≤ D ∧ 0 < a ∧
+      ∀ y > 0, y ≤ a → ‖r153InnerLog m 0 y-L‖ ≤ D*y^4 := by
+  obtain ⟨M,hM,hsmall⟩ := r152_similarity_slope_inner_bound m
+  have hs : {x : ℝ | ‖r153InnerSlope m x‖ ≤ M*x^3} ∈ 𝓝[>] (0:ℝ) := hsmall
+  obtain ⟨ε,hε,hεbd⟩ := Metric.mem_nhdsWithin_iff.1 hs
+  let a := ε/2
+  have ha : 0 < a := by dsimp [a]; positivity
+  let q := r153InnerSlope m
+  have hsmall' (y : ℝ) (hy : 0 < y) (hya : y ≤ a) : ‖q y‖ ≤ M*y^3 := by
+    apply hεbd
+    refine ⟨?_,hy⟩
+    rw [Metric.mem_ball,Real.dist_eq,sub_zero,abs_of_pos hy]
+    dsimp [a] at hya
+    linarith
+  have hc : ContinuousOn q (Ioi 0) := by
+    intro y hy
+    have hcast := (r147_cast_deriv y).continuousAt
+    have hi : ContinuousAt (fun y : ℝ => (m:ℂ)/(y:ℂ)) y :=
+      continuousAt_const.div hcast (Complex.ofReal_ne_zero.mpr (ne_of_gt hy))
+    have h := (r148_slope_deriv m y hy).continuousAt.sub hi
+    exact (h.add (hcast.const_mul (7*I*(m:ℂ)))).continuousWithinAt
+  have hcont : Continuous (fun y : ℝ => M*y^3) := by fun_prop
+  have hi : IntervalIntegrable q volume 0 a := by
+    apply (intervalIntegrable_iff_integrableOn_Ioc_of_le ha.le).2
+    have hm : IntegrableOn (fun y : ℝ => M*y^3) (Ioc 0 a) :=
+      ((hcont.continuousOn (s := Icc 0 a)).integrableOn_compact isCompact_Icc).mono_set
+        Ioc_subset_Icc_self
+    exact hm.mono' ((hc.mono (fun _ hx => hx.1)).aestronglyMeasurable measurableSet_Ioc)
+      (by filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+          exact hsmall' x hx.1 hx.2)
+  let L := r153InnerLog m 0 a-∫ x in (0:ℝ)..a, q x
+  refine ⟨L,M/4,a,by positivity,ha,?_⟩
+  intro y hy hya
+  have hiy : IntervalIntegrable q volume 0 y := hi.mono_set (by
+    rw [uIcc_of_le hy.le,uIcc_of_le ha.le]
+    exact Icc_subset_Icc le_rfl hya)
+  have hiy' : IntervalIntegrable q volume y a := hi.mono_set (by
+    rw [uIcc_of_le hya,uIcc_of_le ha.le]
+    exact Icc_subset_Icc_left hy.le)
+  have hF := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := r153InnerLog m 0) (f' := q) (a := y) (b := a)
+    (fun x hx => r153_innerLog_deriv m 0 x (hy.trans_le ((uIcc_of_le hya ▸ hx).1))) hiy'
+  have he : r153InnerLog m 0 y-L = ∫ x in (0:ℝ)..y, q x := by
+    dsimp [L]
+    rw [← intervalIntegral.integral_add_adjacent_intervals hiy hiy',hF]
+    abel
+  have hqbound :
+      ‖∫ x in (0:ℝ)..y, q x‖ ≤ ∫ x in (0:ℝ)..y, M*x^3 := by
+    apply intervalIntegral.norm_integral_le_of_norm_le hy.le
+    · exact Eventually.of_forall fun t ht => hsmall' t ht.1 (ht.2.trans hya)
+    · exact hcont.intervalIntegrable _ _
+  have hd (x : ℝ) : HasDerivAt (fun x : ℝ => (M/4)*x^4) (M*x^3) x := by
+    apply ((hasDerivAt_id' x).pow 4 |>.const_mul (M/4)).congr_deriv
+    norm_num
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
+    (hcont.intervalIntegrable 0 y)] at hqbound
+  rw [he]
+  simpa using hqbound
+
+/-- Fix the regular integration constant against the actual inner
+monopole constant. The outer constant remains determined by this choice. -/
+theorem r153_actual_inner_log_primitive (m k : ℝ) :
+    ∃ (C : ℂ) (D a : ℝ), 0 ≤ D ∧ 0 < a ∧
+      ∀ y > 0, y ≤ a →
+        ‖r148SimilarityPrimitive m C y-(m:ℂ)*(Real.log y:ℂ)-
+          (m*k:ℝ)+(7*I/2)*(m:ℂ)*(y:ℂ)^2‖ ≤ D*y^4 := by
+  obtain ⟨L,D,a,hD,ha,h⟩ := r153_inner_log_primitive m
+  refine ⟨(m*k:ℝ)-L,D,a,hD,ha,?_⟩
+  intro y hy hya
+  convert h y hy hya using 1
+  unfold r153InnerLog r148SimilarityPrimitive
+  ring
+
+#print axioms r153_actual_inner_log_primitive
+end HBL.V7.Item50
+end
+
