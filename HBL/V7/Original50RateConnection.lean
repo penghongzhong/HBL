@@ -16504,10 +16504,10 @@ theorem r243_actual_outer_correction_pointwise (h : ℝ → H2) (τ : ℝ)
 theorem r243_actual_outer_correction_stops_inner (h : ℝ → H2) (c τ : ℝ)
     (hc : 0 < c) (hτ : 0 ≤ τ) (hi : IntervalIntegrable h volume 0 τ) (x : Item14.X)
     (hsupp : ∀ s ∈ Icc 0 τ, ‖x‖ ≤ c*Real.sqrt s → r77PhysicalContinuous (h s) x = 0) :
-    let a := min τ (‖x‖/c)^2
+    let a := min τ ((‖x‖/c)^2)
     r77PhysicalContinuous (r106OuterCorrection h τ) x =
       r77PhysicalContinuous (r106OuterCorrection h a) x := by
-  let a := min τ (‖x‖/c)^2
+  let a := min τ ((‖x‖/c)^2)
   change r77PhysicalContinuous (r106OuterCorrection h τ) x =
     r77PhysicalContinuous (r106OuterCorrection h a) x
   have ha : 0 ≤ a := le_min hτ (sq_nonneg (‖x‖/c))
@@ -16550,8 +16550,8 @@ theorem r243_actual_inner_outer_correction_power (h : ℝ → H2) (c τ C p : �
     (hsupp : ∀ s ∈ Icc 0 τ, ‖x‖ ≤ c*Real.sqrt s → r77PhysicalContinuous (h s) x = 0)
     (hB : ∀ s ∈ Ioc 0 τ, ‖r77PhysicalContinuous (h s) x‖ ≤ C*s^p) :
     ‖r77PhysicalContinuous (r106OuterCorrection h τ) x‖ ≤
-      (C/(p+1))*(min τ (‖x‖/c)^2)^(p+1) := by
-  let a := min τ (‖x‖/c)^2
+      (C/(p+1))*(min τ ((‖x‖/c)^2))^(p+1) := by
+  let a := min τ ((‖x‖/c)^2)
   have ha : 0 ≤ a := le_min hτ (sq_nonneg (‖x‖/c))
   have haτ : a ≤ τ := min_le_left _ _
   have hia : IntervalIntegrable h volume 0 a := by
@@ -16577,5 +16577,125 @@ theorem r243_actual_inner_outer_correction_power (h : ℝ → H2) (c τ C p : �
 #print axioms r243_actual_outer_correction_pointwise
 #print axioms r243_actual_outer_correction_stops_inner
 #print axioms r243_actual_inner_outer_correction_power
+end HBL.V7.Item50
+end
+
+/-! The uniform L∞ bound for the actual inverse-square convolution used
+in the quadratic Hartree estimates. The two kernel exponents are obtained
+from the genuine three-dimensional near and far singularity integrals. -/
+noncomputable section
+open MeasureTheory Set Filter Metric
+open scoped ENNReal
+namespace HBL.V7.Item50
+open HBL.RegularRadiation (kernel potential)
+
+private def r211Near (x : Item14.X) : ℝ := nearKernelRadial 1 ‖x‖
+
+private def r211Far (x : Item14.X) : ℝ := if 1 < ‖x‖ then kernel x else 0
+
+private theorem r211_kernel_split (x : Item14.X) : kernel x = r211Near x+r211Far x := by
+  by_cases hx : ‖x‖ ≤ 1
+  · simp [r211Near,r211Far,nearKernelRadial,kernel,hx,not_lt.mpr hx]
+  · simp [r211Near,r211Far,nearKernelRadial,hx,lt_of_not_ge hx]
+
+private theorem r211_near_norm_rpow (x : Item14.X) :
+    ‖r211Near x‖ ^ (4/3:ℝ) = if ‖x‖ ≤ 1 then ‖x‖ ^ (-(8/3):ℝ) else 0 := by
+  unfold r211Near nearKernelRadial
+  split_ifs
+  · rw [Real.norm_of_nonneg (inv_nonneg.mpr (sq_nonneg _)),Real.inv_rpow (sq_nonneg _),
+      ← Real.rpow_neg (sq_nonneg _),
+      ← Real.rpow_natCast,← Real.rpow_mul (norm_nonneg _)]
+    norm_num
+  · rw [norm_zero,Real.zero_rpow (by norm_num)]
+
+private theorem r211_near_memLp :
+    MemLp r211Near (ENNReal.ofReal (4/3:ℝ)) (volume : Measure Item14.X) := by
+  classical
+  have hmeas : Measurable r211Near := by
+    unfold r211Near nearKernelRadial
+    exact ((measurable_norm.pow_const 2).inv).ite
+      (measurableSet_le measurable_norm measurable_const) measurable_const
+  apply (integrable_norm_rpow_iff hmeas.aestronglyMeasurable (by norm_num) (by simp)).1
+  rw [ENNReal.toReal_ofReal (by norm_num)]
+  have hP : AEStronglyMeasurable (fun x : Item14.X => ‖x‖ ^ (-(8/3):ℝ)) volume := by
+    simp_rw [Real.rpow_neg (norm_nonneg _)]
+    exact (((Real.continuous_rpow_const (q := (8/3:ℝ))).comp continuous_norm).measurable.inv).aestronglyMeasurable
+  have h := integrableOn_ball_of_norm_le_rpow (r := 2) (C := 1) (α := 8/3)
+    (by norm_num [Item14.X]) (by norm_num [Item14.X]) (f := fun x : Item14.X => ‖x‖ ^ (-(8/3):ℝ))
+    (Eventually.of_forall (fun x => by rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),one_mul])) hP
+  have hi := h.mono_set (show closedBall (0:Item14.X) 1 ⊆ ball 0 2 from closedBall_subset_ball (by norm_num))
+  rw [← integrable_indicator_iff measurableSet_closedBall] at hi
+  apply hi.congr
+  filter_upwards with x
+  rw [r211_near_norm_rpow,indicator_apply,mem_closedBall,dist_zero_right]
+
+private theorem r211_far_memLp : MemLp r211Far 2 (volume : Measure Item14.X) := by
+  have hmeas : Measurable r211Far := by
+    unfold r211Far kernel
+    exact ((measurable_norm.pow_const 2).inv).ite
+      (measurableSet_lt measurable_const measurable_norm) measurable_const
+  apply (memLp_two_iff_integrable_sq hmeas.aestronglyMeasurable).2
+  apply (far_kernel_square_integrable 1 zero_lt_one).congr
+  filter_upwards with x
+  unfold farKernelSquareRadial r211Far kernel
+  split_ifs <;> simp only [inv_pow,← pow_mul,show 2*2=4 by decide,zero_pow (by decide : 2 ≠ 0)]
+
+private theorem r211_four_holder : (4/3:ℝ).HolderConjugate 4 := by
+  rw [Real.holderConjugate_iff]
+  norm_num
+
+private theorem r211_two_holder : (2:ℝ).HolderConjugate 2 := by
+  rw [Real.holderConjugate_iff]
+  norm_num
+
+set_option maxHeartbeats 1800000 in
+theorem r211_actual_potential_Linfty (ρ : Item14.X → ℂ)
+    (h₄ : MemLp ρ 4 volume) (h₂ : MemLp ρ 2 volume) (x : Item14.X) :
+    ‖potential ρ x‖ ≤
+      (∫ y : Item14.X, ‖r211Near y‖ ^ (4/3:ℝ)) ^ (3/4:ℝ)*
+        (∫ y : Item14.X, ‖ρ y‖^4) ^ (1/4:ℝ)+
+      (∫ y : Item14.X, ‖r211Far y‖^2) ^ (1/2:ℝ)*
+        (∫ y : Item14.X, ‖ρ y‖^2) ^ (1/2:ℝ) := by
+  let f : Item14.X → ℝ := fun y => ‖ρ (x-y)‖
+  have hsub := (volume : Measure Item14.X).measurePreserving_sub_left x
+  have hf₄ : MemLp f 4 volume := h₄.norm.comp_measurePreserving hsub
+  have hf₂ : MemLp f 2 volume := h₂.norm.comp_measurePreserving hsub
+  have hp₄ : ENNReal.ofReal (4:ℝ) = 4 := by norm_num
+  have hp₂ : ENNReal.ofReal (2:ℝ) = 2 := by norm_num
+  let hthreeNear : ENNReal.HolderTriple (ENNReal.ofReal (4/3:ℝ)) 4 1 := by
+    simpa only [hp₄] using r211_four_holder.ennrealOfReal
+  let hthreeFar : ENNReal.HolderTriple 2 2 1 := by
+    simpa only [hp₂] using r211_two_holder.ennrealOfReal
+  have hI₄ : Integrable (fun y => ‖r211Near y‖*f y) := r211_near_memLp.norm.integrable_mul hf₄
+  have hI₂ : Integrable (fun y => ‖r211Far y‖*f y) := r211_far_memLp.norm.integrable_mul hf₂
+  have hfn : ∀ᵐ y, 0 ≤ f y := Eventually.of_forall (fun _ => norm_nonneg _)
+  have hNear := integral_mul_le_Lp_mul_Lq_of_nonneg r211_four_holder
+    (Eventually.of_forall (fun y => norm_nonneg (r211Near y))) hfn r211_near_memLp.norm
+    (by simpa only [hp₄] using hf₄)
+  have hFar := integral_mul_le_Lp_mul_Lq_of_nonneg r211_two_holder
+    (Eventually.of_forall (fun y => norm_nonneg (r211Far y))) hfn
+    (by simpa only [hp₂] using r211_far_memLp.norm) (by simpa only [hp₂] using hf₂)
+  have h₄int : (∫ y, f y^4) = ∫ y : Item14.X, ‖ρ y‖^4 :=
+    integral_sub_left_eq_self (fun y : Item14.X => ‖ρ y‖^4) volume x
+  have h₂int : (∫ y, f y^2) = ∫ y : Item14.X, ‖ρ y‖^2 :=
+    integral_sub_left_eq_self (fun y : Item14.X => ‖ρ y‖^2) volume x
+  have hrow : potential ρ x = ∫ y : Item14.X, (kernel y:ℂ)*ρ (x-y) := by
+    unfold potential
+    simpa only [sub_sub_cancel] using
+      integral_sub_left_eq_self (fun y : Item14.X => (kernel y:ℂ)*ρ (x-y)) volume x
+  rw [hrow]
+  refine (norm_integral_le_integral_norm _).trans ?_
+  have he : (fun y : Item14.X => ‖(kernel y:ℂ)*ρ (x-y)‖) =
+      fun y => ‖r211Near y‖*f y+‖r211Far y‖*f y := by
+    funext y
+    have hn : 0 ≤ r211Near y := by unfold r211Near nearKernelRadial; split_ifs <;> positivity
+    have hf : 0 ≤ r211Far y := by unfold r211Far kernel; split_ifs <;> positivity
+    rw [norm_mul,Complex.norm_real,r211_kernel_split y,Real.norm_of_nonneg (add_nonneg hn hf),
+      Real.norm_of_nonneg hn,Real.norm_of_nonneg hf,add_mul]
+  rw [he,integral_add hI₄ hI₂]
+  simp only [Real.rpow_ofNat,h₄int,h₂int,show (1/(4/3):ℝ) = 3/4 by norm_num] at hNear hFar
+  exact add_le_add hNear hFar
+
+#print axioms r211_actual_potential_Linfty
 end HBL.V7.Item50
 end
