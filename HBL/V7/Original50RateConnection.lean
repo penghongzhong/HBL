@@ -16300,3 +16300,282 @@ theorem r222_actual_free_resolvent_physical_norm (lam : ℝ) (hlam : 0 < lam) (v
 #print axioms r222_actual_free_resolvent_physical_norm
 end HBL.V7.Item50
 end
+
+/-! Perturb the physical free resolvent on its actual graph domain.
+The perturbation acts on the graph representative. Its estimate is in
+the physical L² norm, which yields smallness at large frequencies. -/
+noncomputable section
+namespace HBL.V7.Item50
+
+def r241FreeShift (lam : ℝ) : H2 →L[ℝ] H2 :=
+  (((lam:ℂ) • r86PhysicalL2CLM)-(Complex.I • r106LaplacianCLM)).restrictScalars ℝ
+
+private def r241FreeGraph (lam : ℝ) (hlam : 0 < lam) : H2 →L[ℝ] H2 :=
+  (r222FreeGraphResolvent lam hlam).restrictScalars ℝ
+
+private theorem r241_free_shift_apply (lam : ℝ) (v : H2) :
+    r241FreeShift lam v =
+      (lam:ℂ) • r76PhysicalL2 v-Complex.I • r76LaplacianL2 v := by
+  unfold r241FreeShift
+  simp [r86_physicalL2CLM_eq,r106_laplacianCLM_eq]
+
+private theorem r241_free_shift_right (lam : ℝ) (hlam : 0 < lam) :
+    r241FreeShift lam*r241FreeGraph lam hlam = 1 := by
+  apply ContinuousLinearMap.ext
+  intro v
+  change r241FreeShift lam (r222FreeGraphResolvent lam hlam v) = v
+  rw [r241_free_shift_apply,r222_actual_free_resolvent_right_inverse]
+
+private theorem r241_free_shift_left (lam : ℝ) (hlam : 0 < lam) :
+    r241FreeGraph lam hlam*r241FreeShift lam = 1 := by
+  apply ContinuousLinearMap.ext
+  intro v
+  change r222FreeGraphResolvent lam hlam (r241FreeShift lam v) = v
+  rw [r241_free_shift_apply,r222_actual_free_resolvent_left_inverse]
+
+def r241PerturbedGraphResolvent (lam : ℝ) (hlam : 0 < lam) (B : H2 →L[ℝ] H2) :
+    H2 →L[ℝ] H2 :=
+  r46Resolvent (r241FreeGraph lam hlam) B
+
+set_option maxHeartbeats 1800000 in
+theorem r241_actual_perturbed_resolvent_inverse (lam M : ℝ) (hlam : 0 < lam)
+    (hM : 0 ≤ M) (hsmall : M*lam⁻¹ ≤ 1/2) (B : H2 →L[ℝ] H2)
+    (hB : ∀ v, ‖B v‖ ≤ M*‖r76PhysicalL2 v‖) :
+    let T := r241PerturbedGraphResolvent lam hlam B
+    ((r241FreeShift lam-B)*T = 1) ∧ (T*(r241FreeShift lam-B) = 1) ∧
+      ∀ v, ‖r76PhysicalL2 (T v)‖ ≤ (2*lam⁻¹)*‖v‖ := by
+  let S := r241FreeShift lam
+  let T₀ := r241FreeGraph lam hlam
+  let Z := (1:H2 →L[ℝ] H2)-B*T₀
+  let R := Ring.inverse Z
+  have hST : S*T₀ = 1 := r241_free_shift_right lam hlam
+  have hTS : T₀*S = 1 := r241_free_shift_left lam hlam
+  have hK : ‖B*T₀‖ ≤ M*lam⁻¹ := by
+    apply ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hM (inv_nonneg.mpr hlam.le))
+    intro v
+    change ‖B (r222FreeGraphResolvent lam hlam v)‖ ≤ _
+    refine (hB _).trans ?_
+    exact (mul_le_mul_of_nonneg_left (r222_actual_free_resolvent_physical_norm lam hlam v) hM).trans_eq
+      (mul_assoc _ _ _).symm
+  have hK' : ‖B*T₀‖ ≤ 1/2 := hK.trans hsmall
+  let U : (H2 →L[ℝ] H2)ˣ := Units.oneSub (B*T₀) (hK'.trans_lt (by norm_num))
+  have hU : (U : H2 →L[ℝ] H2) = Z := rfl
+  have hUR : (↑U⁻¹ : H2 →L[ℝ] H2) = R := by
+    unfold R
+    rw [← hU,Ring.inverse_unit]
+  have hZR : Z*R = 1 := by rw [← hU,← hUR,Units.mul_inv]
+  have hRZ : R*Z = 1 := by rw [← hU,← hUR,Units.inv_mul]
+  have hZS : Z*S = S-B := by
+    unfold Z
+    rw [sub_mul,one_mul,mul_assoc,hTS,mul_one]
+  change (S-B)*(T₀*R) = 1 ∧ (T₀*R)*(S-B) = 1 ∧
+    ∀ v, ‖r76PhysicalL2 ((T₀*R) v)‖ ≤ (2*lam⁻¹)*‖v‖
+  refine ⟨?_,?_,fun v => ?_⟩
+  · rw [← mul_assoc,sub_mul,hST,show 1-B*T₀=Z from rfl,hZR]
+  · calc
+      (T₀*R)*(S-B) = T₀*(R*(Z*S)) := by rw [hZS,mul_assoc]
+      _ = T₀*((R*Z)*S) := by rw [mul_assoc R Z S]
+      _ = 1 := by rw [hRZ,one_mul,hTS]
+  · have hReq : R = 1+(B*T₀)*R := by
+      calc
+        R = (1-B*T₀)*R+(B*T₀)*R := by rw [sub_mul,one_mul]; abel
+        _ = _ := by rw [show 1-B*T₀=Z from rfl,hZR]
+    have hId : ‖(1:H2 →L[ℝ] H2)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
+    have hnR : ‖R‖ ≤ 2 := by
+      have hRb : ‖R‖ ≤ 1+(1/2:ℝ)*‖R‖ := by
+        calc
+          ‖R‖ = ‖1+(B*T₀)*R‖ := congrArg norm hReq
+          _ ≤ ‖(1:H2 →L[ℝ] H2)‖+‖(B*T₀)*R‖ := norm_add_le _ _
+          _ ≤ 1+(1/2:ℝ)*‖R‖ := add_le_add hId
+            ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hK' (norm_nonneg _)))
+      linarith
+    change ‖r76PhysicalL2 (r222FreeGraphResolvent lam hlam (R v))‖ ≤ _
+    calc
+      _ ≤ lam⁻¹*‖R v‖ := r222_actual_free_resolvent_physical_norm lam hlam (R v)
+      _ ≤ lam⁻¹*(2*‖v‖) := by
+        gcongr
+        exact (R.le_opNorm v).trans (mul_le_mul_of_nonneg_right hnR (norm_nonneg _))
+      _ = _ := by ring
+
+#print axioms r241_actual_perturbed_resolvent_inverse
+end HBL.V7.Item50
+end
+
+/-! Cancel the actual core source in the physical relative Hartree
+energy. The source is a splitting of the model's actual equation
+defect, and the comparison solution follows the actual strong flow. -/
+noncomputable section
+open scoped RealInnerProductSpace
+namespace HBL.V7.Item50
+
+def r242PhysicalEquationDefect (u du : H2) : H2 :=
+  r135ActualEnergyGradient u-Complex.I • r165Phys du
+
+private def r242ComplexStructure : H2 →L[ℝ] H2 :=
+  (Complex.I • ContinuousLinearMap.id ℂ H2).restrictScalars ℝ
+
+private theorem r242_J_apply (x : H2) : r242ComplexStructure x = Complex.I • x := rfl
+
+private theorem r242_J_skew (x y : H2) :
+    inner ℝ x (r242ComplexStructure y) = -inner ℝ y (r242ComplexStructure x) := by
+  have hzero (z : H2) : inner ℝ z (r242ComplexStructure z) = 0 := by
+    rw [r242_J_apply,r134_real_pairing]
+    exact real_inner_I_smul_self ℂ z
+  have h := hzero (x+y)
+  rw [map_add,inner_add_left,inner_add_right,inner_add_right,hzero x,hzero y] at h
+  linarith
+
+private theorem r242_J_square (x : H2) : r242ComplexStructure (r242ComplexStructure x) = -x := by
+  simp only [r242_J_apply,← mul_smul,show Complex.I*Complex.I = -1 from
+    (by simpa only [pow_two] using Complex.I_sq),neg_smul,one_smul]
+
+theorem r242_actual_core_forcing_cancellation (u v fcore : ℝ → H2) (t : ℝ)
+    (dv dfcore : H2) (hu : ContinuousAt u t)
+    (hdu : HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t)
+    (hdv : HasDerivAt v dv t) (hfc : HasDerivAt fcore dfcore t) :
+    let G := r135ActualEnergyGradient
+    let δ := G (u t)-G (v t)
+    let fr := r242PhysicalEquationDefect (v t) dv-fcore t
+    let q (s : ℝ) := r165Phys (u s-v s)
+    HasDerivAt (fun s => r166RelativeEnergy (u s) (v s)+inner ℝ (fcore s) (q s))
+      (inner ℝ (δ-fderiv ℝ G (v t) (u t-v t)) (r165Phys dv)-
+        inner ℝ δ (Complex.I • fr)+inner ℝ dfcore (q t)-
+        inner ℝ (fcore t) (Complex.I • fr)) t := by
+  let G := r135ActualEnergyGradient
+  let δ := G (u t)-G (v t)
+  let V := r165Phys dv
+  let F := r242PhysicalEquationDefect (v t) dv
+  let fr := F-fcore t
+  let q (s : ℝ) := r165Phys (u s-v s)
+  let e := inner ℝ (δ-fderiv ℝ G (v t) (u t-v t)) V
+  have hsplit : fcore t+fr = F := by unfold fr; abel
+  have hF : r242ComplexStructure F = V+Complex.I • G (v t) := by
+    change r242ComplexStructure (G (v t)-r242ComplexStructure V) = _
+    rw [map_sub,r242_J_square,sub_neg_eq_add,r242_J_apply,add_comm]
+  have hE : HasDerivAt (fun s => r166RelativeEnergy (u s) (v s))
+      (e-inner ℝ δ (r242ComplexStructure (fcore t+fr))) t := by
+    rw [hsplit,hF]
+    exact r166_actual_relative_energy_deriv u v t dv hu hdu hdv
+  have hUa : HasDerivAt (fun s => r165Phys (u s)) (r89TimeDerivative (u t)) t := by
+    have he : (fun s => r165Phys (u s)) = fun s => r76PhysicalL2 (u s) :=
+      funext (fun _ => r86_physicalL2CLM_eq _)
+    rwa [he]
+  have hVa : HasDerivAt (fun s => r165Phys (v s)) V t :=
+    r165Phys.hasFDerivAt.comp_hasDerivAt t hdv
+  have hq : HasDerivAt q (-r242ComplexStructure (δ+fcore t+fr)) t := by
+    have h : HasDerivAt q (r89TimeDerivative (u t)-V) t := by
+      simpa only [q,map_sub] using hUa.fun_sub hVa
+    apply h.congr_deriv
+    rw [show δ+fcore t+fr = δ+F by rw [add_assoc,hsplit],map_add,hF,r242_J_apply]
+    have hVel : r89TimeDerivative (u t) = -(Complex.I • G (u t)) := by
+      unfold G r89TimeDerivative r135ActualEnergyGradient
+      rw [smul_neg,neg_neg]
+    rw [hVel,show G (u t) = δ+G (v t) by unfold δ; abel,smul_add]
+    abel
+  change HasDerivAt (fun s => r166RelativeEnergy (u s) (v s)+inner ℝ (fcore s) (q s))
+    (e-inner ℝ δ (Complex.I • fr)+inner ℝ dfcore (q t)-inner ℝ (fcore t) (Complex.I • fr)) t
+  exact r51_cancel_core_forcing r242ComplexStructure.toLinearMap r242_J_skew _ q fcore
+    δ fr dfcore t e hE hq hfc
+
+#print axioms r242_actual_core_forcing_cancellation
+end HBL.V7.Item50
+end
+
+/-! The actual time-integrated outer correction has a shorter integration
+interval in the interior. The estimate is pointwise on its genuine
+physical representative, obtained by bounded evaluation of the Bochner
+integral. -/
+noncomputable section
+open MeasureTheory Set Filter
+open scoped Interval BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+private def r243PhysicalEvaluation (x : Item14.X) : H2 →L[ℂ] ℂ :=
+  (BoundedContinuousFunction.evalCLM ℂ x).comp r77PhysicalContinuous
+
+theorem r243_actual_outer_correction_pointwise (h : ℝ → H2) (τ : ℝ)
+    (hi : IntervalIntegrable h volume 0 τ) (x : Item14.X) :
+    r77PhysicalContinuous (r106OuterCorrection h τ) x =
+      (-Complex.I)*(∫ s in (0:ℝ)..τ, r77PhysicalContinuous (h s) x) := by
+  change r243PhysicalEvaluation x ((-Complex.I) • (∫ s in (0:ℝ)..τ, h s)) = _
+  rw [map_smul,← (r243PhysicalEvaluation x).intervalIntegral_comp_comm hi,smul_eq_mul]
+  rfl
+
+theorem r243_actual_outer_correction_stops_inner (h : ℝ → H2) (c τ : ℝ)
+    (hc : 0 < c) (hτ : 0 ≤ τ) (hi : IntervalIntegrable h volume 0 τ) (x : Item14.X)
+    (hsupp : ∀ s ∈ Icc 0 τ, ‖x‖ ≤ c*Real.sqrt s → r77PhysicalContinuous (h s) x = 0) :
+    let a := min τ (‖x‖/c)^2
+    r77PhysicalContinuous (r106OuterCorrection h τ) x =
+      r77PhysicalContinuous (r106OuterCorrection h a) x := by
+  let a := min τ (‖x‖/c)^2
+  change r77PhysicalContinuous (r106OuterCorrection h τ) x =
+    r77PhysicalContinuous (r106OuterCorrection h a) x
+  have ha : 0 ≤ a := le_min hτ (sq_nonneg (‖x‖/c))
+  have haτ : a ≤ τ := min_le_left _ _
+  have hia : IntervalIntegrable h volume 0 a := by
+    have h := intervalIntegrable_iff.mp hi
+    rw [uIoc_of_le hτ] at h
+    apply intervalIntegrable_iff.mpr
+    rw [uIoc_of_le ha]
+    exact h.mono_set (fun _ hs => ⟨hs.1,hs.2.trans haτ⟩)
+  by_cases hx : τ ≤ (‖x‖/c)^2
+  · simp only [a,min_eq_left hx]
+  · have hax : a = (‖x‖/c)^2 := min_eq_right (le_of_not_ge hx)
+    let E := r243PhysicalEvaluation x
+    have hI (b d : ℝ) (hbd : IntervalIntegrable h volume b d) :
+        IntervalIntegrable (fun s => r77PhysicalContinuous (h s) x) volume b d :=
+      intervalIntegrable_iff.mpr (E.integrable_comp (intervalIntegrable_iff.mp hbd))
+    have h0 : (∫ s in a..τ, r77PhysicalContinuous (h s) x) = 0 := by
+      rw [← intervalIntegral.integral_zero]
+      apply intervalIntegral.integral_congr
+      intro s hs
+      rw [uIcc_of_le haτ] at hs
+      have hs₀ : 0 ≤ s := ha.trans hs.1
+      have hsq : (‖x‖/c)^2 ≤ s := hax ▸ hs.1
+      have hle : ‖x‖/c ≤ Real.sqrt s := by
+        apply le_of_pow_le_pow_left₀ two_ne_zero (Real.sqrt_nonneg _)
+        rwa [Real.sq_sqrt hs₀]
+      apply hsupp s ⟨hs₀,hs.2⟩
+      exact ((div_le_iff₀ hc).1 hle).trans_eq (mul_comm _ _)
+    have hz : IntervalIntegrable (fun s => r77PhysicalContinuous (h s) x) volume a τ :=
+      hI a τ (hia.symm.trans hi)
+    have he := intervalIntegral.integral_add_adjacent_intervals (hI 0 a hia) hz
+    rw [h0,add_zero] at he
+    rw [r243_actual_outer_correction_pointwise h τ hi x,
+      r243_actual_outer_correction_pointwise h a hia x,he]
+
+theorem r243_actual_inner_outer_correction_power (h : ℝ → H2) (c τ C p : ℝ)
+    (hc : 0 < c) (hτ : 0 ≤ τ) (hp : -1 < p) (hi : IntervalIntegrable h volume 0 τ)
+    (x : Item14.X)
+    (hsupp : ∀ s ∈ Icc 0 τ, ‖x‖ ≤ c*Real.sqrt s → r77PhysicalContinuous (h s) x = 0)
+    (hB : ∀ s ∈ Ioc 0 τ, ‖r77PhysicalContinuous (h s) x‖ ≤ C*s^p) :
+    ‖r77PhysicalContinuous (r106OuterCorrection h τ) x‖ ≤
+      (C/(p+1))*(min τ (‖x‖/c)^2)^(p+1) := by
+  let a := min τ (‖x‖/c)^2
+  have ha : 0 ≤ a := le_min hτ (sq_nonneg (‖x‖/c))
+  have haτ : a ≤ τ := min_le_left _ _
+  have hia : IntervalIntegrable h volume 0 a := by
+    have h := intervalIntegrable_iff.mp hi
+    rw [uIoc_of_le hτ] at h
+    apply intervalIntegrable_iff.mpr
+    rw [uIoc_of_le ha]
+    exact h.mono_set (fun _ hs => ⟨hs.1,hs.2.trans haτ⟩)
+  rw [r243_actual_outer_correction_stops_inner h c τ hc hτ hi x hsupp,
+    r243_actual_outer_correction_pointwise h a hia x,norm_mul,norm_neg,Complex.norm_I,one_mul]
+  have hg : IntervalIntegrable (fun s : ℝ => C*s^p) volume 0 a :=
+    (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := a) hp).const_mul C
+  calc
+    _ ≤ ∫ s in (0:ℝ)..a, C*s^p := by
+      apply intervalIntegral.norm_integral_le_of_norm_le ha _ hg
+      exact Eventually.of_forall (fun s hs => hB s ⟨hs.1,hs.2.trans haτ⟩)
+    _ = _ := by
+      rw [intervalIntegral.integral_const_mul,integral_rpow (Or.inl hp),
+        Real.zero_rpow (by linarith : p+1 ≠ 0),sub_zero]
+      unfold a
+      ring
+
+#print axioms r243_actual_outer_correction_pointwise
+#print axioms r243_actual_outer_correction_stops_inner
+#print axioms r243_actual_inner_outer_correction_power
+end HBL.V7.Item50
+end
