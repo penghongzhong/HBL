@@ -12850,3 +12850,547 @@ theorem r166_actual_relative_energy_deriv (u v : ℝ → H2) (t : ℝ) (d : H2)
 #print axioms r166_actual_relative_energy_deriv
 end HBL.V7.Item50
 end
+
+/-!
+Li, Liu, Tang and Xu, *Dynamics of radial threshold solutions for
+generalized energy-critical Hartree equation*, Forum Math. 37 (2025),
+1469–1502. See Proposition 2.14, Corollary 2.17, and equations
+(2.8)–(2.10) and (2.18)–(2.19) in
+https://arxiv.org/pdf/2310.14646v2.
+
+Here N = 3, λ = 2, and p = 4. The paper's Riesz normalization is
+1/(2π²). Its stationary representative of width one is 6^(1/6) W,
+where W is the repository's width-one bubble. The amplitude factor is
+required by the stationary equation. The following Lean calculations
+transfer the two Hessian entries to the repository's normalization.
+-/
+noncomputable section
+open MeasureTheory Filter
+open scoped SchwartzMap Laplacian Topology
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.AffineTail HBL.Modulation.Monopole
+
+private def r182Bubble (x : Item14.X) : ℝ := bubble ‖x‖
+
+private def r182Amplitude : ℝ := (6:ℝ) ^ (1/6:ℝ)
+
+private def r182PublishedBubble (x : Item14.X) : ℝ :=
+  r182Amplitude * r182Bubble x
+
+private def r182Riesz (f : Item14.X → ℝ) (x : Item14.X) : ℝ :=
+  ∫ y : Item14.X, physicalHartreeKernel (x-y)*f y
+
+private def r182PublishedNormalization : ℝ := (2*Real.pi^2)⁻¹
+
+private def r182PhaseHessian (k : ℝ) (w : Item14.X → ℝ)
+    (f : 𝓢(Item14.X, ℝ)) (x : Item14.X) : ℝ :=
+  -(Δ f) x-k*r182Riesz (fun y => w y^4) x*w x^2*f x
+
+private def r182RealHessian (k : ℝ) (w : Item14.X → ℝ)
+    (f : 𝓢(Item14.X, ℝ)) (x : Item14.X) : ℝ :=
+  -(Δ f) x-3*k*r182Riesz (fun y => w y^4) x*w x^2*f x-
+    4*k*w x^3*r182Riesz (fun y => w y^3*f y) x
+
+def r182ActualHminus := r182PhaseHessian hartreeKappa r182Bubble
+
+def r182ActualHplus := r182RealHessian hartreeKappa r182Bubble
+
+private def r182Radial (f : 𝓢(Item14.X, ℝ)) : Prop :=
+  ∀ x y, ‖x‖ = ‖y‖ → f x = f y
+
+private def r182SignedForm (k : ℝ) (w : Item14.X → ℝ) (ε : ℝ)
+    (a b f g : 𝓢(Item14.X, ℝ)) : ℝ :=
+  (1/2)*(∫ x : Item14.X,
+    r182RealHessian k w a x*f x+ε*r182PhaseHessian k w b x*g x)
+
+private def r182GradientBubble (x : Item14.X) : Item14.X :=
+  (-(r182Bubble x)^3) • x
+
+private def r182GradientScaleBubble (x : Item14.X) : Item14.X :=
+  (-(5/2)*(r182Bubble x)^3+3*‖x‖^2*(r182Bubble x)^5) • x
+
+private def r182GradientTest (h : Item14.X → Item14.X) (f : 𝓢(Item14.X, ℝ)) : ℝ :=
+  ∫ x : Item14.X, fderiv ℝ (f : Item14.X → ℝ) x (h x)
+
+private def r182GradientSquare (f : 𝓢(Item14.X, ℝ)) : ℝ :=
+  ∫ x : Item14.X, ‖fderiv ℝ (f : Item14.X → ℝ) x‖^2
+
+/-- Proposition 2.14(a,b) and Corollary 2.17, restricted to radial
+Schwartz test functions in the coercivity row. The sign convention
+is equation (2.8). The two gradient tests against the normalized
+symmetries are divided by the nonzero constant amplitude. -/
+axiom r182_li_liu_tang_xu_prop_2_14_and_cor_2_17 :
+    ∃ (e : ℝ) (a b : 𝓢(Item14.X, ℝ)), 0 < e ∧
+      r182Radial a ∧ r182Radial b ∧ (a,b) ≠ 0 ∧
+      (∀ᵐ x : Item14.X ∂volume,
+        -r182PhaseHessian r182PublishedNormalization r182PublishedBubble b x = e*a x) ∧
+      (∀ᵐ x : Item14.X ∂volume,
+        r182RealHessian r182PublishedNormalization r182PublishedBubble a x = e*b x) ∧
+      r182SignedForm r182PublishedNormalization r182PublishedBubble (-1) a b a b ≠ 0 ∧
+      (∃ c > 0, ∀ f g : 𝓢(Item14.X, ℝ), r182Radial f → r182Radial g →
+        r182GradientTest r182GradientBubble g = 0 →
+        r182GradientTest r182GradientScaleBubble f = 0 →
+        r182SignedForm r182PublishedNormalization r182PublishedBubble 1 a b f g = 0 →
+        r182SignedForm r182PublishedNormalization r182PublishedBubble (-1) a b f g = 0 →
+        c*(r182GradientSquare f+r182GradientSquare g) ≤
+          r182SignedForm r182PublishedNormalization r182PublishedBubble 1 f g f g)
+
+private theorem r182_amplitude_pow : r182Amplitude^6 = 6 := by
+  rw [r182Amplitude,← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 6)]
+  norm_num
+
+private theorem r182_kappa : r182PublishedNormalization*r182Amplitude^6 = hartreeKappa := by
+  rw [r182_amplitude_pow]
+  unfold r182PublishedNormalization hartreeKappa
+  field_simp [Real.pi_ne_zero]
+  norm_num
+
+private theorem r182_riesz_mul (c : ℝ) (f : Item14.X → ℝ) (x : Item14.X) :
+    r182Riesz (fun y => c*f y) x = c*r182Riesz f x := by
+  unfold r182Riesz
+  simp_rw [mul_left_comm _ c]
+  exact integral_const_mul c _
+
+private theorem r182_riesz_quartic (x : Item14.X) :
+    r182Riesz (fun y => r182PublishedBubble y^4) x =
+      r182Amplitude^4*r182Riesz (fun y => r182Bubble y^4) x := by
+  simp only [r182PublishedBubble,mul_pow,r182_riesz_mul]
+
+private theorem r182_riesz_cubic (a : Item14.X → ℝ) (x : Item14.X) :
+    r182Riesz (fun y => r182PublishedBubble y^3*a y) x =
+      r182Amplitude^3*r182Riesz (fun y => r182Bubble y^3*a y) x := by
+  simp only [r182PublishedBubble,mul_pow,mul_assoc,r182_riesz_mul]
+
+theorem r182_published_phase_eq_actual (f : 𝓢(Item14.X, ℝ)) (x : Item14.X) :
+    r182PhaseHessian r182PublishedNormalization r182PublishedBubble f x =
+      r182ActualHminus f x := by
+  unfold r182ActualHminus r182PhaseHessian
+  rw [r182_riesz_quartic,← r182_kappa]
+  unfold r182PublishedBubble
+  ring
+
+theorem r182_published_real_eq_actual (f : 𝓢(Item14.X, ℝ)) (x : Item14.X) :
+    r182RealHessian r182PublishedNormalization r182PublishedBubble f x =
+      r182ActualHplus f x := by
+  unfold r182ActualHplus r182RealHessian
+  rw [r182_riesz_quartic,r182_riesz_cubic,← r182_kappa]
+  unfold r182PublishedBubble
+  ring
+
+def r182ActualSignedForm := r182SignedForm hartreeKappa r182Bubble
+
+private theorem r182_published_form_eq_actual (ε : ℝ) (a b f g : 𝓢(Item14.X, ℝ)) :
+    r182SignedForm r182PublishedNormalization r182PublishedBubble ε a b f g =
+      r182ActualSignedForm ε a b f g := by
+  unfold r182SignedForm r182ActualSignedForm
+  change (1/2)*(∫ x : Item14.X,
+    r182RealHessian r182PublishedNormalization r182PublishedBubble a x*f x+
+      ε*r182PhaseHessian r182PublishedNormalization r182PublishedBubble b x*g x) =
+    (1/2)*(∫ x : Item14.X, r182ActualHplus a x*f x+ε*r182ActualHminus b x*g x)
+  simp_rw [r182_published_real_eq_actual,r182_published_phase_eq_actual]
+
+/-- Coercivity and the nonzero symplectic pairing refer to the same
+eigenmode of the actual Hartree Hessian. -/
+theorem r182_actual_radial_spectral_data :
+    ∃ (e : ℝ) (a b : 𝓢(Item14.X, ℝ)), 0 < e ∧
+      r182Radial a ∧ r182Radial b ∧ (a,b) ≠ 0 ∧
+      (∀ᵐ x : Item14.X ∂volume, -r182ActualHminus b x = e*a x) ∧
+      (∀ᵐ x : Item14.X ∂volume, r182ActualHplus a x = e*b x) ∧
+      (∫ x : Item14.X, a x*b x) ≠ 0 ∧
+      (∃ c > 0, ∀ f g : 𝓢(Item14.X, ℝ), r182Radial f → r182Radial g →
+        r182GradientTest r182GradientBubble g = 0 →
+        r182GradientTest r182GradientScaleBubble f = 0 →
+        r182ActualSignedForm 1 a b f g = 0 →
+        r182ActualSignedForm (-1) a b f g = 0 →
+        c*(r182GradientSquare f+r182GradientSquare g) ≤ r182ActualSignedForm 1 f g f g) := by
+  obtain ⟨e,a,b,he,ha,hb,hn,h₁,h₂,hcross,hpos⟩ :=
+    r182_li_liu_tang_xu_prop_2_14_and_cor_2_17
+  simp_rw [r182_published_phase_eq_actual] at h₁
+  simp_rw [r182_published_real_eq_actual] at h₂
+  simp_rw [r182_published_form_eq_actual] at hcross hpos
+  refine ⟨e,a,b,he,ha,hb,hn,h₁,h₂,?_,hpos⟩
+  have hcross_eq : r182ActualSignedForm (-1) a b a b = e*(∫ x : Item14.X, a x*b x) := by
+    unfold r182ActualSignedForm r182SignedForm
+    change (1/2)*(∫ x : Item14.X,
+      r182ActualHplus a x*a x+(-1)*r182ActualHminus b x*b x) = _
+    have hint : (∫ x : Item14.X, r182ActualHplus a x*a x+(-1)*r182ActualHminus b x*b x) =
+        ∫ x : Item14.X, (2*e)*(a x*b x) := by
+      apply integral_congr_ae
+      filter_upwards [h₁,h₂] with x hx hy
+      have hn' : r182ActualHminus b x = -(e*a x) := by linarith
+      rw [hy,hn']
+      ring
+    rw [hint,integral_const_mul]
+    ring
+  intro h
+  apply hcross
+  rw [hcross_eq,h,mul_zero]
+
+/-- The same real pair provides both signs for the physical Hessian,
+whose potential contains the actual inverse-square convolution. -/
+theorem r182_actual_radial_hyperbolic_pair :
+    ∃ (e : ℝ) (a b : 𝓢(Item14.X, ℝ)), 0 < e ∧
+      r182Radial a ∧ r182Radial b ∧ (a,b) ≠ 0 ∧
+      (∀ᵐ x : Item14.X ∂volume, -r182ActualHminus b x = e*a x) ∧
+      (∀ᵐ x : Item14.X ∂volume, r182ActualHplus a x = e*b x) ∧
+      (∀ᵐ x : Item14.X ∂volume, r182ActualHminus b x = -e*a x) ∧
+      (∀ᵐ x : Item14.X ∂volume, r182ActualHplus a x = (-e)*(-b x)) := by
+  obtain ⟨e,a,b,he,ha,hb,hn,h₁,h₂,_,_⟩ := r182_actual_radial_spectral_data
+  refine ⟨e,a,b,he,ha,hb,hn,h₁,h₂,?_,?_⟩
+  · filter_upwards [h₁] with x hx
+    linarith
+  · simpa only [neg_mul_neg] using h₂
+
+#print axioms r182_published_phase_eq_actual
+#print axioms r182_published_real_eq_actual
+#print axioms r182_actual_radial_spectral_data
+#print axioms r182_actual_radial_hyperbolic_pair
+end HBL.V7.Item50
+end
+
+/-! The physical representatives of Schwartz functions in the Bessel
+coordinates of the exact Hartree flow. -/
+noncomputable section
+open MeasureTheory Filter TemperedDistribution
+open scoped ENNReal SchwartzMap Laplacian
+namespace HBL.V7.Item50
+
+private theorem r183_L2_distribution_injective :
+    Function.Injective
+      (Lp.toTemperedDistributionCLM ℂ (volume : Measure Item14.X) 2) := by
+  exact LinearMap.ker_eq_bot.mp
+    (Lp.ker_toTemperedDistributionCLM_eq_bot
+      (F := ℂ) (p := 2) (μ := (volume : Measure Item14.X)))
+
+theorem r183_schwartz_actual_coordinate (f : 𝓢(Item14.X, ℂ)) :
+    ∃ v : H2,
+      (∀ x, r77PhysicalContinuous v x = f x) ∧
+      r76LaplacianL2 v = (Δ f).toLp 2 (volume : Measure Item14.X) := by
+  obtain ⟨v,hv⟩ := r74_physical_zero_surjective (f : 𝓢'(Item14.X, ℂ)) f.memSobolev
+  have h₀ := r76_physicalL2_toDistr 0 v
+  rw [r74_free_zero,hv] at h₀
+  have hPhys : r76PhysicalL2 v = f.toLp 2 (volume : Measure Item14.X) := by
+    apply r183_L2_distribution_injective
+    change (r76PhysicalL2 v : 𝓢'(Item14.X, ℂ)) =
+      ((f.toLp 2 (volume : Measure Item14.X)) : 𝓢'(Item14.X, ℂ))
+    rw [Lp.toTemperedDistribution_toLp_eq]
+    exact h₀
+  refine ⟨v,?_,?_⟩
+  · have h₁ := r77_physicalContinuous_ae v
+    rw [hPhys] at h₁
+    have he := Measure.eq_of_ae_eq (h₁.trans (f.coeFn_toLp 2 volume))
+      (r77PhysicalContinuous v).continuous f.continuous
+    exact congrFun he
+  · have hΔ := r76_laplacianL2_toDistr 0 v
+    rw [r74_free_zero,hv,TemperedDistribution.laplacian_toTemperedDistributionCLM_eq] at hΔ
+    apply r183_L2_distribution_injective
+    change (r76LaplacianL2 v : 𝓢'(Item14.X, ℂ)) =
+      (((Δ f).toLp 2 (volume : Measure Item14.X)) : 𝓢'(Item14.X, ℂ))
+    rw [Lp.toTemperedDistribution_toLp_eq]
+    exact hΔ
+
+private def r183Complexification (f : 𝓢(Item14.X, ℝ)) : 𝓢(Item14.X, ℂ) :=
+  f.postcompCLM Complex.ofRealCLM
+
+private theorem r183_complexification_lap (f : 𝓢(Item14.X, ℝ)) (x : Item14.X) :
+    (Δ (r183Complexification f)) x = ((Δ f) x:ℂ) := by
+  rw [SchwartzMap.laplacian_apply,SchwartzMap.laplacian_apply]
+  change Δ (Complex.ofRealCLM ∘ (f : Item14.X → ℝ)) x =
+    (Complex.ofRealCLM ∘ Δ (f : Item14.X → ℝ)) x
+  have hf : ContDiff ℝ 2 (f : Item14.X → ℝ) :=
+    f.smooth'.of_le (WithTop.coe_le_coe.mpr (show (2:ℕ∞) ≤ ⊤ from le_top))
+  exact hf.contDiffAt.laplacian_CLM_comp_left
+
+theorem r183_real_schwartz_actual_coordinate (f : 𝓢(Item14.X, ℝ)) :
+    ∃ v : H2, (∀ x, r77PhysicalContinuous v x = (f x:ℂ)) ∧
+      (r76LaplacianL2 v : Item14.X → ℂ) =ᵐ[volume] fun x => ((Δ f) x:ℂ) := by
+  obtain ⟨v,hv,hΔ⟩ := r183_schwartz_actual_coordinate (r183Complexification f)
+  refine ⟨v,hv,?_⟩
+  rw [hΔ]
+  filter_upwards [(Δ (r183Complexification f)).coeFn_toLp 2 volume] with x hx
+  exact hx.trans (r183_complexification_lap f x)
+
+/-- The published radial eigenmode can be used as true H² terminal data.
+Both its physical values and its distributional Laplacians agree with
+the same Schwartz representatives supplied by the spectral theorem. -/
+theorem r183_actual_hyperbolic_mode_in_H2 :
+    ∃ (e : ℝ) (a b : 𝓢(Item14.X, ℝ)) (u v : H2), 0 < e ∧
+      r182Radial a ∧ r182Radial b ∧ (u,v) ≠ 0 ∧
+      (∀ x, r77PhysicalContinuous u x = (a x:ℂ) ∧ r77PhysicalContinuous v x = (b x:ℂ)) ∧
+      ((r76LaplacianL2 u : Item14.X → ℂ) =ᵐ[volume] fun x => ((Δ a) x:ℂ)) ∧
+      ((r76LaplacianL2 v : Item14.X → ℂ) =ᵐ[volume] fun x => ((Δ b) x:ℂ)) ∧
+      (∀ᵐ x : Item14.X ∂volume, -r182ActualHminus b x = e*a x) ∧
+      (∀ᵐ x : Item14.X ∂volume, r182ActualHplus a x = e*b x) := by
+  obtain ⟨e,a,b,he,ha,hb,hn,h₁,h₂,_,_⟩ := r182_actual_radial_hyperbolic_pair
+  obtain ⟨u,hu,huΔ⟩ := r183_real_schwartz_actual_coordinate a
+  obtain ⟨v,hv,hvΔ⟩ := r183_real_schwartz_actual_coordinate b
+  refine ⟨e,a,b,u,v,he,ha,hb,?_,fun x => ⟨hu x,hv x⟩,huΔ,hvΔ,h₁,h₂⟩
+  intro h
+  have hu₀ := congrArg Prod.fst h
+  have hv₀ := congrArg Prod.snd h
+  have ha₀ : a = 0 := by
+    ext x
+    have hx := hu x
+    rw [show u = 0 from hu₀,map_zero] at hx
+    change (0:ℂ) = (a x:ℂ) at hx
+    exact Complex.ofReal_eq_zero.mp hx.symm
+  have hb₀ : b = 0 := by
+    ext x
+    have hx := hv x
+    rw [show v = 0 from hv₀,map_zero] at hx
+    change (0:ℂ) = (b x:ℂ) at hx
+    exact Complex.ofReal_eq_zero.mp hx.symm
+  apply hn
+  rw [ha₀,hb₀]
+  rfl
+
+#print axioms r183_schwartz_actual_coordinate
+#print axioms r183_real_schwartz_actual_coordinate
+#print axioms r183_actual_hyperbolic_mode_in_H2
+end HBL.V7.Item50
+end
+
+/-!
+The classical Hardy–Littlewood–Sobolev bound for the inverse-square
+kernel, in the form used by Lieb, *Sharp constants in the
+Hardy–Littlewood–Sobolev and related inequalities*, Ann. Math. 118
+(1983), 349–374, (1.1) and (1.2).
+https://annals.math.princeton.edu/1983/119-2/p05
+
+The imported bound is the linear L^(3/2) to L³ inequality. Hölder
+on the actual quartic and cubic rows gives the critical bound for
+the seventh-degree nonlinearity of the exact Hartree flow.
+-/
+noncomputable section
+open MeasureTheory Filter
+open scoped ENNReal NNReal
+namespace HBL.V7.Item50
+open HBL.Modulation.AffineTail HBL.RegularRadiation
+
+private def r185DensityExponent : ℝ≥0∞ := 6/4
+private def r185DualExponent : ℝ≥0∞ := ((3:ℝ≥0∞)⁻¹+(2:ℝ≥0∞)⁻¹)⁻¹
+
+/-- Classical fractional integration on Cartesian ℝ³, with Riesz
+order one and the repository's unnormalized kernel. -/
+axiom r185_lieb_inverse_square_HLS :
+    ∃ C : ℝ≥0, ∀ f : Item14.X → ℂ,
+      MemLp f r185DensityExponent volume →
+      MemLp (potential f) 3 volume ∧
+        eLpNorm (potential f) 3 volume ≤ C*eLpNorm f r185DensityExponent volume
+
+private def r185Cubic (f : Item14.X → ℂ) (x : Item14.X) : ℂ :=
+  ((‖f x‖^2:ℝ):ℂ)*f x
+
+private theorem r185_power_data (f : Item14.X → ℂ) (hf : MemLp f 6 volume)
+    (n : ℕ) (hn : n ≠ 0) :
+    MemLp (fun x => ‖f x‖^n) ((6:ℝ≥0∞)/n) volume ∧
+      eLpNorm (fun x => ‖f x‖^n) ((6:ℝ≥0∞)/n) volume =
+        eLpNorm f 6 volume ^ n := by
+  constructor
+  · simpa only [ENNReal.toReal_natCast,Real.rpow_natCast] using
+      hf.norm_rpow_div (n:ℝ≥0∞)
+  · have h := eLpNorm_norm_rpow (p := (6:ℝ≥0∞)/n) f hf.aestronglyMeasurable
+      (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn) : (0:ℝ)<n)
+    simpa only [Real.rpow_natCast,ENNReal.ofReal_natCast,ENNReal.rpow_natCast,
+      ENNReal.div_mul_cancel (Nat.cast_ne_zero.mpr hn) (ENNReal.natCast_ne_top n)] using h
+
+private theorem r185_quartic_data (f : Item14.X → ℂ) (hf : MemLp f 6 volume) :
+    MemLp (quarticDensity f) r185DensityExponent volume ∧
+      eLpNorm (quarticDensity f) r185DensityExponent volume = eLpNorm f 6 volume ^ 4 := by
+  have ⟨hm,hq⟩ := r185_power_data f hf 4 (by decide)
+  have ha : AEStronglyMeasurable (quarticDensity f) volume :=
+    Complex.continuous_ofReal.comp_aestronglyMeasurable hm.aestronglyMeasurable
+  have he (x : Item14.X) : ‖quarticDensity f x‖ = ‖f x‖^4 := by
+    simp [quarticDensity,Complex.norm_real]
+  refine ⟨(memLp_norm_iff ha).mp ?_,?_⟩
+  · simpa only [he,r185DensityExponent,Nat.cast_ofNat] using hm
+  · rw [← eLpNorm_norm _ ha]
+    simpa only [he,r185DensityExponent,Nat.cast_ofNat] using hq
+
+private theorem r185_cubic_data (f : Item14.X → ℂ) (hf : MemLp f 6 volume) :
+    MemLp (r185Cubic f) 2 volume ∧
+      eLpNorm (r185Cubic f) 2 volume = eLpNorm f 6 volume ^ 3 := by
+  have ⟨hm,hq⟩ := r185_power_data f hf 3 (by decide)
+  have hp : ((6:ℝ≥0∞)/(3:ℕ)) = 2 := by
+    rw [show (6:ℝ≥0∞) = 2*3 by norm_num]
+    exact ENNReal.mul_div_cancel_right (by norm_num) (by simp)
+  rw [hp] at hm hq
+  have ha : AEStronglyMeasurable (r185Cubic f) volume :=
+    (Complex.continuous_ofReal.comp_aestronglyMeasurable
+      (hf.aestronglyMeasurable.norm.pow 2)).mul hf.aestronglyMeasurable
+  have he (x : Item14.X) : ‖r185Cubic f x‖ = ‖f x‖^3 := by
+    rw [r185Cubic,norm_mul,Complex.norm_real,Real.norm_of_nonneg (sq_nonneg _)]
+    ring
+  refine ⟨(memLp_norm_iff ha).mp ?_,?_⟩
+  · simpa only [he] using hm
+  · rw [← eLpNorm_norm _ ha]
+    simpa only [he] using hq
+
+theorem r185_actual_Hartree_critical_dual_bound :
+    ∃ C : ℝ≥0∞, C < ∞ ∧ ∀ f : Item14.X → ℂ, MemLp f 6 volume →
+      MemLp (hartreeNonlinearity hartreeKappa f) r185DualExponent volume ∧
+      eLpNorm (hartreeNonlinearity hartreeKappa f) r185DualExponent volume ≤
+        C*(eLpNorm f 6 volume)^7 := by
+  obtain ⟨C,hC⟩ := r185_lieb_inverse_square_HLS
+  let k : ℂ := hartreeKappa
+  refine ⟨‖k‖ₑ*C,ENNReal.mul_lt_top enorm_lt_top ENNReal.coe_lt_top,?_⟩
+  intro f hf
+  obtain ⟨hd,hdn⟩ := r185_quartic_data f hf
+  obtain ⟨hc,hcn⟩ := r185_cubic_data f hf
+  obtain ⟨hp,hpn⟩ := hC _ hd
+  let : ENNReal.HolderTriple 3 2 r185DualExponent := ENNReal.HolderTriple.of 3 2
+  let P : Item14.X → ℂ := potential (quarticDensity f)
+  let Q := r185Cubic f
+  have hL : hartreeNonlinearity hartreeKappa f = k • (P • Q) := by
+    funext x
+    change k*P x*Q x = k*(P x*Q x)
+    exact mul_assoc _ _ _
+  rw [hL]
+  refine ⟨(hp.smul hc).const_smul k,?_⟩
+  rw [eLpNorm_const_smul]
+  calc
+    _ ≤ ‖k‖ₑ*(eLpNorm P 3 volume*eLpNorm Q 2 volume) := by
+      gcongr
+      exact eLpNorm_smul_le_mul_eLpNorm hp.aestronglyMeasurable hc.aestronglyMeasurable
+    _ ≤ ‖k‖ₑ*(C*eLpNorm (quarticDensity f) r185DensityExponent volume*eLpNorm Q 2 volume) := by
+      gcongr
+    _ = _ := by
+      rw [hdn,show eLpNorm Q 2 volume = _ from hcn,mul_assoc,← pow_add]
+      ac_rfl
+
+private theorem r185_actual_H2_in_L6 (v : H2) :
+    MemLp (r77PhysicalContinuous v : Item14.X → ℂ) 6 volume := by
+  let f := r77PhysicalContinuous v
+  have hf₂ : MemLp (f : Item14.X → ℂ) 2 volume :=
+    MemLp.ae_eq (r77_physicalContinuous_ae v).symm (Lp.memLp (r76PhysicalL2 v))
+  apply (integrable_norm_rpow_iff (p := (6:ℝ≥0∞)) f.continuous.aestronglyMeasurable
+    (by norm_num) (by simp)).1
+  simp only [show (6:ℝ≥0∞).toReal = 6 by norm_num,Real.rpow_ofNat]
+  have hi₂ := (memLp_two_iff_integrable_sq_norm hf₂.aestronglyMeasurable).1 hf₂
+  apply (hi₂.const_mul (‖f‖^4)).mono'
+    (f.continuous.norm.pow 6).aestronglyMeasurable
+  filter_upwards with x
+  change ‖‖f x‖^(6:ℕ)‖ ≤ ‖f‖^4*‖f x‖^2
+  rw [Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) _),show 6 = 4+2 by decide,pow_add]
+  exact mul_le_mul_of_nonneg_right
+    (pow_le_pow_left₀ (norm_nonneg _) (BoundedContinuousFunction.norm_coe_le_norm f x) 4)
+    (sq_nonneg _)
+
+/-- The dual bound uses the same Hartree map as the exact Duhamel equation. -/
+theorem r185_actual_H2_Hartree_critical_dual_bound :
+    ∃ C : ℝ≥0∞, C < ∞ ∧ ∀ v : H2,
+      MemLp (r76PhysicalL2 (r86Hartree v) : Item14.X → ℂ) r185DualExponent volume ∧
+      eLpNorm (r76PhysicalL2 (r86Hartree v) : Item14.X → ℂ) r185DualExponent volume ≤
+        C*(eLpNorm (r77PhysicalContinuous v : Item14.X → ℂ) 6 volume)^7 := by
+  obtain ⟨C,hC,h⟩ := r185_actual_Hartree_critical_dual_bound
+  refine ⟨C,hC,?_⟩
+  intro v
+  obtain ⟨hm,hh⟩ := h _ (r185_actual_H2_in_L6 v)
+  have he := r77_physicalContinuous_ae (r86Hartree v)
+  have hEq : (r76PhysicalL2 (r86Hartree v) : Item14.X → ℂ) =ᵐ[volume]
+      hartreeNonlinearity hartreeKappa (r77PhysicalContinuous v) :=
+    he.symm.trans (Eventually.of_forall (fun x =>
+      (r86_hartree_realizes v x).trans (r78_hartree_formula _ x).symm))
+  exact ⟨MemLp.ae_eq hEq.symm hm,(eLpNorm_congr_ae hEq).trans_le hh⟩
+
+#print axioms r185_actual_Hartree_critical_dual_bound
+#print axioms r185_actual_H2_Hartree_critical_dual_bound
+end HBL.V7.Item50
+end
+
+/-! The singular part of the width-one Hessian pairs symmetrically against
+the physical modes. The state and the test function may have only the
+bounded continuous representative and L² regularity furnished by H². -/
+noncomputable section
+open MeasureTheory Filter
+open scoped BoundedContinuousFunction
+namespace HBL.V7.Item50
+open HBL.Modulation HBL.Modulation.AffineTail HBL.Modulation.Monopole
+
+private def r197Complexify (f : Item14.X →ᵇ ℝ) : Item14.X →ᵇ ℂ :=
+  BoundedContinuousFunction.mkOfBound
+    ⟨fun x => (f x : ℂ), Complex.continuous_ofReal.comp f.continuous⟩
+    (2*‖f‖) (fun x y => by
+      change dist (f x : ℂ) (f y : ℂ) ≤ 2*‖f‖
+      rw [dist_eq_norm,← Complex.ofReal_sub,Complex.norm_real]
+      have h := (norm_sub_le (f x) (f y)).trans
+        (add_le_add (f.norm_coe_le_norm x) (f.norm_coe_le_norm y))
+      simpa only [two_mul] using h)
+
+private theorem r197_complexify_apply (f : Item14.X →ᵇ ℝ) (x : Item14.X) :
+    r197Complexify f x = (f x:ℂ) := rfl
+
+private theorem r197_real_potential_complexify (f : Item14.X →ᵇ ℝ) (x : Item14.X) :
+    HBL.RegularRadiation.potential (r197Complexify f) x = (r182Riesz f x : ℂ) := by
+  unfold HBL.RegularRadiation.potential r182Riesz
+  rw [← integral_complex_ofReal]
+  apply integral_congr_ae
+  filter_upwards with y
+  change (physicalHartreeKernel (x-y) : ℂ)*(f y : ℂ) =
+    ((physicalHartreeKernel (x-y)*f y : ℝ) : ℂ)
+  exact (Complex.ofReal_mul _ _).symm
+
+theorem r197_actual_real_riesz_pairing (f g : Item14.X →ᵇ ℝ)
+    (hf : Integrable f) (hg : Integrable g) :
+    (∫ x : Item14.X, f x*r182Riesz g x) = ∫ x : Item14.X, g x*r182Riesz f x := by
+  apply Complex.ofReal_injective
+  rw [← integral_complex_ofReal,← integral_complex_ofReal]
+  have h := r120_hartree_pair_symmetry (r197Complexify f) (r197Complexify g)
+    (show Integrable (r197Complexify f) from hf.ofReal)
+    (show Integrable (r197Complexify g) from hg.ofReal)
+  simp_rw [r197_real_potential_complexify] at h
+  simpa only [Complex.ofReal_mul,r197_complexify_apply] using h
+
+private def r197BubbleCube : Item14.X →ᵇ ℝ :=
+  BoundedContinuousFunction.mkOfBound
+    ⟨fun x => r182Bubble x^3, by
+      change Continuous (fun x : Item14.X => ((Real.sqrt (1+‖x‖^2))⁻¹)^3)
+      apply (Continuous.inv₀ (by fun_prop) (fun x => ?_)).pow
+      exact (Real.sqrt_pos.2 (by positivity)).ne'⟩ 2 (fun x y => by
+      change dist (r182Bubble x^3) (r182Bubble y^3) ≤ 2
+      rw [dist_eq_norm]
+      have h (z : Item14.X) : ‖r182Bubble z^3‖ ≤ 1 := by
+        change ‖bubble ‖z‖^3‖ ≤ 1
+        rw [Real.norm_of_nonneg (pow_nonneg (bubble_nonneg _) _)]
+        exact pow_le_one₀ (bubble_nonneg _) (bubble_le_one _)
+      exact (norm_sub_le _ _).trans (by linarith [h x,h y]))
+
+private theorem r197_bubble_cube_memLp : MemLp r197BubbleCube 2 (volume : Measure Item14.X) := by
+  apply r78_smoothKernel_memLp.mono' r197BubbleCube.continuous.aestronglyMeasurable
+  filter_upwards with x
+  change ‖bubble ‖x‖^3‖ ≤ r78SmoothKernel x
+  rw [Real.norm_of_nonneg (pow_nonneg (bubble_nonneg _) _)]
+  calc
+    r182Bubble x^3 = r182Bubble x^2*r182Bubble x := by ring
+    _ ≤ r182Bubble x^2*1 := mul_le_mul_of_nonneg_left (bubble_le_one _) (sq_nonneg _)
+    _ = r78SmoothKernel x := by
+      rw [mul_one]
+      change ((Real.sqrt (1+‖x‖^2))⁻¹)^2 = (1+‖x‖^2)⁻¹
+      rw [inv_pow,Real.sq_sqrt (by positivity)]
+
+/-- Fubini for the nonlocal term of the actual real Hessian on its
+physical L² domain, including the uncut width-one bubble weights. -/
+theorem r197_actual_Hessian_nonlocal_pairing (f g : Item14.X →ᵇ ℝ)
+    (hf : MemLp f 2) (hg : MemLp g 2) :
+    (∫ x : Item14.X, f x*(r182Bubble x^3 * r182Riesz (fun y => r182Bubble y^3*g y) x)) =
+      ∫ x : Item14.X, g x*(r182Bubble x^3 * r182Riesz (fun y => r182Bubble y^3*f y) x) := by
+  have hfi : Integrable (r197BubbleCube*f : Item14.X →ᵇ ℝ) := r197_bubble_cube_memLp.integrable_mul hf
+  have hgi : Integrable (r197BubbleCube*g : Item14.X →ᵇ ℝ) := r197_bubble_cube_memLp.integrable_mul hg
+  have h := r197_actual_real_riesz_pairing (r197BubbleCube*f) (r197BubbleCube*g) hfi hgi
+  change (∫ x : Item14.X, r182Bubble x^3*f x*r182Riesz (fun y => r182Bubble y^3*g y) x) =
+    ∫ x : Item14.X, r182Bubble x^3*g x*r182Riesz (fun y => r182Bubble y^3*f y) x at h
+  calc
+    _ = ∫ x : Item14.X, r182Bubble x^3*f x*r182Riesz (fun y => r182Bubble y^3*g y) x := by
+      apply integral_congr_ae
+      filter_upwards with x
+      ring
+    _ = ∫ x : Item14.X, r182Bubble x^3*g x*r182Riesz (fun y => r182Bubble y^3*f y) x := h
+    _ = _ := by
+      apply integral_congr_ae
+      filter_upwards with x
+      ring
+
+#print axioms r197_actual_real_riesz_pairing
+#print axioms r197_actual_Hessian_nonlocal_pairing
+end HBL.V7.Item50
+end
