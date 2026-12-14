@@ -15736,30 +15736,30 @@ theorem r205_return_prescribed_rate_from_exact_terminal_orbits (T : ℝ) (hT : 0
       exact (show 0 < t from ht).le
     have hbe (t : ℝ) (ht : t < T) : 0 ≤ B' t := by
       by_cases h₀ : 0 ≤ t
-      · simpa only [B',h₀,if_true] using hB t ⟨h₀,ht⟩
-      · simp only [B',h₀,if_false,le_refl]
+      · simpa only [B',h₀,ite_true] using hB t ⟨h₀,ht⟩
+      · simp only [B',h₀,ite_false,le_refl]
     have hwe (t : ℝ) (ht : t < T) (A : H2 →L[ℂ] ℂ) :
         Tendsto (fun n => A (extend (U (k n)) t)) atTop (𝓝 (A (extend u t))) := by
       by_cases h₀ : 0 ≤ t
-      · simpa only [extend,h₀,if_true] using hW t ⟨h₀,ht⟩ A
-      · simpa only [extend,h₀,if_false] using (tendsto_const_nhds (x := A 0))
+      · simpa only [extend,h₀,ite_true] using hW t ⟨h₀,ht⟩ A
+      · simpa only [extend,h₀,ite_false] using (tendsto_const_nhds (x := A 0))
     have hre (t : ℝ) (ht : t < T) : ∀ᶠ n in atTop,
         ‖r76LaplacianL2 (extend (U (k n)) t-extend V t)‖ ≤ B' t := by
       by_cases h₀ : 0 ≤ t
-      · simpa only [extend,B',h₀,if_true] using hk.tendsto_atTop.eventually (hRel t ⟨h₀,ht⟩)
-      · simp only [extend,B',h₀,if_false,sub_self,← r106_laplacianCLM_eq,map_zero,norm_zero,le_refl,
+      · simpa only [extend,B',h₀,ite_true] using hk.tendsto_atTop.eventually (hRel t ⟨h₀,ht⟩)
+      · simp only [extend,B',h₀,ite_false,sub_self,← r106_laplacianCLM_eq,map_zero,norm_zero,le_refl,
           eventually_true]
     have hE : Tendsto (fun t => (T-t)^2*B' t) (𝓝[<] T) (𝓝 0) := herr.congr' (by
       filter_upwards [hzero] with t ht
-      simp only [B',ht,if_true])
+      simp only [B',ht,ite_true])
     have hVE : Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (extend V t)‖) (𝓝[<] T)
         (𝓝 (3*Real.sqrt 5*Real.pi/8)) := hV.congr' (by
       filter_upwards [hzero] with t ht
-      simp only [extend,ht,if_true])
+      simp only [extend,ht,ite_true])
     refine (r191_actual_relative_rate_of_weak T (fun n => extend (U (k n))) (extend u) (extend V)
       B' hbe hwe hre hE hVE).congr' ?_
     filter_upwards [hzero] with t ht
-    simp only [extend,ht,if_true]
+    simp only [extend,ht,ite_true]
 
 #print axioms r205_return_prescribed_rate_from_exact_terminal_orbits
 end HBL.V7.Item50
@@ -15852,5 +15852,150 @@ theorem r212_actual_H2_bound_on_preterminal_slab (a b T : ℝ) (hb : b < T)
 #print axioms r212_actual_H2_norm_from_mass_laplacian
 #print axioms r212_actual_mass_on_closed_mild_slab
 #print axioms r212_actual_H2_bound_on_preterminal_slab
+end HBL.V7.Item50
+end
+
+/-! First variation of the actual radial mixed center. The compensating
+real tail is subtracted from the terminal time coefficient and added
+back by the real static profile in the density's first variation. -/
+noncomputable section
+open MeasureTheory Set Filter Complex
+open scoped Interval Topology ContDiff ComplexConjugate
+namespace HBL.V7.Item50
+
+def r232TerminalTimeJet (V q : ℝ → ℝ) (w : ℝ → ℂ) (r : ℝ) : ℂ :=
+  -I*(r171RadialComplexLap w r+(V r:ℂ)*(((‖w r‖^2:ℝ):ℂ)*w r))-(q r:ℂ)
+
+private def r232QuarticTimeRow (w : ℝ → ℂ) (r : ℝ) : ℝ :=
+  4*‖w r‖^2*r186RadialCurrent w r
+
+theorem r232_actual_mixed_center_linear_density (V q : ℝ → ℝ) (w : ℝ → ℂ)
+    (τ r : ℝ) :
+    r61LinearDensity τ (q r) (w r) (r232TerminalTimeJet V q w r) =
+      ‖w r‖^4+τ*r232QuarticTimeRow w r := by
+  let A := r171RadialComplexLap w r+(V r:ℂ)*(((‖w r‖^2:ℝ):ℂ)*w r)
+  have hA : (conj (w r)*A).im = r186RadialCurrent w r := by
+    unfold A r186RadialCurrent
+    rw [mul_add,Complex.add_im,r186_real_potential_has_zero_current,add_zero]
+  have h (z B : ℂ) (p : ℝ) :
+      z.re*(-I*B-(p:ℂ)).re+z.im*(-I*B-(p:ℂ)).im+p*z.re =
+        (conj z*B).im := by
+    simp only [Complex.sub_re,Complex.sub_im,Complex.mul_re,Complex.mul_im,
+      Complex.neg_re,Complex.neg_im,Complex.I_re,Complex.I_im,Complex.ofReal_re,
+      Complex.ofReal_im,Complex.conj_re,Complex.conj_im]
+    ring
+  unfold r61LinearDensity r232TerminalTimeJet r232QuarticTimeRow
+  change ‖w r‖^4+4*τ*‖w r‖^2*
+    ((w r).re*(-I*A-(q r:ℂ)).re+(w r).im*(-I*A-(q r:ℂ)).im+q r*(w r).re) = _
+  rw [h,hA]
+  ring
+
+private theorem r232_center_current_continuous (w ψ : ℝ → ℂ)
+    (hw : ContDiff ℝ 2 w) (hψ : Continuous ψ)
+    (hfactor : ∀ r : ℝ, w r = (r:ℂ)*ψ r) :
+    Continuous (r232QuarticTimeRow w) := by
+  have hwd : ContDiff ℝ 1 (deriv w) := (show ContDiff ℝ (1+1) w from hw).deriv'
+  have h₁ := hw.continuous_deriv (by norm_num)
+  have h₂ := hwd.continuous_deriv_one
+  let f (r : ℝ) := 4*‖w r‖^2*((conj (w r)*deriv (deriv w) r).im+
+    2*(conj (ψ r)*deriv w r).im)
+  have hc : Continuous f := by dsimp only [f]; fun_prop
+  convert hc using 1
+  funext r
+  unfold r232QuarticTimeRow r186RadialCurrent r171RadialComplexLap f
+  by_cases hr : r = 0
+  · subst r
+    have h₀ : w 0 = 0 := by rw [hfactor]; simp
+    simp [h₀]
+  · congr 1
+    rw [mul_add,Complex.add_im]
+    congr 1
+    rw [hfactor r,map_mul,Complex.conj_ofReal]
+    have hcoef : (r:ℂ)*((2:ℂ)/(r:ℂ))=2 := by
+      field_simp [Complex.ofReal_ne_zero.mpr hr]
+    rw [show ∀ a b c d : ℂ, (a*b)*(c*d) = (a*c)*(b*d) by
+      intros; ring,hcoef]
+    simp [Complex.mul_im]
+
+theorem r232_actual_phase_calibrates_first_center_variation (w ψ : ℝ → ℂ)
+    (a : ℝ) (ha : 0 < a) (ha₁ : a < 1)
+    (hw : ContDiff ℝ 2 w) (hψ : Continuous ψ)
+    (hfactor : ∀ r : ℝ, w r = (r:ℂ)*ψ r) (hw₁ : w 1 = 0)
+    (hpos : ∃ r ∈ Ioo a 1, w r ≠ 0) :
+    ∃ α : ℝ, let W := r186TunedRadiation w α (r209RemotePhase a)
+      ContDiff ℝ 2 W ∧ (∀ r ≤ a, W r = w r) ∧ (∀ r, ‖W r‖^4 = ‖w r‖^4) ∧
+      ∀ (V q : ℝ → ℝ) (τ : ℝ),
+        (∫ r in Ioc (0:ℝ) 1, r61LinearDensity τ (q r) (W r)
+          (r232TerminalTimeJet V q W r)) = ∫ r in Ioc (0:ℝ) 1, ‖w r‖^4 := by
+  have hd₁ : ContDiff ℝ 1 (deriv w) :=
+    (show ContDiff ℝ (1+1) w from hw).deriv'
+  let P := ∫ r in (0:ℝ)..1, r232QuarticTimeRow w r
+  obtain ⟨α,hinner,hdensity,hphase⟩ := r209_tune_actual_remote_quartic_current w P a 1
+    ha ha₁ (hw.differentiable (by norm_num)) hd₁.continuous
+    (hd₁.differentiable (by norm_num)) hw₁ hpos
+  let g := r209RemotePhase a
+  let W := r186TunedRadiation w α g
+  have hg : ContDiff ℝ 2 g := by
+    rw [show (2:ℕ∞ω) = 1+1 by norm_num,contDiff_succ_iff_deriv]
+    refine ⟨fun r => (r209_remotePhase_deriv a r).differentiableAt,by norm_num,?_⟩
+    rw [show deriv g = r209PhaseSlope a from funext (fun r => (r209_remotePhase_deriv a r).deriv)]
+    exact (r209_phaseSlope_smooth a).of_le (by norm_num)
+  have hP : ContDiff ℝ 2 (r186Phase α g) := by
+    unfold r186Phase
+    exact (contDiff_const.mul (Complex.ofRealCLM.contDiff.comp hg)).cexp
+  have hW : ContDiff ℝ 2 W := hP.mul hw
+  let Ψ : ℝ → ℂ := fun r => r186Phase α g r*ψ r
+  have hΨ : Continuous Ψ := hP.continuous.mul hψ
+  have hWfactor (r : ℝ) : W r = (r:ℂ)*Ψ r := by
+    unfold W r186TunedRadiation Ψ
+    rw [hfactor r]
+    ring
+  have hCw := r232_center_current_continuous w ψ hw hψ hfactor
+  have hCW := r232_center_current_continuous W Ψ hW hΨ hWfactor
+  have hInner :
+      (∫ r in (0:ℝ)..a, r232QuarticTimeRow W r) =
+        ∫ r in (0:ℝ)..a, r232QuarticTimeRow w r := by
+    apply intervalIntegral.integral_congr_Ioo_of_le ha.le
+    intro r hr
+    have he : W =ᶠ[𝓝 r] w := by
+      filter_upwards [eventually_lt_nhds hr.2] with s hs
+      exact hinner s hs.le
+    unfold r232QuarticTimeRow r186RadialCurrent r171RadialComplexLap
+    rw [he.eq_of_nhds,he.deriv_eq,he.deriv.deriv_eq]
+  have hOuter :
+      (∫ r in a..1, 4*‖w r‖^2*(r186RadialCurrent W r-r186RadialCurrent w r)) =
+        (∫ r in a..1, r232QuarticTimeRow W r)-(∫ r in a..1, r232QuarticTimeRow w r) := by
+    rw [← intervalIntegral.integral_sub (hCW.intervalIntegrable a 1) (hCw.intervalIntegrable a 1)]
+    apply intervalIntegral.integral_congr
+    intro r _
+    have he : ‖W r‖^2 = ‖w r‖^2 := by
+      unfold W r186TunedRadiation
+      rw [norm_mul,r186_phase_norm,one_mul]
+    unfold r232QuarticTimeRow
+    change 4*‖w r‖^2*(r186RadialCurrent W r-r186RadialCurrent w r) =
+      4*‖W r‖^2*r186RadialCurrent W r-4*‖w r‖^2*r186RadialCurrent w r
+    rw [he]
+    ring
+  rw [hOuter] at hphase
+  have hC : (∫ r in (0:ℝ)..1, r232QuarticTimeRow W r) = 0 := by
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      (hCW.intervalIntegrable 0 a) (hCW.intervalIntegrable a 1),hInner]
+    have h0 := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
+      (hCw.intervalIntegrable 0 a) (hCw.intervalIntegrable a 1)
+    change (∫ r in (0:ℝ)..a, r232QuarticTimeRow w r)+
+      (∫ r in a..1, r232QuarticTimeRow w r) = P at h0
+    linarith only [h0,hphase]
+  refine ⟨α,hW,hinner,hdensity,fun V q τ => ?_⟩
+  simp_rw [r232_actual_mixed_center_linear_density,hdensity]
+  simp only [← intervalIntegral.integral_of_le zero_le_one]
+  have hI : IntervalIntegrable (fun r : ℝ => ‖w r‖^4) volume 0 1 :=
+    (hw.continuous.norm.pow 4).intervalIntegrable 0 1
+  change (∫ r in (0:ℝ)..1, ‖w r‖^4+τ*r232QuarticTimeRow W r) =
+    ∫ r in (0:ℝ)..1, ‖w r‖^4
+  rw [intervalIntegral.integral_add hI
+    ((hCW.intervalIntegrable 0 1).const_mul τ),intervalIntegral.integral_const_mul,hC,mul_zero,add_zero]
+
+#print axioms r232_actual_mixed_center_linear_density
+#print axioms r232_actual_phase_calibrates_first_center_variation
 end HBL.V7.Item50
 end
