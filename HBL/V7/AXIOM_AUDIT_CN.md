@@ -8,7 +8,7 @@ R231 严格编译通过。主文件的 229 条公理查询按源码顺序逐条�
 
 ### `r182_li_liu_tang_xu_prop_2_14_and_cor_2_17`
 
-Li、Liu、Tang、Xu，*Dynamics of radial threshold solutions for generalized energy-critical Hartree equation*，*Forum Mathematicum* 37 (2025)，1469–1502。命题 2.14(a,b) 和推论 2.17 专化到维数 3、核指数 2、Hartree 幂 4。强制性输入限于径向 Schwartz 测试。文献的 Riesz 系数为 (1/(2\pi^2))。Lean 对宽度为一的平衡泡使用振幅因子 (6^{1/6})，证明两条实际 Hessian 公式中的归一化系数为 (3/\pi^2)，并把 Schwartz 模态接入实际物理 (H^2) 坐标。[命题及归一化原文](https://arxiv.org/pdf/2310.14646v2#page=13)
+Li、Liu、Tang、Xu，*Dynamics of radial threshold solutions for generalized energy-critical Hartree equation*，*Forum Mathematicum* 37 (2025)，1469–1502。命题 2.14(a,b) 和推论 2.17 专化到维数 3、核指数 2、Hartree 幂 4。强制性输入限于径向 Schwartz 测试。文献的 Riesz 系数为 $1/(2\pi^2)$。Lean 对宽度为一的平衡泡使用振幅因子 $6^{1/6}$，证明两条实际 Hessian 公式中的归一化系数为 $3/\pi^2$，并把 Schwartz 模态接入实际物理 $H^2$ 坐标。[命题及归一化原文](https://arxiv.org/pdf/2310.14646v2#page=13)
 
 传递使用该项的查询
 
@@ -18,7 +18,7 @@ Li、Liu、Tang、Xu，*Dynamics of radial threshold solutions for generalized e
 
 ### `r185_lieb_inverse_square_HLS`
 
-Lieb，*Sharp constants in the Hardy-Littlewood-Sobolev and related inequalities*，*Annals of Mathematics* 118 (1983)，349–374，式 (1.1)–(1.2)。使用三维非归一化逆平方卷积的 (L^{3/2}\to L^3) 有界性。Lean 用实际四次密度和三次因子推导 Hartree 的 (L^6\to L^{6/5}) 界，并应用到 (H^2) 流的物理代表。[出版方条目](https://annals.math.princeton.edu/1983/119-2/p05) · [公式原文](https://www1.cmc.edu/pages/faculty/MONeill/Math%20138/papers138/Lieb.pdf#page=2)
+Lieb，*Sharp constants in the Hardy-Littlewood-Sobolev and related inequalities*，*Annals of Mathematics* 118 (1983)，349–374，式 (1.1)–(1.2)。使用三维非归一化逆平方卷积的 $L^{3/2}\to L^3$ 有界性。Lean 用实际四次密度和三次因子推导 Hartree 的 $L^6\to L^{6/5}$ 界，并应用到 $H^2$ 流的物理代表。[出版方条目](https://annals.math.princeton.edu/1983/119-2/p05) · [公式原文](https://www1.cmc.edu/pages/faculty/MONeill/Math%20138/papers138/Lieb.pdf#page=2)
 
 传递使用该项的查询
 
