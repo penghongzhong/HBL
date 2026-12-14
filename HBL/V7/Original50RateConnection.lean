@@ -1,3 +1,5 @@
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import HBL.V7.PhaseCorrectionFar
 import HBL.V7.Item14TimePullback
@@ -13392,5 +13394,767 @@ theorem r197_actual_Hessian_nonlocal_pairing (f g : Item14.X →ᵇ ℝ)
 
 #print axioms r197_actual_real_riesz_pairing
 #print axioms r197_actual_Hessian_nonlocal_pairing
+end HBL.V7.Item50
+end
+
+/-! The inner Hartree profile in fixed-radius coordinates and its
+exact time and dilation jets. -/
+noncomputable section
+open Complex
+namespace HBL.V7.Item50
+
+private def r163InnerReal (W A A₂ z : ℝ → ℝ) (t r : ℝ) : ℝ :=
+  W r+t^2*z t*A r+t^4*(z t)^2*A₂ r+(Real.pi/3)*t^6*r^2
+
+private def r163InnerImag (B C₃ : ℝ → ℝ) (t r : ℝ) : ℝ :=
+  3*t^3*B r+t^5*C₃ r
+
+def r163Inner (W A A₂ B C₃ z : ℝ → ℝ) (t r : ℝ) : ℂ :=
+  (r163InnerReal W A A₂ z t r:ℂ)+I*(r163InnerImag B C₃ t r:ℂ)
+
+private def r163Dilation (f : ℝ → ℝ) (r : ℝ) : ℝ := f r/2+r*deriv f r
+
+private def r163TimeReal (A A₂ z : ℝ → ℝ) (d t r : ℝ) : ℝ :=
+  (2*t*z t+t^2*d)*A r+(4*t^3*(z t)^2+2*t^4*z t*d)*A₂ r+2*Real.pi*t^5*r^2
+
+private def r163TimeImag (B C₃ : ℝ → ℝ) (t r : ℝ) : ℝ :=
+  9*t^2*B r+5*t^4*C₃ r
+
+private theorem r163_real_time_deriv (W A A₂ z : ℝ → ℝ) (d t r : ℝ)
+    (hz : HasDerivAt z d t) :
+    HasDerivAt (fun s => r163InnerReal W A A₂ z s r) (r163TimeReal A A₂ z d t r) t := by
+  unfold r163InnerReal r163TimeReal
+  have h1 := (((hasDerivAt_id' t).pow 2).mul hz).mul_const (A r)
+  have h2 := (((hasDerivAt_id' t).pow 4).mul (hz.pow 2)).mul_const (A₂ r)
+  have h3 := (((hasDerivAt_id' t).pow 6).const_mul (Real.pi/3)).mul_const (r^2)
+  apply ((h1.const_add (W r) |>.add h2).add h3).congr_deriv
+  norm_num
+  ring
+
+private theorem r163_imag_time_deriv (B C₃ : ℝ → ℝ) (t r : ℝ) :
+    HasDerivAt (fun s => r163InnerImag B C₃ s r) (r163TimeImag B C₃ t r) t := by
+  unfold r163InnerImag r163TimeImag
+  have h1 := (((hasDerivAt_id' t).pow 3).const_mul (3:ℝ)).mul_const (B r)
+  have h2 := ((hasDerivAt_id' t).pow 5).mul_const (C₃ r)
+  apply (h1.add h2).congr_deriv
+  norm_num [Pi.pow_apply,id_eq]
+  all_goals ring_nf
+  all_goals simp
+
+theorem r163_inner_time_deriv (W A A₂ B C₃ z : ℝ → ℝ) (d t r : ℝ)
+    (hz : HasDerivAt z d t) :
+    HasDerivAt (fun s => r163Inner W A A₂ B C₃ z s r)
+      ((r163TimeReal A A₂ z d t r:ℂ)+I*(r163TimeImag B C₃ t r:ℂ)) t :=
+  (r163_real_time_deriv W A A₂ z d t r hz).ofReal_comp.fun_add
+    ((r163_imag_time_deriv B C₃ t r).ofReal_comp.const_mul I)
+
+private def r163DilationReal (W A A₂ z : ℝ → ℝ) (t r : ℝ) : ℝ :=
+  r163Dilation W r+t^2*z t*r163Dilation A r+t^4*(z t)^2*r163Dilation A₂ r+
+    (5*Real.pi/6)*t^6*r^2
+
+private def r163DilationImag (B C₃ : ℝ → ℝ) (t r : ℝ) : ℝ :=
+  3*t^3*r163Dilation B r+t^5*r163Dilation C₃ r
+
+private theorem r163_inner_space_deriv (W A A₂ B C₃ z : ℝ → ℝ) (t r : ℝ)
+    (hW : DifferentiableAt ℝ W r) (hA : DifferentiableAt ℝ A r)
+    (hA₂ : DifferentiableAt ℝ A₂ r) (hB : DifferentiableAt ℝ B r)
+    (hC₃ : DifferentiableAt ℝ C₃ r) :
+    HasDerivAt (r163Inner W A A₂ B C₃ z t)
+      ((deriv W r+t^2*z t*deriv A r+t^4*(z t)^2*deriv A₂ r+
+        (2*Real.pi/3)*t^6*r : ℝ)+I*(3*t^3*deriv B r+t^5*deriv C₃ r : ℝ)) r := by
+  have h1 := (hW.hasDerivAt.add (hA.hasDerivAt.const_mul (t^2*z t))).add
+    (hA₂.hasDerivAt.const_mul (t^4*(z t)^2))
+  have h2 := ((hasDerivAt_id' r).pow 2).const_mul ((Real.pi/3)*t^6)
+  have h3 := (hB.hasDerivAt.const_mul (3*t^3)).add (hC₃.hasDerivAt.const_mul (t^5))
+  have h := (h1.add h2).ofReal_comp.fun_add (h3.ofReal_comp.const_mul I)
+  unfold r163Inner r163InnerReal r163InnerImag
+  apply h.congr_deriv
+  push_cast
+  norm_num
+  ring
+
+theorem r163_inner_dilation (W A A₂ B C₃ z : ℝ → ℝ) (t r : ℝ)
+    (hW : DifferentiableAt ℝ W r) (hA : DifferentiableAt ℝ A r)
+    (hA₂ : DifferentiableAt ℝ A₂ r) (hB : DifferentiableAt ℝ B r)
+    (hC₃ : DifferentiableAt ℝ C₃ r) :
+    r163Inner W A A₂ B C₃ z t r/2+(r:ℂ)*deriv (r163Inner W A A₂ B C₃ z t) r =
+      (r163DilationReal W A A₂ z t r:ℂ)+I*(r163DilationImag B C₃ t r:ℂ) := by
+  rw [(r163_inner_space_deriv W A A₂ B C₃ z t r hW hA hA₂ hB hC₃).deriv]
+  unfold r163Inner r163InnerReal r163InnerImag r163DilationReal r163DilationImag r163Dilation
+  push_cast
+  ring
+
+/-- The exact imaginary time and scaling contribution to the
+renormalized physical residual, retaining the genuine calibration
+derivative and the order-six real forcing. -/
+theorem r163_inner_time_scaling_residual (W A A₂ B C₃ z : ℝ → ℝ) (d t r : ℝ)
+    (hz : HasDerivAt z d t) (hW : DifferentiableAt ℝ W r) (hA : DifferentiableAt ℝ A r)
+    (hA₂ : DifferentiableAt ℝ A₂ r) (hB : DifferentiableAt ℝ B r)
+    (hC₃ : DifferentiableAt ℝ C₃ r) :
+    I*(2*(t:ℂ)^3*(r163Inner W A A₂ B C₃ z t r/2+(r:ℂ)*deriv (r163Inner W A A₂ B C₃ z t) r)-
+      (t:ℂ)^4*deriv (fun s => r163Inner W A A₂ B C₃ z s r) t) =
+      ((3*t^6*(3*B r-2*r163Dilation B r)+t^8*(5*C₃ r-2*r163Dilation C₃ r):ℝ):ℂ)+
+      I*(2*t^3*r163Dilation W r+2*t^5*z t*(r163Dilation A r-A r)-t^6*d*A r+
+        2*t^7*(z t)^2*(r163Dilation A₂ r-2*A₂ r)-2*t^8*z t*d*A₂ r-
+        (Real.pi/3)*t^9*r^2 : ℝ) := by
+  rw [r163_inner_dilation W A A₂ B C₃ z t r hW hA hA₂ hB hC₃,
+    (r163_inner_time_deriv W A A₂ B C₃ z d t r hz).deriv]
+  unfold r163DilationReal r163DilationImag r163TimeReal r163TimeImag
+  push_cast
+  ring_nf
+  simp [Complex.I_sq]
+  ring
+
+#print axioms r163_inner_time_deriv
+#print axioms r163_inner_dilation
+#print axioms r163_inner_time_scaling_residual
+end HBL.V7.Item50
+end
+
+/-! The constructed Fresnel row, expressed in physical space and time
+at the prescribed transition scale. -/
+noncomputable section
+open Complex Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+def r184PhysicalLinear (u : ℝ → ℝ → ℂ) (t r : ℝ) : ℂ :=
+  -I*deriv (fun s => u s r) t+deriv (deriv (u t)) r+(2/(r:ℂ))*deriv (u t) r
+
+private def r184Scale (f : ℝ → ℂ) (t r : ℝ) : ℂ :=
+  (t:ℂ)^2*(Real.sqrt t:ℂ)*f (r/Real.sqrt t)
+
+private theorem r184_radius_time_deriv (t r : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun s => r/Real.sqrt s) (-(r/Real.sqrt t)/(2*t)) t := by
+  let s := Real.sqrt t
+  have hs : 0 < s := Real.sqrt_pos.2 ht
+  have hs₂ : s^2 = t := Real.sq_sqrt ht.le
+  apply ((hasDerivAt_const t r).div (Real.hasDerivAt_sqrt ht.ne') hs.ne').congr_deriv
+  change (0*s-r*(1/(2*s)))/s^2 = -(r/s)/(2*t)
+  rw [← hs₂]
+  field_simp [hs.ne']; ring
+
+private theorem r184_amplitude_time_deriv (t : ℝ) (ht : 0 < t) :
+    HasDerivAt (fun t : ℝ => (t:ℂ)^2*(Real.sqrt t:ℂ))
+      ((5/2)*(t:ℂ)*(Real.sqrt t:ℂ)) t := by
+  let s := Real.sqrt t
+  have hs : 0 < s := Real.sqrt_pos.2 ht
+  have hs₂ : (s:ℂ)^2 = (t:ℂ) := by exact_mod_cast Real.sq_sqrt ht.le
+  have hsc : (s:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs.ne'
+  have h := (r147_pow_deriv t 2).mul (Real.hasDerivAt_sqrt ht.ne').ofReal_comp
+  apply h.congr_deriv
+  push_cast
+  norm_num
+  change 2*(t:ℂ)*(s:ℂ)+(t:ℂ)^2*((s:ℂ)⁻¹*(1/2)) = (5/2)*(t:ℂ)*(s:ℂ)
+  rw [← hs₂]
+  field_simp [hsc]; ring
+
+private theorem r184_time_deriv (f : ℝ → ℂ) (t r : ℝ) (ht : 0 < t)
+    (hf : DifferentiableAt ℝ f (r/Real.sqrt t)) :
+    HasDerivAt (fun s => r184Scale f s r)
+      ((t:ℂ)*(Real.sqrt t:ℂ)*
+        ((5/2)*f (r/Real.sqrt t)-((r/Real.sqrt t:ℝ):ℂ)/2*deriv f (r/Real.sqrt t))) t := by
+  let y := r/Real.sqrt t
+  have h := (r184_amplitude_time_deriv t ht).mul
+    (hf.hasDerivAt.scomp t (r184_radius_time_deriv t r ht))
+  apply h.congr_deriv
+  change (5/2)*(t:ℂ)*(Real.sqrt t:ℂ)*f y+
+      (t:ℂ)^2*(Real.sqrt t:ℂ)*((-(y:ℝ)/(2*t)) • deriv f y) =
+    (t:ℂ)*(Real.sqrt t:ℂ)*((5/2)*f y-(y:ℂ)/2*deriv f y)
+  rw [Complex.real_smul]
+  push_cast
+  field_simp [Complex.ofReal_ne_zero.mpr ht.ne']; ring
+
+private theorem r184_space_first (f : ℝ → ℂ) (t r : ℝ) (ht : 0 < t)
+    (hf : DifferentiableAt ℝ f (r/Real.sqrt t)) :
+    HasDerivAt (r184Scale f t) ((t:ℂ)^2*deriv f (r/Real.sqrt t)) r := by
+  have hs : (Real.sqrt t:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.2 ht).ne'
+  have hr := (hasDerivAt_id' r).div_const (Real.sqrt t)
+  have h := (hf.hasDerivAt.scomp r hr).const_mul ((t:ℂ)^2*(Real.sqrt t:ℂ))
+  apply h.congr_deriv
+  rw [Complex.real_smul,one_div,Complex.ofReal_inv]
+  field_simp [hs]
+
+private theorem r184_space_second (f : ℝ → ℂ) (t r : ℝ) (ht : 0 < t) (hr : 0 < r)
+    (hf : ∀ x > 0, DifferentiableAt ℝ f x)
+    (hf₂ : DifferentiableAt ℝ (deriv f) (r/Real.sqrt t)) :
+    HasDerivAt (deriv (r184Scale f t))
+      ((t:ℂ)*(Real.sqrt t:ℂ)*deriv (deriv f) (r/Real.sqrt t)) r := by
+  let s := Real.sqrt t
+  have hs : 0 < s := Real.sqrt_pos.2 ht
+  have hs₂ : (s:ℂ)^2 = (t:ℂ) := by exact_mod_cast Real.sq_sqrt ht.le
+  have hsc : (s:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs.ne'
+  have h := (hf₂.hasDerivAt.scomp r ((hasDerivAt_id' r).div_const s)).const_mul ((t:ℂ)^2)
+  have he : HasDerivAt (fun x => (t:ℂ)^2*deriv f (x/s))
+      ((t:ℂ)*(s:ℂ)*deriv (deriv f) (r/s)) r := by
+    apply h.congr_deriv
+    rw [one_div,Complex.real_smul,Complex.ofReal_inv,← hs₂]
+    field_simp [hsc]; ring
+  apply he.congr_of_eventuallyEq
+  filter_upwards [Ioi_mem_nhds hr] with x hx
+  exact (r184_space_first f t x ht (hf _ (div_pos hx hs))).deriv
+
+private theorem r184_similarity_physical (f : ℝ → ℂ) (t r : ℝ) (ht : 0 < t) (hr : 0 < r)
+    (hf : ∀ x > 0, DifferentiableAt ℝ f x)
+    (hf₂ : DifferentiableAt ℝ (deriv f) (r/Real.sqrt t)) :
+    r184PhysicalLinear (r184Scale f) t r =
+      (t:ℂ)*(Real.sqrt t:ℂ)*r147SimilarityOp f (r/Real.sqrt t) := by
+  let s := Real.sqrt t
+  have hs : 0 < s := Real.sqrt_pos.2 ht
+  have hs₂ : (s:ℂ)^2 = (t:ℂ) := by exact_mod_cast Real.sq_sqrt ht.le
+  have hsc : (s:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs.ne'
+  have hrc : (r:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hD := hf (r/s) (div_pos hr hs)
+  unfold r184PhysicalLinear r147SimilarityOp
+  rw [(r184_time_deriv f t r ht hD).deriv,(r184_space_second f t r ht hr hf hf₂).deriv,
+    (r184_space_first f t r ht hD).deriv]
+  change -I*((t:ℂ)*(s:ℂ)*((5/2)*f (r/s)-((r/s:ℝ):ℂ)/2*deriv f (r/s)))+
+      (t:ℂ)*(s:ℂ)*deriv (deriv f) (r/s)+(2/(r:ℂ))*((t:ℂ)^2*deriv f (r/s)) =
+    (t:ℂ)*(s:ℂ)*
+      (deriv (deriv f) (r/s)+(2/((r/s:ℝ):ℂ)+I*((r/s:ℝ):ℂ)/2)*deriv f (r/s)-
+        (5*I/2)*f (r/s))
+  rw [Complex.ofReal_div,← hs₂]
+  field_simp [hsc,hrc]; ring
+
+def r184PhysicalFresnelCorrection (m : ℝ) (C : ℂ) : ℝ → ℝ → ℂ :=
+  r184Scale (r148SimilarityCorrection m C)
+
+theorem r184_physical_fresnel_forcing (m : ℝ) (C : ℂ) (t r : ℝ)
+    (ht : 0 < t) (hr : 0 < r) :
+    r184PhysicalLinear (r184PhysicalFresnelCorrection m C) t r =
+      (t:ℂ)*(Real.sqrt t:ℂ)*(m:ℂ)*r147SimilarityG (r/Real.sqrt t) := by
+  have h (x : ℝ) (hx : 0 < x) := r148_actual_similarity_equation m C x hx
+  have hy := div_pos hr (Real.sqrt_pos.2 ht)
+  unfold r184PhysicalFresnelCorrection
+  rw [r184_similarity_physical _ t r ht hr (fun x hx => (h x hx).1) (h _ hy).2.1,
+    (h _ hy).2.2]
+  ring
+
+#print axioms r184_physical_fresnel_forcing
+end HBL.V7.Item50
+end
+
+/-! Phase tuning of the physical quartic center, with the actual
+radial Schrödinger Laplacian. -/
+noncomputable section
+open Complex Set Filter
+open scoped Topology ComplexConjugate
+namespace HBL.V7.Item50
+
+private def r186Phase (α : ℝ) (g : ℝ → ℝ) (r : ℝ) : ℂ :=
+  Complex.exp (I*(α:ℂ)*(g r:ℂ))
+
+def r186TunedRadiation (w : ℝ → ℂ) (α : ℝ) (g : ℝ → ℝ) (r : ℝ) : ℂ :=
+  r186Phase α g r*w r
+
+private theorem r186_phase_norm (α : ℝ) (g : ℝ → ℝ) (r : ℝ) :
+    ‖r186Phase α g r‖ = 1 := by
+  simp [r186Phase,Complex.norm_exp,Complex.mul_re,Complex.mul_im]
+
+theorem r186_tuned_quartic (w : ℝ → ℂ) (α : ℝ) (g : ℝ → ℝ) (r : ℝ) :
+    ‖r186TunedRadiation w α g r‖^4 = ‖w r‖^4 := by
+  rw [r186TunedRadiation,norm_mul,r186_phase_norm,one_mul]
+
+private theorem r186_phase_unit (α : ℝ) (g : ℝ → ℝ) (r : ℝ) :
+    conj (r186Phase α g r)*r186Phase α g r = 1 := by
+  rw [← Complex.normSq_eq_conj_mul_self,Complex.normSq_eq_norm_sq,r186_phase_norm,one_pow,Complex.ofReal_one]
+
+private theorem r186_phase_deriv (α : ℝ) (g : ℝ → ℝ) (r : ℝ)
+    (hg : DifferentiableAt ℝ g r) :
+    HasDerivAt (r186Phase α g) (I*(α:ℂ)*((deriv g r:ℝ):ℂ)*r186Phase α g r) r := by
+  unfold r186Phase
+  have h := ((hg.hasDerivAt.ofReal_comp).const_mul (I*(α:ℂ))).cexp
+  apply h.congr_deriv
+  ring
+
+private theorem r186_tuned_deriv (w : ℝ → ℂ) (α : ℝ) (g : ℝ → ℝ)
+    (r : ℝ) (hw : DifferentiableAt ℝ w r) (hg : DifferentiableAt ℝ g r) :
+    HasDerivAt (r186TunedRadiation w α g)
+      (r186Phase α g r*(deriv w r+I*(α:ℂ)*((deriv g r:ℝ):ℂ)*w r)) r := by
+  apply ((r186_phase_deriv α g r hg).mul hw.hasDerivAt).congr_deriv
+  ring
+
+private theorem r186_tuned_second (w : ℝ → ℂ) (α : ℝ) (g : ℝ → ℝ) (r : ℝ)
+    (hr : 0 < r)
+    (hw : ∀ s > 0, DifferentiableAt ℝ w s) (hg : ∀ s > 0, DifferentiableAt ℝ g s)
+    (hw₂ : DifferentiableAt ℝ (deriv w) r) (hg₂ : DifferentiableAt ℝ (deriv g) r) :
+    HasDerivAt (deriv (r186TunedRadiation w α g))
+      (r186Phase α g r*(deriv (deriv w) r+
+        2*I*(α:ℂ)*((deriv g r:ℝ):ℂ)*deriv w r+
+        (I*(α:ℂ)*((deriv (deriv g) r:ℝ):ℂ)-(α:ℂ)^2*((deriv g r:ℝ):ℂ)^2)*w r)) r := by
+  have h := (r186_phase_deriv α g r (hg r hr)).mul
+    (hw₂.hasDerivAt.add (((hg₂.hasDerivAt.ofReal_comp).const_mul
+      (I*(α:ℂ))).mul (hw r hr).hasDerivAt))
+  have h' := h.congr_deriv (show _ = r186Phase α g r*(deriv (deriv w) r+
+    2*I*(α:ℂ)*((deriv g r:ℝ):ℂ)*deriv w r+
+    (I*(α:ℂ)*((deriv (deriv g) r:ℝ):ℂ)-(α:ℂ)^2*((deriv g r:ℝ):ℂ)^2)*w r) by
+      simp only [Pi.add_apply,Pi.mul_apply]
+      ring_nf
+      rw [Complex.I_sq]
+      ring)
+  apply h'.congr_of_eventuallyEq
+  filter_upwards [Ioi_mem_nhds hr] with x hx
+  exact (r186_tuned_deriv w α g x (hw x hx) (hg x hx)).deriv
+
+private theorem r186_tuned_laplacian (w : ℝ → ℂ) (α : ℝ) (g : ℝ → ℝ) (r : ℝ)
+    (hr : 0 < r)
+    (hw : ∀ s > 0, DifferentiableAt ℝ w s) (hg : ∀ s > 0, DifferentiableAt ℝ g s)
+    (hw₂ : DifferentiableAt ℝ (deriv w) r) (hg₂ : DifferentiableAt ℝ (deriv g) r) :
+    r171RadialComplexLap (r186TunedRadiation w α g) r =
+      r186Phase α g r*(r171RadialComplexLap w r+
+        2*I*(α:ℂ)*((deriv g r:ℝ):ℂ)*deriv w r+
+        (I*(α:ℂ)*((deriv (deriv g) r:ℝ)+(2/r)*deriv g r:ℝ)-
+          (α:ℂ)^2*((deriv g r:ℝ):ℂ)^2)*w r) := by
+  unfold r171RadialComplexLap
+  rw [(r186_tuned_second w α g r hr hw hg hw₂ hg₂).deriv,
+    (r186_tuned_deriv w α g r (hw r hr) (hg r hr)).deriv]
+  push_cast
+  ring
+
+def r186RadialCurrent (w : ℝ → ℂ) (r : ℝ) : ℝ :=
+  (conj (w r)*r171RadialComplexLap w r).im
+
+/-- The phase variation of the current is exactly affine in the real
+phase tilt. A real potential times the pointwise cubic gives zero
+current, so the formula also applies to the Hartree time derivative. -/
+theorem r186_actual_phase_current (w : ℝ → ℂ) (α : ℝ) (g : ℝ → ℝ) (r : ℝ)
+    (hr : 0 < r)
+    (hw : ∀ s > 0, DifferentiableAt ℝ w s) (hg : ∀ s > 0, DifferentiableAt ℝ g s)
+    (hw₂ : DifferentiableAt ℝ (deriv w) r) (hg₂ : DifferentiableAt ℝ (deriv g) r) :
+    r186RadialCurrent (r186TunedRadiation w α g) r = r186RadialCurrent w r+
+      α*(2*deriv g r*(conj (w r)*deriv w r).re+
+        (deriv (deriv g) r+2/r*deriv g r)*‖w r‖^2) := by
+  rw [r186RadialCurrent,r186_tuned_laplacian w α g r hr hw hg hw₂ hg₂]
+  unfold r186TunedRadiation
+  rw [map_mul,show ∀ P A Z : ℂ, (conj P*conj A)*(P*Z) =
+    (conj P*P)*(conj A*Z) by intros; ring,r186_phase_unit]
+  simp [r186RadialCurrent,Complex.mul_re,Complex.mul_im,Complex.add_im,Complex.sub_im,
+    Complex.conj_re,Complex.conj_im,Complex.sq_norm]
+  simp only [← Complex.ofReal_pow,Complex.ofReal_re,Complex.ofReal_im,Complex.normSq_apply]
+  ring
+
+theorem r186_real_potential_has_zero_current (w : ℂ) (P : ℝ) :
+    (conj w*((P:ℂ)*(((‖w‖^2:ℝ):ℂ)*w))).im = 0 := by
+  have h : conj w*((P:ℂ)*(((‖w‖^2:ℝ):ℂ)*w)) =
+      (P:ℂ)*((‖w‖^2:ℝ):ℂ)*(conj w*w) := by ring
+  rw [h,← Complex.normSq_eq_conj_mul_self,← Complex.ofReal_mul,← Complex.ofReal_mul,Complex.ofReal_im]
+
+#print axioms r186_tuned_quartic
+#print axioms r186_actual_phase_current
+#print axioms r186_real_potential_has_zero_current
+end HBL.V7.Item50
+end
+
+/-! Spatial derivatives of the exact Bochner convolution used in the
+exterior correction. Derivatives can be placed on a compact Schwartz
+mollifier while the raw outer source remains in the genuine H² graph. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped ContDiff SchwartzMap Convolution LineDeriv
+namespace HBL.V7.Item50
+
+def r187Convolved (m : 𝓢(Item14.X, ℂ)) (u : H2) : H2 :=
+  r84ConvolutionCLM (m.toLp 1 (volume : Measure Item14.X)) u
+
+def r187ConvolvedPhysical (m : 𝓢(Item14.X, ℂ)) (u : H2) : Item14.X → ℂ :=
+  r77PhysicalContinuous (r187Convolved m u)
+
+private def r187Product : ℂ →L[ℝ] ℂ →L[ℝ] ℂ :=
+  (ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ
+
+private theorem r187_convolution_representation (m : 𝓢(Item14.X, ℂ)) (u : H2) :
+    r187ConvolvedPhysical m u =
+      (r77PhysicalContinuous u : Item14.X → ℂ) ⋆[r187Product, volume] m := by
+  funext x
+  unfold r187ConvolvedPhysical r187Convolved
+  rw [r84_convolution_realizes]
+  let U : Item14.X → ℂ := r77PhysicalContinuous u
+  change (∫ y : Item14.X, m.toLp 1 (volume : Measure Item14.X) y*U (x-y)) =
+    ∫ y : Item14.X, U y*m (x-y)
+  have he : (∫ y : Item14.X, m.toLp 1 (volume : Measure Item14.X) y*U (x-y)) =
+      ∫ y : Item14.X, m y*U (x-y) := by
+    apply integral_congr_ae
+    filter_upwards [m.coeFn_toLp 1 volume] with y hy
+    rw [hy]
+  rw [he]
+  have h := integral_sub_left_eq_self (fun y : Item14.X => m y*U (x-y))
+    (volume : Measure Item14.X) x
+  simpa only [sub_sub_cancel,mul_comm] using h.symm
+
+theorem r187_actual_mollified_smooth (m : 𝓢(Item14.X, ℂ))
+    (hm : HasCompactSupport (m : Item14.X → ℂ)) (u : H2) :
+    ContDiff ℝ ∞ (r187ConvolvedPhysical m u) := by
+  rw [r187_convolution_representation]
+  exact hm.contDiff_convolution_right r187Product
+    (r77PhysicalContinuous u).continuous.locallyIntegrable m.smooth'
+
+theorem r187_actual_mollified_direction (m : 𝓢(Item14.X, ℂ))
+    (hm : HasCompactSupport (m : Item14.X → ℂ)) (u : H2) (d : Item14.X) :
+    (fun x => fderiv ℝ (r187ConvolvedPhysical m u) x d) =
+      r187ConvolvedPhysical (∂_{d} m) u := by
+  rw [r187_convolution_representation,r187_convolution_representation]
+  funext x
+  have hU := (r77PhysicalContinuous u).continuous.locallyIntegrable
+    (μ := (volume : Measure Item14.X))
+  have hₘ : ContDiff ℝ 1 (m : Item14.X → ℂ) :=
+    m.smooth'.of_le (WithTop.coe_le_coe.mpr (show (1:ℕ∞) ≤ ⊤ from le_top))
+  have hD := hm.hasFDerivAt_convolution_right r187Product hU hₘ x
+  rw [hD.fderiv,convolution_precompR_apply r187Product hU
+    (hm.fderiv ℝ) (hₘ.continuous_fderiv one_ne_zero)]
+  have hd : (fun y => fderiv ℝ (m : Item14.X → ℂ) y d) =
+      ⇑((∂_{d} m) : 𝓢(Item14.X, ℂ)) :=
+    funext (fun y => (SchwartzMap.lineDerivOp_apply_eq_fderiv d m y).symm)
+  rw [hd]
+
+theorem r187_actual_mollified_second_direction (m : 𝓢(Item14.X, ℂ))
+    (hm : HasCompactSupport (m : Item14.X → ℂ)) (u : H2) (d e : Item14.X) :
+    (fun x => fderiv ℝ (fun y => fderiv ℝ (r187ConvolvedPhysical m u) y d) x e) =
+      r187ConvolvedPhysical (∂_{e} (∂_{d} m)) u := by
+  have hm' : HasCompactSupport (⇑((∂_{d} m) : 𝓢(Item14.X, ℂ))) :=
+    hm.of_isClosed_subset isClosed_closure (SchwartzMap.tsupport_lineDerivOp_subset d m)
+  rw [r187_actual_mollified_direction m hm u d]
+  exact r187_actual_mollified_direction (∂_{d} m) hm' u e
+
+theorem r187_actual_mollified_H2_bound (m : 𝓢(Item14.X, ℂ)) (u : H2) :
+    ‖r187Convolved m u‖ ≤ ‖m.toLp 1 (volume : Measure Item14.X)‖*‖u‖ :=
+  r84_convolution_norm _ _
+
+#print axioms r187_actual_mollified_smooth
+#print axioms r187_actual_mollified_direction
+#print axioms r187_actual_mollified_second_direction
+#print axioms r187_actual_mollified_H2_bound
+end HBL.V7.Item50
+end
+
+/-! One actual center moment determines both endpoint expansions and
+the compact terminal radiation. The transition inserts the exact same
+Fresnel correction into the two exterior and interior expansions. -/
+noncomputable section
+open Complex Filter Set MeasureTheory
+open scoped Topology
+namespace HBL.V7.Item50
+open HBL.Modulation.Monopole HBL.Modulation.AffineTail
+
+private def r190B₅ (m : ℝ) (L : ℂ) : ℂ := -(I/120)*(m:ℂ)*L
+
+private def r190TerminalRow (m : ℝ) (L : ℂ) (r : ℝ) : ℂ :=
+  I*((r/2-r^3/32+Real.pi*r^4/60:ℝ):ℂ)+
+    I*((m*(-Real.pi/8)*r^2/6+m*(3*Real.pi/1280)*r^4:ℝ):ℂ)+
+    r171OuterW5 m (r190B₅ m L) r
+
+private theorem r190_terminal_polynomial (m : ℝ) (L : ℂ) (r : ℝ) :
+    r • (r162Base r+m • r162SimilarityRadiation L r) = r190TerminalRow m L r := by
+  unfold r162Base r162SimilarityRadiation r190TerminalRow r171OuterW5 r171LogRow r190B₅
+  simp only [Complex.real_smul]
+  push_cast
+  ring
+
+/-- The center moment used for the inner and remote matching is the
+genuine Cartesian center value of the selected terminal field. -/
+theorem r190_actual_common_terminal_and_similarity :
+    ∃ (m a y₀ yFar D₀ DFar : ℝ) (C L : ℂ) (w : Item14.X → ℂ),
+      0 < m ∧ m < 1 ∧ 0 < a ∧ 0 < y₀ ∧ 1 ≤ yFar ∧ 0 ≤ D₀ ∧ 0 ≤ DFar ∧
+      m = hartreeKappa*(∫ y : Item14.X, Item14.densityRow w 0 y) ∧
+      (∀ x : Item14.X, ‖x‖ ≤ a → w x = r190TerminalRow m L ‖x‖) ∧
+      (∀ x : Item14.X, 2*a ≤ ‖x‖ → w x = 0) ∧
+      (∀ y : ℝ, 0 < y → y ≤ y₀ →
+        ‖r148SimilarityPrimitive m C y-(m:ℂ)*(Real.log y:ℂ)-
+          (m*monopoleTailConstant:ℝ)+(7*I/2)*(m:ℂ)*(y:ℂ)^2‖ ≤ D₀*y^4) ∧
+      (∀ y : ℝ, yFar ≤ y →
+        ‖r148SimilarityPrimitive m C y+(3*m:ℝ)*(Real.log y:ℂ)-(m:ℂ)*L‖ ≤ DFar/y^2) := by
+  obtain ⟨C,L,D₀,DFar,y₀,yFar,hD₀,hDFar,hy₀,hyFar,hinner,houter⟩ :=
+    r161_same_similarity_matching monopoleTailConstant
+  obtain ⟨a,ha,m,hm,hcenter,hcore⟩ := r162_calibrated_similarity_radiation L
+  let w := r162Radiation r162Base (r162SimilarityRadiation L) a m
+  refine ⟨m,a,y₀,yFar,|m| * D₀,|m| * DFar,(m:ℂ)*C,L,w,hm.1,hm.2,ha,hy₀,hyFar,
+    by positivity,by positivity,hcenter,?_,?_,hinner m,houter m⟩
+  · intro x hx
+    exact (hcore x hx).trans (r190_terminal_polynomial m L ‖x‖)
+  · intro x hx
+    simp only [w,r162Radiation,r162Shape,r162_cut_far a ‖x‖ ha hx,mul_zero,zero_smul]
+
+private def r190MonopoleRow (m y : ℝ) : ℂ :=
+  (m:ℂ)*((Real.log y:ℂ)+(monopoleTailConstant:ℂ))/(y:ℂ)
+
+private def r190InnerSlow (m : ℝ) (L : ℂ) (y : ℝ) : ℂ :=
+  r190MonopoleRow m y+r171OuterW5 m (r190B₅ m L) y+r171OuterH3 m (r190B₅ m L) y+
+    I*((m*y*(3*Real.log y+3*monopoleTailConstant-7)/2:ℝ):ℂ)
+
+private def r190OuterSlow (m : ℝ) (L : ℂ) (y : ℝ) : ℂ :=
+  r190MonopoleRow m y+r171OuterW5 m (r190B₅ m L) y+r171OuterH3 m (r190B₅ m L) y+
+    r171OuterQ1 m (r190B₅ m L) y
+
+private def r190TransitionCut (y : ℝ) : ℝ :=
+  1-cutoff (Real.sqrt 3*y)
+
+def r190TransitionCorrection (m : ℝ) (C L : ℂ) (t r : ℝ) : ℂ :=
+  let y := r/Real.sqrt t
+  (t:ℂ)^2*(Real.sqrt t:ℂ)*
+    (r148SimilarityCorrection m C y-
+      ((r190TransitionCut y:ℂ)*r190InnerSlow m L y+
+        ((1-r190TransitionCut y:ℝ):ℂ)*r190OuterSlow m L y))
+
+theorem r190_actual_transition_inner (m : ℝ) (C L : ℂ) (t r : ℝ)
+    (h : Real.sqrt 3*(r/Real.sqrt t) ≤ 1) :
+    r190TransitionCorrection m C L t r =
+      (t:ℂ)^2*(Real.sqrt t:ℂ)*
+        (r148SimilarityCorrection m C (r/Real.sqrt t)-r190InnerSlow m L (r/Real.sqrt t)) := by
+  have hθ : r190TransitionCut (r/Real.sqrt t) = 1 := by
+    unfold r190TransitionCut
+    rw [cutoff_zero_of_le_one _ h,sub_zero]
+  simp [r190TransitionCorrection,hθ]
+
+theorem r190_actual_transition_outer (m : ℝ) (C L : ℂ) (t r : ℝ)
+    (h : 2 ≤ Real.sqrt 3*(r/Real.sqrt t)) :
+    r190TransitionCorrection m C L t r =
+      (t:ℂ)^2*(Real.sqrt t:ℂ)*
+        (r148SimilarityCorrection m C (r/Real.sqrt t)-r190OuterSlow m L (r/Real.sqrt t)) := by
+  have hθ : r190TransitionCut (r/Real.sqrt t) = 0 := by
+    unfold r190TransitionCut
+    rw [cutoff_one_of_two_le _ h,sub_self]
+  simp [r190TransitionCorrection,hθ]
+
+#print axioms r190_actual_common_terminal_and_similarity
+#print axioms r190_actual_transition_inner
+#print axioms r190_actual_transition_outer
+end HBL.V7.Item50
+end
+
+/-! Exact physical commutator for the moving radial cutoff, and the
+linear forcing of the matched leading row constructed from one center. -/
+noncomputable section
+open Complex Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+theorem r201_radial_Schrodinger_product (a u : ℝ → ℝ → ℂ) (t r : ℝ)
+    (hr : 0 < r) (hat : DifferentiableAt ℝ (fun s => a s r) t)
+    (hut : DifferentiableAt ℝ (fun s => u s r) t)
+    (ha : ∀ x > 0, DifferentiableAt ℝ (a t) x)
+    (hu : ∀ x > 0, DifferentiableAt ℝ (u t) x)
+    (ha₂ : DifferentiableAt ℝ (deriv (a t)) r)
+    (hu₂ : DifferentiableAt ℝ (deriv (u t)) r) :
+    r184PhysicalLinear (fun s x => a s x*u s x) t r =
+      a t r*r184PhysicalLinear u t r+r184PhysicalLinear a t r*u t r+
+        2*deriv (a t) r*deriv (u t) r := by
+  have hspace (x : ℝ) (hx : 0 < x) :
+      deriv (fun y => a t y*u t y) x = deriv (a t) x*u t x+a t x*deriv (u t) x :=
+    ((ha x hx).hasDerivAt.mul (hu x hx).hasDerivAt).deriv
+  have hD := (ha₂.hasDerivAt.mul (hu r hr).hasDerivAt).add
+    ((ha r hr).hasDerivAt.mul hu₂.hasDerivAt)
+  have h₂ := hD.congr_of_eventuallyEq (show
+      (deriv (fun y => a t y*u t y)) =ᶠ[𝓝 r]
+        (fun x => deriv (a t) x*u t x+a t x*deriv (u t) x) by
+    filter_upwards [Ioi_mem_nhds hr] with x hx
+    exact hspace x hx)
+  have htime : deriv (fun s => a s r*u s r) t = deriv (fun s => a s r) t*u t r+
+      a t r*deriv (fun s => u s r) t := (hat.hasDerivAt.fun_mul hut.hasDerivAt).deriv
+  simp only [r184PhysicalLinear]
+  rw [htime,h₂.deriv,hspace r hr]
+  ring
+
+private def r201MatchedLeading (m : ℝ) (C L : ℂ) (t r : ℝ) : ℂ :=
+  let y := r/Real.sqrt t
+  (t:ℂ)^2*(Real.sqrt t:ℂ)*
+    ((r190TransitionCut y:ℂ)*r190InnerSlow m L y+
+      ((1-r190TransitionCut y:ℝ):ℂ)*r190OuterSlow m L y)+
+    r190TransitionCorrection m C L t r
+
+private theorem r201_exact_same_Fresnel (m : ℝ) (C L : ℂ) :
+    r201MatchedLeading m C L = r184PhysicalFresnelCorrection m C := by
+  funext t r
+  unfold r201MatchedLeading r190TransitionCorrection r184PhysicalFresnelCorrection r184Scale
+  dsimp only
+  ring
+
+theorem r201_actual_transition_linear_forcing (m : ℝ) (C L : ℂ) (t r : ℝ)
+    (ht : 0 < t) (hr : 0 < r) :
+    r184PhysicalLinear (r201MatchedLeading m C L) t r =
+      (t:ℂ)*(Real.sqrt t:ℂ)*(m:ℂ)*r147SimilarityG (r/Real.sqrt t) := by
+  rw [r201_exact_same_Fresnel]
+  exact r184_physical_fresnel_forcing m C t r ht hr
+
+#print axioms r201_radial_Schrodinger_product
+#print axioms r201_actual_transition_linear_forcing
+end HBL.V7.Item50
+end
+
+/-! The remote phase tilt changes the actual radial quartic current by
+an exact scalar multiple of the integrated phase weight. -/
+noncomputable section
+open Complex Set Filter MeasureTheory
+open scoped Topology Interval ComplexConjugate
+namespace HBL.V7.Item50
+
+private theorem r204_quartic_deriv (w : ℝ → ℂ) (r : ℝ) (hw : DifferentiableAt ℝ w r) :
+    HasDerivAt (fun s => ‖w s‖^4) (4*‖w r‖^2*(conj (w r)*deriv w r).re) r := by
+  have hRe : HasDerivAt (fun s => (w s).re) (deriv w r).re r :=
+    Complex.reCLM.hasFDerivAt.comp_hasDerivAt r hw.hasDerivAt
+  have hIm : HasDerivAt (fun s => (w s).im) (deriv w r).im r :=
+    Complex.imCLM.hasFDerivAt.comp_hasDerivAt r hw.hasDerivAt
+  have hn (z : ℂ) : ‖z‖^2 = z.re^2+z.im^2 := by
+    rw [← Complex.normSq_eq_norm_sq,Complex.normSq_apply]
+    ring
+  have h := ((hRe.pow 2).add (hIm.pow 2)).pow 2
+  convert h using 1
+  · funext s
+    calc
+      ‖w s‖^4 = (‖w s‖^2)^2 := by rw [← pow_mul]
+      _ = _ := by rw [hn,Pi.pow_apply,Pi.add_apply,Pi.pow_apply,Pi.pow_apply]
+  · rw [hn,Complex.mul_re,Complex.conj_re,Complex.conj_im]
+    simp only [Pi.add_apply,Pi.pow_apply]
+    ring
+
+set_option maxHeartbeats 1800000 in
+theorem r204_actual_integrated_phase_current (w : ℝ → ℂ) (g : ℝ → ℝ)
+    (α a b : ℝ) (ha : 0 < a) (hab : a ≤ b)
+    (hw : Differentiable ℝ w) (hw₁ : Continuous (deriv w))
+    (hw₂ : Differentiable ℝ (deriv w)) (hg : Differentiable ℝ g)
+    (hg₁ : Differentiable ℝ (deriv g)) (hg₂ : Continuous (deriv (deriv g)))
+    (hboundary : deriv g b*‖w b‖^4 = deriv g a*‖w a‖^4) :
+    (∫ r in a..b, 4*‖w r‖^2*(r186RadialCurrent (r186TunedRadiation w α g) r-r186RadialCurrent w r)) =
+      α*(∫ r in a..b, (2*deriv (deriv g) r+8/r*deriv g r)*‖w r‖^4) := by
+  let Q : ℝ → ℝ := fun r => ‖w r‖^4
+  let D : ℝ → ℝ := fun r => 4*‖w r‖^2*(conj (w r)*deriv w r).re
+  let G := deriv g
+  let E : ℝ → ℝ := fun r => (deriv G r+2/r*G r)*Q r
+  have hQ : Continuous Q := hw.continuous.norm.pow 4
+  have hD : Continuous D := by
+    exact ((continuous_const.mul (hw.continuous.norm.pow 2))).mul
+      (Complex.continuous_re.comp ((Complex.continuous_conj.comp hw.continuous).mul hw₁))
+  have hE : ContinuousOn E (Icc a b) := by
+    exact (hg₂.continuousOn.add
+      ((continuousOn_const.div continuous_id.continuousOn (fun x hx => (ha.trans_le hx.1).ne')).mul
+        hg₁.continuous.continuousOn)).mul hQ.continuousOn
+  have hI := intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
+    hg₁.continuous.continuousOn hQ.continuousOn
+    (fun r _ => (hg₁ r).hasDerivAt) (fun r _ => r204_quartic_deriv w r (hw r))
+    (hg₂.intervalIntegrable a b) (hD.intervalIntegrable a b)
+  have hIBP : (∫ r in a..b, G r*D r) = -(∫ r in a..b, deriv G r*Q r) := by
+    change G b*Q b = G a*Q a at hboundary
+    change (∫ r in a..b, G r*D r) = G b*Q b-G a*Q a-(∫ r in a..b, deriv G r*Q r) at hI
+    simpa only [hboundary,sub_self,zero_sub] using hI
+  have hEᵢ : IntervalIntegrable E volume a b := by
+    rw [← uIcc_of_le hab] at hE
+    exact hE.intervalIntegrable
+  have hGᵢ : IntervalIntegrable (fun r => G r*D r) volume a b :=
+    (hg₁.continuous.mul hD).intervalIntegrable a b
+  have hBᵢ : IntervalIntegrable (fun r => deriv G r*Q r) volume a b :=
+    (hg₂.mul hQ).intervalIntegrable a b
+  calc
+    _ = ∫ r in a..b, α*(2*(G r*D r)+4*E r) := by
+      apply intervalIntegral.integral_congr
+      intro r hr
+      rw [uIcc_of_le hab] at hr
+      have hr' : 0 < r := ha.trans_le hr.1
+      change 4*‖w r‖^2*(r186RadialCurrent (r186TunedRadiation w α g) r-r186RadialCurrent w r) =
+        α*(2*(G r*D r)+4*E r)
+      rw [r186_actual_phase_current w α g r hr' (fun s _ => hw s) (fun s _ => hg s) (hw₂ r) (hg₁ r)]
+      dsimp only [G,D,E,Q]
+      ring
+    _ = α*(2*(∫ r in a..b, G r*D r)+4*(∫ r in a..b, E r)) := by
+      rw [intervalIntegral.integral_const_mul,intervalIntegral.integral_add
+        (hGᵢ.const_mul 2) (hEᵢ.const_mul 4),intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_const_mul]
+    _ = _ := by
+      rw [hIBP]
+      congr 1
+      rw [show 2 * -(∫ r in a..b, deriv G r*Q r) = (-2)*(∫ r in a..b, deriv G r*Q r) by ring,
+        ← intervalIntegral.integral_const_mul,← intervalIntegral.integral_const_mul,
+        ← intervalIntegral.integral_add (hBᵢ.const_mul (-2)) (hEᵢ.const_mul 4)]
+      apply intervalIntegral.integral_congr
+      intro r _
+      dsimp only [G,E,Q]
+      ring
+
+#print axioms r204_actual_integrated_phase_current
+end HBL.V7.Item50
+end
+
+/-! A smooth remote phase with positive quartic-current response. It
+preserves the entire inner terminal profile and all quartic densities. -/
+noncomputable section
+open Complex Set Filter MeasureTheory
+open scoped Interval Topology ContDiff
+namespace HBL.V7.Item50
+
+private def r209PhaseSlope (a r : ℝ) : ℝ := Real.smoothTransition (r-a)
+
+def r209RemotePhase (a r : ℝ) : ℝ := ∫ s in a..r, r209PhaseSlope a s
+
+private theorem r209_phaseSlope_smooth (a : ℝ) : ContDiff ℝ 2 (r209PhaseSlope a) :=
+  Real.smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)
+
+private theorem r209_remotePhase_deriv (a r : ℝ) :
+    HasDerivAt (r209RemotePhase a) (r209PhaseSlope a r) r := by
+  have hc := (r209_phaseSlope_smooth a).continuous
+  exact intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable a r)
+    (hc.stronglyMeasurableAtFilter volume (𝓝 r)) hc.continuousAt
+
+private theorem r209_remotePhase_inner (a r : ℝ) (hr : r ≤ a) : r209RemotePhase a r = 0 := by
+  unfold r209RemotePhase
+  rw [← intervalIntegral.integral_zero]
+  apply intervalIntegral.integral_congr
+  intro s hs
+  rw [uIcc_comm,uIcc_of_le hr] at hs
+  exact Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr hs.2)
+
+theorem r209_tune_actual_remote_quartic_current (w : ℝ → ℂ) (P a b : ℝ) (ha : 0 < a)
+    (hab : a < b) (hw : Differentiable ℝ w) (hw₁ : Continuous (deriv w))
+    (hw₂ : Differentiable ℝ (deriv w)) (hb : w b = 0)
+    (hpos : ∃ r ∈ Ioo a b, w r ≠ 0) :
+    ∃ α : ℝ, (∀ r ≤ a, r186TunedRadiation w α (r209RemotePhase a) r = w r) ∧
+      (∀ r, ‖r186TunedRadiation w α (r209RemotePhase a) r‖^4 = ‖w r‖^4) ∧
+      P+(∫ r in a..b, 4*‖w r‖^2*(r186RadialCurrent (r186TunedRadiation w α (r209RemotePhase a)) r-
+        r186RadialCurrent w r)) = 0 := by
+  let g := r209RemotePhase a
+  let H := r209PhaseSlope a
+  have hg : Differentiable ℝ g := fun r => (r209_remotePhase_deriv a r).differentiableAt
+  have hG : deriv g = H := funext (fun r => (r209_remotePhase_deriv a r).deriv)
+  have hG₁ : Differentiable ℝ (deriv g) := by
+    rw [hG]
+    exact (r209_phaseSlope_smooth a).differentiable (by norm_num)
+  have hG₂ : Continuous (deriv (deriv g)) := by
+    rw [hG]
+    exact (r209_phaseSlope_smooth a).continuous_deriv (by norm_num)
+  have hmono : Monotone H := fun x y hxy => Real.smoothTransition.monotone (sub_le_sub_right hxy a)
+  have hbound : deriv g b*‖w b‖^4 = deriv g a*‖w a‖^4 := by
+    simp [hG,H,r209PhaseSlope,hb,Real.smoothTransition.zero]
+  let Z (r : ℝ) := (2*deriv (deriv g) r+8/r*deriv g r)*‖w r‖^4
+  have hzc : ContinuousOn Z (Icc a b) :=
+    ((continuousOn_const.mul hG₂.continuousOn).add
+      ((continuousOn_const.div continuous_id.continuousOn (fun r hr => (ha.trans_le hr.1).ne')).mul
+        (hG₁.continuous.continuousOn))).mul (hw.continuous.norm.pow 4).continuousOn
+  have hzn (r : ℝ) (hr : r ∈ Icc a b) : 0 ≤ Z r := by
+    have hr₀ : 0 < r := ha.trans_le hr.1
+    have h₀ : 0 ≤ deriv (deriv g) r := by rw [hG]; exact hmono.deriv_nonneg
+    have h₁ : 0 ≤ deriv g r := by rw [hG]; exact Real.smoothTransition.nonneg _
+    dsimp only [Z]
+    positivity
+  obtain ⟨r,hr,hwr⟩ := hpos
+  have hzr : 0 < Z r := by
+    have hr₀ : 0 < r := ha.trans hr.1
+    have h₀ : 0 ≤ deriv (deriv g) r := by rw [hG]; exact hmono.deriv_nonneg
+    have h₁ : 0 < deriv g r := by
+      rw [hG]
+      exact Real.smoothTransition.pos_of_pos (sub_pos.mpr hr.1)
+    have hwpos : 0 < ‖w r‖ := norm_pos_iff.mpr hwr
+    dsimp only [Z]
+    positivity
+  let C := ∫ x in a..b, Z x
+  have hC : 0 < C := by
+    have hI := intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hab
+      (continuousOn_const (c := (0:ℝ))) hzc (fun x hx => hzn x (Ioc_subset_Icc_self hx))
+      ⟨r,Ioo_subset_Icc_self hr,hzr⟩
+    simpa only [intervalIntegral.integral_zero] using hI
+  refine ⟨-P/C,?_,r186_tuned_quartic w _ g,?_⟩
+  · intro r hr'
+    simp [r186TunedRadiation,r186Phase,r209_remotePhase_inner a r hr']
+  · rw [r204_actual_integrated_phase_current w g _ a b ha hab.le hw hw₁ hw₂ hg hG₁ hG₂ hbound]
+    change P+(-P/C)*C = 0
+    field_simp [hC.ne']
+    ring
+
+#print axioms r209_tune_actual_remote_quartic_current
 end HBL.V7.Item50
 end
