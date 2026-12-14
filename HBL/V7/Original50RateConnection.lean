@@ -1,3 +1,4 @@
+import Mathlib.Topology.Sequences
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -14156,5 +14157,1700 @@ theorem r209_tune_actual_remote_quartic_current (w : ℝ → ℂ) (P a b : ℝ) 
     ring
 
 #print axioms r209_tune_actual_remote_quartic_current
+end HBL.V7.Item50
+end
+
+/-! Small physical L² distance plus a uniform spatial modulus controls
+pointwise distance, with a uniform threshold on the entire Cartesian space. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped ENNReal Topology
+namespace HBL.V7.Item50
+
+private abbrev R121Space := EuclideanSpace ℝ (Fin 3)
+private abbrev R121L2 := Lp ℂ 2 (volume : Measure R121Space)
+
+private theorem r121_l2_sq (v : R121L2) :
+    ‖v‖^2 = ∫ x : R121Space, ‖v x‖^2 := by
+  calc
+    ‖v‖^2 = (inner ℂ v v).re := (inner_self_eq_norm_sq (𝕜 := ℂ) v).symm
+    _ = (∫ x : R121Space, ((‖v x‖^2 : ℝ) : ℂ)).re := by
+      rw [L2.inner_def]
+      congr 1
+      apply integral_congr_ae
+      filter_upwards with x
+      exact (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (v x)).trans (Complex.ofReal_pow _ _).symm
+    _ = _ := by rw [integral_complex_ofReal,Complex.ofReal_re]
+
+theorem r121_pointwise_of_l2_modulus (δ ε : ℝ) (hδ : 0 < δ) (hε : 0 < ε)
+    (f : R121Space → ℂ) (v : R121L2) (hfv : f =ᵐ[volume] v)
+    (hmod : ∀ x y, dist x y < δ → ‖f x-f y‖ ≤ ε/2)
+    (hsmall : ‖v‖^2 < (Real.pi*4/3*δ^3)*(ε/2)^2) :
+    ∀ x, ‖f x‖ < ε := by
+  have hf : MemLp f 2 volume := (Lp.memLp v).ae_eq hfv.symm
+  have hi : Integrable (fun x : R121Space => ‖f x‖^2) :=
+    (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf
+  have hnorm : (∫ x : R121Space, ‖f x‖^2) = ‖v‖^2 := by
+    rw [r121_l2_sq]
+    apply integral_congr_ae
+    filter_upwards [hfv] with x hx
+    rw [hx]
+  intro x
+  by_contra! hx
+  let s := ball x δ
+  let μ : Measure R121Space := volume
+  have hs : MeasurableSet s := measurableSet_ball
+  let : IsFiniteMeasure (μ.restrict s) := ⟨by
+    rw [Measure.restrict_apply_univ]
+    exact measure_ball_lt_top⟩
+  have hball (y : R121Space) (hy : y ∈ s) : (ε/2)^2 ≤ ‖f y‖^2 := by
+    have h := hmod y x hy
+    have ht : ‖f x‖ ≤ ‖f x-f y‖+‖f y‖ := by
+      simpa only [sub_add_cancel] using norm_add_le (f x-f y) (f y)
+    rw [norm_sub_rev] at h
+    exact pow_le_pow_left₀ (by positivity) (by linarith) 2
+  have hm : μ.real s = Real.pi*4/3*δ^3 := by
+    unfold s μ
+    rw [measureReal_def,EuclideanSpace.volume_ball_fin_three,ENNReal.toReal_mul,ENNReal.toReal_pow,
+      ENNReal.toReal_ofReal hδ.le,ENNReal.toReal_ofReal (by positivity)]
+    ring
+  have hlower : (Real.pi*4/3*δ^3)*(ε/2)^2 ≤ ∫ y in s, ‖f y‖^2 := by
+    rw [← hm,← smul_eq_mul,← setIntegral_const]
+    apply integral_mono_ae (integrable_const _) hi.integrableOn
+    filter_upwards [ae_restrict_mem hs] with y hy
+    exact hball y hy
+  have hupper : (∫ y in s, ‖f y‖^2) ≤ ∫ y : R121Space, ‖f y‖^2 :=
+    setIntegral_le_integral hi (Eventually.of_forall fun _ => sq_nonneg _)
+  exact (not_lt_of_ge ((hlower.trans hupper).trans_eq hnorm)) hsmall
+
+#print axioms r121_pointwise_of_l2_modulus
+end HBL.V7.Item50
+end
+
+/-! Space-time precompactness on each compact observation cylinder, from
+the actual Bessel-coordinate bounds and a physical L² time estimate. -/
+noncomputable section
+open Set Filter Metric MeasureTheory
+open scoped BoundedContinuousFunction Topology
+namespace HBL.V7.Item50
+
+set_option maxHeartbeats 1500000 in
+theorem r123_uniform_physical_distance (M ε : ℝ) (hM : 0 ≤ M) (hε : 0 < ε) :
+    ∃ η > 0, ∀ u v : H2, ‖u‖ ≤ M → ‖v‖ ≤ M →
+      ‖r76PhysicalL2 u-r76PhysicalL2 v‖ < η →
+      ∀ x : Item14.X, ‖r77PhysicalContinuous u x-r77PhysicalContinuous v x‖ < ε := by
+  obtain ⟨δ,hδ,hd⟩ := r112_uniform_physical_continuity (2*M) (ε/2)
+    (by positivity) (by positivity)
+  let A := (Real.pi*4/3*δ^3)*(ε/2)^2
+  have hA : 0 < A := by dsimp [A]; positivity
+  refine ⟨Real.sqrt A,Real.sqrt_pos.2 hA,fun u v hu hv huv => ?_⟩
+  let w := u-v
+  have hw : ‖w‖ ≤ 2*M := by
+    calc
+      _ ≤ ‖u‖+‖v‖ := norm_sub_le _ _
+      _ ≤ _ := by linarith
+  have hmod (x y : Item14.X) (hxy : dist x y < δ) :
+      ‖r77PhysicalContinuous w x-r77PhysicalContinuous w y‖ ≤ ε/2 :=
+    (hd w x y hw (by simpa only [dist_eq_norm] using hxy)).le
+  have hdiff : r76PhysicalL2 w = r76PhysicalL2 u-r76PhysicalL2 v := by
+    simp only [w,← r86_physicalL2CLM_eq,map_sub]
+  have hsmall : ‖r76PhysicalL2 w‖^2 < A := by
+    rw [hdiff,← Real.sq_sqrt hA.le]
+    exact pow_lt_pow_left₀ huv (norm_nonneg _) (by norm_num)
+  have h := r121_pointwise_of_l2_modulus δ ε hδ hε
+    (r77PhysicalContinuous w) (r76PhysicalL2 w) (r77_physicalContinuous_ae w) hmod hsmall
+  intro x
+  simpa only [w,map_sub,BoundedContinuousFunction.sub_apply] using h x
+
+set_option maxHeartbeats 1900000 in
+theorem r123_actual_cylinder_family_compact
+    {J : Type*} [MetricSpace J] [CompactSpace J]
+    (K : Set Item14.X) (hK : IsCompact K)
+    (U : ℕ → J → H2) (M L : ℝ) (hM : 0 ≤ M) (hL : 0 ≤ L)
+    (hb : ∀ n t, ‖U n t‖ ≤ M)
+    (ht : ∀ n t s, ‖r76PhysicalL2 (U n t)-r76PhysicalL2 (U n s)‖ ≤ L*dist t s) :
+    ∃ f : ℕ → (J × K) →ᵇ ℂ,
+      (∀ n (p : J × K), f n p = r77PhysicalContinuous (U n p.1) p.2) ∧
+        IsCompact (closure (range f)) := by
+  let : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  let F : ℕ → J × K → ℂ := fun n p => r77PhysicalContinuous (U n p.1) p.2
+  have heq : UniformEquicontinuous F := by
+    apply Metric.uniformEquicontinuous_iff.mpr
+    intro ε hε
+    have hhalf : 0 < ε/2 := by positivity
+    obtain ⟨η,hη,hηb⟩ := r123_uniform_physical_distance M (ε/2) hM hhalf
+    obtain ⟨δ,hδ,hδb⟩ := r112_uniform_physical_continuity M (ε/2) hM hhalf
+    let d := min δ (η/(L+1))
+    have hLp : 0 < L+1 := by positivity
+    refine ⟨d,lt_min hδ (div_pos hη hLp),fun p q hpq n => ?_⟩
+    have ht' : dist p.1 q.1 < η/(L+1) := by
+      apply (le_max_left (dist p.1 q.1) (dist p.2 q.2)).trans_lt
+      exact (show max (dist p.1 q.1) (dist p.2 q.2) < d from hpq).trans_le (min_le_right _ _)
+    have hx' : ‖(p.2:Item14.X)-(q.2:Item14.X)‖ < δ := by
+      rw [← dist_eq_norm]
+      change dist p.2 q.2 < δ
+      exact ((le_max_right (dist p.1 q.1) (dist p.2 q.2)).trans_lt
+        (show max (dist p.1 q.1) (dist p.2 q.2) < d from hpq)).trans_le (min_le_left _ _)
+    have hclose : ‖r76PhysicalL2 (U n p.1)-r76PhysicalL2 (U n q.1)‖ < η := by
+      apply (ht n p.1 q.1).trans_lt
+      have h := (lt_div_iff₀ hLp).1 ht'
+      nlinarith only [h,(dist_nonneg : 0 ≤ dist p.1 q.1)]
+    have hs := hδb (U n p.1) p.2 q.2 (hb n p.1) hx'
+    have hu := hηb _ _ (hb n p.1) (hb n q.1) hclose q.2
+    rw [dist_eq_norm]
+    change ‖r77PhysicalContinuous (U n p.1) p.2-r77PhysicalContinuous (U n q.1) q.2‖ < ε
+    have htri := dist_triangle (r77PhysicalContinuous (U n p.1) p.2)
+      (r77PhysicalContinuous (U n p.1) q.2) (r77PhysicalContinuous (U n q.1) q.2)
+    simp only [dist_eq_norm] at htri
+    linarith
+  let G (n : ℕ) : (J × K) →ᵇ ℂ :=
+    BoundedContinuousFunction.mkOfCompact ⟨F n, (heq.uniformContinuous n).continuous⟩
+  let B := ‖r77PhysicalContinuous‖*M
+  have htarget (f : (J × K) →ᵇ ℂ) (p : J × K) (hf : f ∈ range G) :
+      f p ∈ closedBall (0:ℂ) B := by
+    obtain ⟨n,rfl⟩ := hf
+    rw [mem_closedBall,dist_zero_right]
+    change ‖r77PhysicalContinuous (U n p.1) p.2‖ ≤ B
+    exact ((r77PhysicalContinuous (U n p.1)).norm_coe_le_norm p.2).trans
+      ((r77PhysicalContinuous.le_opNorm _).trans
+        (mul_le_mul_of_nonneg_left (hb n p.1) (norm_nonneg _)))
+  have hEqRange : UniformEquicontinuous (fun f : range G => fun p : J × K => (f : (J × K) →ᵇ ℂ) p) := by
+    apply Metric.uniformEquicontinuous_iff.mpr
+    intro ε hε
+    obtain ⟨δ,hδ,hd⟩ := Metric.uniformEquicontinuous_iff.mp heq ε hε
+    refine ⟨δ,hδ,fun p q hpq f => ?_⟩
+    obtain ⟨j,hj⟩ := f.property
+    rw [← hj]
+    exact hd p q hpq j
+  have hCompact := BoundedContinuousFunction.arzela_ascoli (closedBall (0:ℂ) B)
+    (isCompact_closedBall _ _) (range G) htarget hEqRange.equicontinuous
+  exact ⟨G,fun _ _ => rfl,hCompact⟩
+
+theorem r123_actual_cylinder_compact
+    {J : Type*} [MetricSpace J] [CompactSpace J]
+    (K : Set Item14.X) (hK : IsCompact K)
+    (U : ℕ → J → H2) (M L : ℝ) (hM : 0 ≤ M) (hL : 0 ≤ L)
+    (hb : ∀ n t, ‖U n t‖ ≤ M)
+    (ht : ∀ n t s, ‖r76PhysicalL2 (U n t)-r76PhysicalL2 (U n s)‖ ≤ L*dist t s) :
+    ∃ k : ℕ → ℕ, StrictMono k ∧ ∃ f : (J × K) →ᵇ ℂ,
+      ∀ ε > 0, ∀ᶠ n in atTop, ∀ p : J × K,
+        ‖r77PhysicalContinuous (U (k n) p.1) p.2-f p‖ < ε := by
+  obtain ⟨G,hG,hCompact⟩ := r123_actual_cylinder_family_compact K hK U M L hM hL hb ht
+  obtain ⟨f,_,k,hk,hlim⟩ := hCompact.tendsto_subseq (fun n => subset_closure (mem_range_self n))
+  refine ⟨k,hk,f,fun ε hε => ?_⟩
+  filter_upwards [Metric.tendsto_nhds.mp hlim ε hε] with n hn p
+  rw [← hG (k n) p]
+  rw [← dist_eq_norm]
+  exact (BoundedContinuousFunction.dist_coe_le_dist (f := G (k n)) (g := f) p).trans_lt hn
+
+#print axioms r123_uniform_physical_distance
+#print axioms r123_actual_cylinder_family_compact
+#print axioms r123_actual_cylinder_compact
+end HBL.V7.Item50
+end
+
+/-! Sequential weak compactness of a bounded separable Hilbert trajectory
+snapshot, tracked by all continuous linear tests. -/
+noncomputable section
+open Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+theorem r138_weak_subsequence {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [CompleteSpace E] [TopologicalSpace.SeparableSpace E]
+    (u : ℕ → E) (M : ℝ) (hM : ∀ n, ‖u n‖ ≤ M) :
+    ∃ k : ℕ → ℕ, StrictMono k ∧ ∃ v : E, ‖v‖ ≤ M ∧
+      ∀ L : E →L[ℂ] ℂ, Tendsto (fun n => L (u (k n))) atTop (𝓝 (L v)) := by
+  let D := StrongDual ℂ E
+  let K := WeakDual.toStrongDual ⁻¹' Metric.closedBall (0:D) M
+  have hK : IsCompact K := WeakDual.isCompact_closedBall _ _
+  let : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  let : TopologicalSpace.MetrizableSpace K := WeakDual.metrizable_of_isCompact ℂ E K hK
+  let R := InnerProductSpace.toDual ℂ E
+  let f (n : ℕ) : K := ⟨(R (u n)).toWeakDual, by
+    change dist (R (u n)) 0 ≤ M
+    simpa only [dist_zero_right,LinearIsometryEquiv.norm_map] using hM n⟩
+  obtain ⟨g,k,hk,hlim⟩ := CompactSpace.tendsto_subseq f
+  let v := R.symm g.val.toStrongDual
+  refine ⟨k,hk,v,?_,fun L => ?_⟩
+  · change ‖R.symm g.val.toStrongDual‖ ≤ M
+    rw [LinearIsometryEquiv.norm_map]
+    have hg : dist g.val.toStrongDual 0 ≤ M := g.property
+    simpa only [dist_zero_right] using hg
+  · let w := R.symm L
+    have hw (z : E) : L z = inner ℂ w z := (InnerProductSpace.toDual_symm_apply).symm
+    have hv : g.val w = inner ℂ v w := (InnerProductSpace.toDual_symm_apply).symm
+    have hsub := continuous_subtype_val.continuousAt.tendsto.comp hlim
+    have he := (WeakDual.eval_continuous (𝕜 := ℂ) w).continuousAt.tendsto.comp hsub
+    change Tendsto (fun n => inner ℂ (u (k n)) w) atTop (𝓝 (g.val w)) at he
+    rw [hv] at he
+    simpa only [hw,Function.comp_def,inner_conj_symm] using
+      Complex.continuous_conj.continuousAt.tendsto.comp he
+
+theorem r138_weak_from_separating_tests
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    [CompleteSpace E] [TopologicalSpace.SeparableSpace E] {ι : Type*}
+    (P : ι → E →L[ℂ] ℂ) (hP : ∀ u v : E, (∀ i, P i u = P i v) → u = v)
+    (u : ℕ → E) (M : ℝ) (hM : ∀ n, ‖u n‖ ≤ M)
+    (f : ι → ℂ) (hlim : ∀ i, Tendsto (fun n => P i (u n)) atTop (𝓝 (f i))) :
+    ∃ v : E, ‖v‖ ≤ M ∧ (∀ i, P i v = f i) ∧
+      ∀ L : E →L[ℂ] ℂ, Tendsto (fun n => L (u n)) atTop (𝓝 (L v)) := by
+  obtain ⟨k,hk,v,hv,hw⟩ := r138_weak_subsequence u M hM
+  have he (i : ι) : P i v = f i := tendsto_nhds_unique (hw (P i)) ((hlim i).comp hk.tendsto_atTop)
+  refine ⟨v,hv,he,fun L => ?_⟩
+  apply tendsto_of_subseq_tendsto
+  intro b hb
+  obtain ⟨c,hc,z,_,hz⟩ := r138_weak_subsequence (fun n => u (b n)) M (fun n => hM (b n))
+  have hseen (i : ι) : P i z = f i := tendsto_nhds_unique (hz (P i))
+    ((hlim i).comp (hb.comp hc.tendsto_atTop))
+  have heq : z = v := hP z v (fun i => (hseen i).trans (he i).symm)
+  exact ⟨c,heq ▸ hz L⟩
+
+#print axioms r138_weak_subsequence
+#print axioms r138_weak_from_separating_tests
+end HBL.V7.Item50
+end
+
+/-! The physical representatives separate the actual H² coordinate.
+Uniformly bounded physical pointwise convergence therefore fixes the
+weak H² limit and all bounded linear tests along the same sequence. -/
+noncomputable section
+open Filter MeasureTheory FourierTransform
+open scoped ENNReal Topology BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+private def r139PhysicalTest (x : Item14.X) : H2 →L[ℂ] ℂ :=
+  (BoundedContinuousFunction.evalCLM ℂ x).comp r77PhysicalContinuous
+
+theorem r139_actual_weak_of_pointwise (u : ℕ → H2) (M : ℝ)
+    (hM : ∀ n, ‖u n‖ ≤ M) (f : Item14.X → ℂ)
+    (hf : ∀ x, Tendsto (fun n => r77PhysicalContinuous (u n) x) atTop (𝓝 (f x))) :
+    ∃ v : H2, ‖v‖ ≤ M ∧ (∀ x, r77PhysicalContinuous v x = f x) ∧
+      ∀ L : H2 →L[ℂ] ℂ, Tendsto (fun n => L (u n)) atTop (𝓝 (L v)) := by
+  have : Fact ((2:ℝ≥0∞) ≠ ⊤) := ⟨by norm_num⟩
+  have hsep (a b : H2) (h : ∀ x, r139PhysicalTest x a = r139PhysicalTest x b) : a = b := by
+    apply r80_physical_injective
+    exact BoundedContinuousFunction.ext h
+  exact r138_weak_from_separating_tests r139PhysicalTest hsep u M hM f hf
+
+#print axioms r139_actual_weak_of_pointwise
+end HBL.V7.Item50
+end
+
+/-! Weakly measurable Hilbert-valued functions are strongly measurable
+in the separable spaces used by the physical H² flow. -/
+noncomputable section
+open Set Filter MeasureTheory Metric TopologicalSpace
+open scoped Topology
+namespace HBL.V7.Item50
+
+theorem r140_measurable_of_linear_tests {α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+    [TopologicalSpace.SeparableSpace E] [MeasurableSpace E] [BorelSpace E]
+    (u : α → E) (h : ∀ L : E →L[ℂ] ℂ, Measurable (fun t => L (u t))) :
+    Measurable u := by
+  classical
+  obtain ⟨w,b,_⟩ := exists_hilbertBasis (𝕜 := ℂ) (E := E)
+  have hh (i : w) : ∃ n : ℕ, dist (b i) (denseSeq E n) < 1/3 :=
+    Metric.denseRange_iff.mp (denseRange_denseSeq E) (b i) _ (by norm_num)
+  choose j hj using hh
+  have hjinj : Function.Injective j := by
+    intro i k hik
+    by_contra hne
+    have hd := dist_triangle (b i) (denseSeq E (j i)) (b k)
+    have hk := hj k
+    rw [← hik,dist_comm] at hk
+    have hlt : ‖b i-b k‖ < 1 := by
+      rw [← dist_eq_norm]
+      linarith only [hd,hk,hj i]
+    have hsq : ‖b i-b k‖^2 = 2 := by
+      rw [norm_sub_sq (𝕜 := ℂ),b.orthonormal.norm_eq_one i,b.orthonormal.norm_eq_one k,
+        b.orthonormal.inner_eq_zero hne]
+      norm_num
+    have hcontra := pow_lt_pow_left₀ hlt (norm_nonneg _) (by norm_num : (2:ℕ) ≠ 0)
+    rw [hsq,one_pow] at hcontra
+    norm_num at hcontra
+  let : Countable w := hjinj.countable
+  have : IsCountablyGenerated (atTop : Filter (Finset w)) := atTop_basis.isCountablyGenerated
+  let v (s : Finset w) (t : α) : E := ∑ i ∈ s, inner ℂ (b i) (u t) • b i
+  apply measurable_of_tendsto_metrizable' (f := v) atTop
+  · intro s
+    exact s.measurable_sum fun i _ => (h (innerSL ℂ (b i))).smul measurable_const
+  · apply tendsto_pi_nhds.2
+    intro t
+    simpa only [v,← b.repr_apply_apply,HasSum,SummationFilter.unconditional_filter] using b.hasSum_repr (u t)
+
+#print axioms r140_measurable_of_linear_tests
+end HBL.V7.Item50
+end
+
+/-! Weak convergence of Bochner primitives under a common interval
+bound. This is used on the interaction-picture Hartree equation. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology Interval
+namespace HBL.V7.Item50
+
+theorem r141_weak_interval_primitive
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {a b M : ℝ} (F : ℕ → ℝ → E) (G : ℝ → E)
+    (hi : ∀ n, IntervalIntegrable (F n) volume a b)
+    (hG : IntervalIntegrable G volume a b)
+    (hB : ∀ n t, t ∈ Ι a b → ‖F n t‖ ≤ M)
+    (h : ∀ t ∈ Ι a b, ∀ L : E →L[ℂ] ℂ,
+      Tendsto (fun n => L (F n t)) atTop (𝓝 (L (G t)))) (L : E →L[ℂ] ℂ) :
+    Tendsto (fun n => L (∫ t in a..b, F n t)) atTop (𝓝 (L (∫ t in a..b, G t))) := by
+  have hmeas : ∀ᶠ n : ℕ in atTop,
+      AEStronglyMeasurable (fun t => L (F n t)) (volume.restrict (Ι a b)) :=
+    Eventually.of_forall fun n => L.continuous.comp_aestronglyMeasurable
+      (intervalIntegrable_iff.mp (hi n)).aestronglyMeasurable
+  have hbd : ∀ᶠ n : ℕ in atTop, ∀ᵐ t, t ∈ Ι a b → ‖L (F n t)‖ ≤ ‖L‖*M :=
+    Eventually.of_forall fun n => Eventually.of_forall fun t ht =>
+      (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hB n t ht) (norm_nonneg _))
+  have hlim : ∀ᵐ t, t ∈ Ι a b →
+      Tendsto (fun n => L (F n t)) atTop (𝓝 (L (G t))) :=
+    Eventually.of_forall fun t ht => h t ht L
+  have H := intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+    (fun _ : ℝ => ‖L‖*M) hmeas hbd intervalIntegrable_const hlim
+  have he (n : ℕ) : (∫ t in a..b, L (F n t)) = L (∫ t in a..b, F n t) :=
+    L.intervalIntegral_comp_comm (hi n)
+  simpa only [he,L.intervalIntegral_comp_comm hG] using H
+
+#print axioms r141_weak_interval_primitive
+end HBL.V7.Item50
+end
+
+/-! The true mild Hartree equation in interaction coordinates on an
+arbitrary physical time interval. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology
+namespace HBL.V7.Item50
+
+def r172FlowInteraction (u : ℝ → H2) (t : ℝ) : H2 :=
+  r74Free (-t) (u t)
+
+def r172InteractionSource (u : ℝ → H2) (t : ℝ) : H2 :=
+  r74Free (-t) (r87HartreeRhs (u t))
+
+def r172ActualMildOn (J : Set ℝ) (u : ℝ → H2) : Prop :=
+  ContinuousOn u J ∧ ∀ s ∈ J, ∀ t ∈ J,
+    r172FlowInteraction u t = r172FlowInteraction u s+
+      ∫ x in s..t, r172InteractionSource u x
+
+set_option maxHeartbeats 2000000 in
+private theorem r172_interaction_source_cont (J : Set ℝ) (u : ℝ → H2)
+    (hu : ContinuousOn u J) : ContinuousOn (r172InteractionSource u) J := by
+  have hR : ContinuousOn (fun t => r87HartreeRhs (u t)) J :=
+    r87_hartree_continuous.comp_continuousOn hu
+  have hp : ContinuousOn (fun t : ℝ => (-t,r87HartreeRhs (u t))) J :=
+    continuous_neg.continuousOn.prodMk hR
+  exact r75_free_joint.comp_continuousOn (f := fun t : ℝ => (-t,r87HartreeRhs (u t))) hp
+
+private theorem r172_free_interaction_cancel (t : ℝ) (f : H2) :
+    r74Free t (r74Free (-t) f) = f := by
+  rw [← r74_free_add_time,add_neg_cancel,r74_free_zero]
+
+private theorem r172_interaction_integrable (J : Set ℝ) (u : ℝ → H2)
+    (hJ : Convex ℝ J) (hu : ContinuousOn u J) {s t : ℝ} (hs : s ∈ J) (ht : t ∈ J) :
+    IntervalIntegrable (r172InteractionSource u) volume s t :=
+  ((r172_interaction_source_cont J u hu).mono (by rw [← segment_eq_uIcc]; exact hJ.segment_subset hs ht)).intervalIntegrable
+
+private theorem r172_interaction_to_physical_integral (u : ℝ → H2) (s t a : ℝ)
+    (hi : IntervalIntegrable (r172InteractionSource u) volume s t) :
+    r74Free a (∫ x in s..t, r172InteractionSource u x) =
+      ∫ x in s..t, r74Free (a-x) (r87HartreeRhs (u x)) := by
+  change r74FreeLinear a (∫ x in s..t, r172InteractionSource u x) = _
+  rw [← (r74FreeLinear a).intervalIntegral_comp_comm hi]
+  apply intervalIntegral.integral_congr
+  intro x _
+  change r74Free a (r74Free (-x) (r87HartreeRhs (u x))) =
+    r74Free (a-x) (r87HartreeRhs (u x))
+  rw [← r74_free_add_time,sub_eq_add_neg]
+
+theorem r172_mild_arbitrary_times (J : Set ℝ) (u : ℝ → H2) (hJ : Convex ℝ J)
+    (hu : r172ActualMildOn J u) {s t : ℝ} (hs : s ∈ J) (ht : t ∈ J) :
+    u t = r74Free (t-s) (u s)+∫ x in s..t, r74Free (t-x) (r87HartreeRhs (u x)) := by
+  have hi := r172_interaction_integrable J u hJ hu.1 hs ht
+  have h := congrArg (r74Free t) (hu.2 s hs t ht)
+  rw [r74_free_linear_add,r172_interaction_to_physical_integral u s t t hi] at h
+  unfold r172FlowInteraction at h
+  rw [r172_free_interaction_cancel,← r74_free_add_time,← sub_eq_add_neg] at h
+  exact h
+
+private theorem r172_mild_from_anchor (J : Set ℝ) (u : ℝ → H2) (hJ : Convex ℝ J)
+    (hu : ContinuousOn u J) (a : ℝ) (ha : a ∈ J)
+    (he : ∀ t ∈ J, r172FlowInteraction u t =
+      r172FlowInteraction u a+∫ x in a..t, r172InteractionSource u x) :
+    r172ActualMildOn J u := by
+  refine ⟨hu,fun s hs t ht => ?_⟩
+  have hI := r172_interaction_integrable J u hJ hu ha hs
+  have hJt := r172_interaction_integrable J u hJ hu ha ht
+  have h := intervalIntegral.integral_interval_sub_left hJt hI
+  rw [he t ht,he s hs,← h]
+  abel
+
+theorem r172_mild_from_physical_anchor (J : Set ℝ) (u : ℝ → H2) (hJ : Convex ℝ J)
+    (hu : ContinuousOn u J) (a : ℝ) (ha : a ∈ J)
+    (he : ∀ t ∈ J, u t = r74Free (t-a) (u a)+
+      ∫ x in a..t, r74Free (t-x) (r87HartreeRhs (u x))) :
+    r172ActualMildOn J u := by
+  apply r172_mild_from_anchor J u hJ hu a ha
+  intro t ht
+  have hi := r172_interaction_integrable J u hJ hu ha ht
+  have h := congrArg (r74Free (-t)) (he t ht)
+  rw [← r172_interaction_to_physical_integral u a t t hi,r74_free_linear_add] at h
+  have hcancel : r74Free (-t) (r74Free t (∫ x in a..t, r172InteractionSource u x)) =
+      ∫ x in a..t, r172InteractionSource u x := by
+    simpa only [neg_neg] using
+      r172_free_interaction_cancel (-t) (∫ x in a..t, r172InteractionSource u x)
+  rw [hcancel,← r74_free_add_time] at h
+  have htime : -t+(t-a) = -a := by ring
+  rw [htime] at h
+  exact h
+
+/-- Translation of a genuinely constructed local mild orbit gives the
+same interaction identity on the absolute time interval. -/
+theorem r172_translate_actual_mild (a d : ℝ) (hd : 0 < d) (v : H2) (U : ℝ → H2)
+    (hc : ContinuousOn U (Icc (-d) d))
+    (hv : ∀ t ∈ Icc (-d) d, U t = r74Free t v+
+      ∫ x in (0:ℝ)..t, r74Free (t-x) (r87HartreeRhs (U x))) :
+    r172ActualMildOn (Icc (a-d) (a+d)) (fun t => U (t-a)) := by
+  let J := Icc (a-d) (a+d)
+  let u : ℝ → H2 := fun t => U (t-a)
+  have ha : a ∈ J := ⟨by linarith,by linarith⟩
+  have harg (t : ℝ) (ht : t ∈ J) : t-a ∈ Icc (-d) d := by
+    exact ⟨by linarith [ht.1],by linarith [ht.2]⟩
+  have huc : ContinuousOn u J :=
+    hc.comp ((continuous_id.sub continuous_const).continuousOn) harg
+  have h0 : U 0 = v := by
+    simpa only [r74_free_zero,intervalIntegral.integral_same,add_zero] using
+      hv 0 ⟨neg_nonpos.mpr hd.le,hd.le⟩
+  apply r172_mild_from_physical_anchor J u (convex_Icc _ _) huc a ha
+  intro t ht
+  unfold u
+  rw [sub_self,h0,hv (t-a) (harg t ht)]
+  congr 1
+  let f (y : ℝ) := r74Free (t-y) (r87HartreeRhs (U (y-a)))
+  have hshift := intervalIntegral.integral_comp_add_right
+    (f := f) (a := (0:ℝ)) (b := t-a) a
+  rw [zero_add,sub_add_cancel] at hshift
+  refine (intervalIntegral.integral_congr (fun x _ => ?_)).trans hshift
+  dsimp only [f]
+  rw [show t-(x+a)=t-a-x by ring,show x+a-a=x by ring]
+
+#print axioms r172_mild_arbitrary_times
+#print axioms r172_translate_actual_mild
+end HBL.V7.Item50
+end
+
+/-! Recover the genuine mild equation by passing to the limit directly
+in the interaction primitive. Only one time-dependent source is needed. -/
+noncomputable section
+open Set Filter MeasureTheory
+open scoped Topology Interval ENNReal
+namespace HBL.V7.Item50
+
+local instance : MeasurableSpace H2 := borel H2
+local instance : BorelSpace H2 := ⟨rfl⟩
+
+set_option maxHeartbeats 3800000 in
+theorem r227_actual_mild_of_weak_interaction (a b : ℝ) (hab : a ≤ b)
+    (U : ℕ → ℝ → H2) (v : ℝ → H2) (hv : Measurable v) (M : ℝ)
+    (hU : ∀ n, r172ActualMildOn (Icc a b) (U n))
+    (hN : ∀ t ∈ Icc a b, ‖r87HartreeRhs (v t)‖ ≤ M ∧ ∀ n, ‖r87HartreeRhs (U n t)‖ ≤ M)
+    (hW : ∀ t ∈ Icc a b, ∀ L : H2 →L[ℂ] ℂ,
+      Tendsto (fun n => L (U n t)) atTop (𝓝 (L (v t))))
+    (hWN : ∀ t ∈ Icc a b, ∀ L : H2 →L[ℂ] ℂ,
+      Tendsto (fun n => L (r87HartreeRhs (U n t))) atTop (𝓝 (L (r87HartreeRhs (v t))))) :
+    r172ActualMildOn (Icc a b) v := by
+  let J := Icc a b
+  let G := r172InteractionSource v
+  let F (n : ℕ) := r172InteractionSource (U n)
+  let p := r172FlowInteraction v
+  let pₙ (n : ℕ) := r172FlowInteraction (U n)
+  let : Fact ((2:ℝ≥0∞) ≠ ⊤) := ⟨by norm_num⟩
+  have ha : a ∈ J := ⟨le_rfl,hab⟩
+  have htime : Measurable (fun s : ℝ => -s) := continuous_neg.measurable
+  have hVm : Measurable (r87HartreeRhs ∘ v) := r87_hartree_continuous.measurable.comp hv
+  have hGm : Measurable G := by
+    change Measurable ((fun q : ℝ × H2 => r74Free q.1 q.2) ∘ (fun t => (-t,r87HartreeRhs (v t))))
+    exact r75_free_joint.measurable.comp (htime.prodMk hVm)
+  have hGi : IntegrableOn G J := by
+    let : IsFiniteMeasure ((volume : Measure ℝ).restrict J) :=
+      ⟨by rw [Measure.restrict_apply_univ]; exact measure_Icc_lt_top⟩
+    refine Integrable.of_bound hGm.aestronglyMeasurable M ?_
+    filter_upwards [ae_restrict_mem (μ := volume) (s := J) measurableSet_Icc] with s hs
+    change ‖r74Free (-s) (r87HartreeRhs (v s))‖ ≤ _
+    rw [r74_free_norm]
+    exact (hN s hs).1
+  have hPg (t : ℝ) (ht : t ∈ J) : IntervalIntegrable G volume a t :=
+    (hGi.mono_set (uIcc_subset_Icc ha ht)).intervalIntegrable
+  have hPf (n : ℕ) (t : ℝ) (ht : t ∈ J) : IntervalIntegrable (F n) volume a t :=
+    ((r172_interaction_source_cont J (U n) (hU n).1).mono (uIcc_subset_Icc ha ht)).intervalIntegrable
+  have hweak_p (t : ℝ) (ht : t ∈ J) (L : H2 →L[ℂ] ℂ) :
+      Tendsto (fun n => L (pₙ n t)) atTop (𝓝 (L (p t))) :=
+    hW t ht (L.comp (r74FreeLinear (-t)))
+  have hAnchor (t : ℝ) (ht : t ∈ J) : p t = p a+∫ s in a..t, G s := by
+    let q := p a+∫ s in a..t, G s
+    have hCL (L : H2 →L[ℂ] ℂ) : L (p t) = L q := by
+      have hB (n : ℕ) (s : ℝ) (hs : s ∈ Ι a t) : ‖F n s‖ ≤ M := by
+        change ‖r74Free (-s) (r87HartreeRhs (U n s))‖ ≤ M
+        rw [r74_free_norm]
+        exact (hN s (uIcc_subset_Icc ha ht (uIoc_subset_uIcc hs))).2 n
+      have hWf (s : ℝ) (hs : s ∈ Ι a t) (A : H2 →L[ℂ] ℂ) :
+          Tendsto (fun n => A (F n s)) atTop (𝓝 (A (G s))) :=
+        hWN s (uIcc_subset_Icc ha ht (uIoc_subset_uIcc hs)) (A.comp (r74FreeLinear (-s)))
+      have hi : Tendsto (fun n : ℕ => L (∫ s in a..t, F n s)) atTop
+          (𝓝 (L (∫ s in a..t, G s))) :=
+        r141_weak_interval_primitive F G (fun n => hPf n t ht) (hPg t ht) hB hWf L
+      have htq : Tendsto (fun n => L (pₙ n t)) atTop (𝓝 (L q)) := by
+        have hq : L q = L (p a)+L (∫ s in a..t, G s) := L.map_add _ _
+        rw [hq]
+        refine ((hweak_p a ha L).add hi).congr' ?_
+        filter_upwards with n
+        rw [← map_add]
+        exact congrArg L ((hU n).2 a ha t ht).symm
+      exact tendsto_nhds_unique (hweak_p t ht L) htq
+    have hz : inner ℂ (p t-q) (p t-q) = 0 := by
+      rw [inner_sub_right]
+      exact sub_eq_zero.mpr (hCL ((innerSL ℂ) (p t-q)))
+    exact sub_eq_zero.mp (inner_self_eq_zero.mp hz)
+  have hpc : ContinuousOn p J := by
+    have h := intervalIntegral.continuousOn_primitive_interval' (hPg b ⟨hab,le_rfl⟩) left_mem_uIcc
+    have hc : ContinuousOn (fun t => p a+∫ s in a..t, G s) J :=
+      continuousOn_const.add (by simpa only [uIcc_of_le hab] using h)
+    exact hc.congr hAnchor
+  have hvc : ContinuousOn v J := by
+    have hp : ContinuousOn (fun t : ℝ => (t,p t)) J :=
+      continuous_id.continuousOn.prodMk hpc
+    have hc : ContinuousOn (fun t => r74Free t (p t)) J :=
+      r75_free_joint.comp_continuousOn (f := fun t : ℝ => (t,p t)) hp
+    exact hc.congr (fun t _ => (r172_free_interaction_cancel t (v t)).symm)
+  exact r172_mild_from_anchor J v (convex_Icc _ _) hvc a ha hAnchor
+
+#print axioms r227_actual_mild_of_weak_interaction
+end HBL.V7.Item50
+end
+
+/-! Gluing and uniform continuation of actual Hartree mild solutions
+on adjacent physical time intervals. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology NNReal
+namespace HBL.V7.Item50
+
+private theorem r173_mild_mono {J K : Set ℝ} {u : ℝ → H2}
+    (hu : r172ActualMildOn J u) (hK : K ⊆ J) : r172ActualMildOn K u :=
+  ⟨hu.1.mono hK,fun s hs t ht => hu.2 s (hK hs) t (hK ht)⟩
+
+theorem r173_join_actual_flows (a b c : ℝ) (hab : a ≤ b) (hbc : b ≤ c)
+    (p q : ℝ → H2) (hp : r172ActualMildOn (Icc a b) p) (hq : r172ActualMildOn (Icc b c) q)
+    (he : p b = q b) :
+    ∃ u : ℝ → H2, r172ActualMildOn (Icc a c) u ∧
+      (∀ t ∈ Icc a b, u t = p t) ∧ (∀ t ∈ Icc b c, u t = q t) := by
+  let u : ℝ → H2 := fun t => if t ≤ b then p t else q t
+  have hl (t : ℝ) (ht : t ∈ Icc a b) : u t = p t := ite_eq_left ht.2
+  have hr (t : ℝ) (ht : t ∈ Icc b c) : u t = q t := by
+    by_cases h : t ≤ b
+    · have H : t = b := le_antisymm h ht.1
+      subst t
+      simpa [u] using he
+    · exact ite_eq_right h
+  refine ⟨u,?_,hl,hr⟩
+  have hcu : ContinuousOn u (Icc a c) := by
+    rw [← Icc_union_Icc_eq_Icc hab hbc]
+    exact (hp.1.congr hl).union_of_isClosed (hq.1.congr hr) isClosed_Icc isClosed_Icc
+  have hb : b ∈ Icc a c := ⟨hab,hbc⟩
+  have hb₁ : b ∈ Icc a b := ⟨hab,le_rfl⟩
+  have hb₂ : b ∈ Icc b c := ⟨le_rfl,hbc⟩
+  apply r172_mild_from_anchor (Icc a c) u (convex_Icc _ _) hcu b hb
+  intro t ht
+  by_cases h : t ≤ b
+  · have ht₁ : t ∈ Icc a b := ⟨ht.1,h⟩
+    have hEq : (∫ x in b..t, r172InteractionSource u x) =
+        ∫ x in b..t, r172InteractionSource p x := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      unfold r172InteractionSource
+      rw [hl x (uIcc_subset_Icc hb₁ ht₁ hx)]
+    rw [hEq]
+    unfold r172FlowInteraction
+    rw [hl t ht₁,hl b hb₁]
+    exact hp.2 b hb₁ t ht₁
+  · have ht₂ : t ∈ Icc b c := ⟨le_of_lt (lt_of_not_ge h),ht.2⟩
+    have hEq : (∫ x in b..t, r172InteractionSource u x) =
+        ∫ x in b..t, r172InteractionSource q x := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      unfold r172InteractionSource
+      rw [hr x (uIcc_subset_Icc hb₂ ht₂ hx)]
+    rw [hEq]
+    unfold r172FlowInteraction
+    rw [hr t ht₂,hr b hb₂]
+    exact hq.2 b hb₂ t ht₂
+
+/-- Both endpoints of a real Hartree orbit can be continued by a common
+time depending only on their true H² bounds. -/
+theorem r174_actual_uniform_closed_continuation (M : ℝ≥0) :
+    ∃ d > 0, ∀ a b : ℝ, a ≤ b → ∀ u : ℝ → H2,
+      r172ActualMildOn (Icc a b) u → ‖u a‖ ≤ M → ‖u b‖ ≤ M →
+        ∃ w : ℝ → H2, r172ActualMildOn (Icc (a-d) (b+d)) w ∧
+          ∀ t ∈ Icc a b, w t = u t := by
+  let R : ℝ≥0 := M+1
+  let L := R87BallEstimates.normBound r87_hartree_bounds R
+  let K := R87BallEstimates.lipBound r87_hartree_bounds R
+  let d : ℝ := ((L:ℝ)+1)⁻¹
+  have hd : 0 < d := by dsimp [d]; positivity
+  have hsize : (L:ℝ)*d ≤ (R:ℝ)-(M:ℝ) := by
+    have hR : (R:ℝ)-(M:ℝ) = 1 := by simp [R]
+    rw [hR,show d = ((L:ℝ)+1)⁻¹ from rfl,← div_eq_mul_inv]
+    exact (div_le_one (by positivity)).2 (le_add_of_nonneg_right zero_le_one)
+  obtain ⟨F,hF,hsol⟩ := r93_local_duhamel_family r87HartreeRhs r87_hartree_continuous
+    R M L K d hd hsize (R87BallEstimates.lipschitzOn r87_hartree_bounds R)
+    (R87BallEstimates.norm_le r87_hartree_bounds R)
+  refine ⟨d,hd,?_⟩
+  intro a b hab u hu hua hub
+  have hext (x : ℝ) (v : H2) (hv : ‖v‖ ≤ M) :
+      r172ActualMildOn (Icc (x-d) (x+d)) (fun t => F (v,t-x)) ∧ F (v,x-x) = v := by
+    have hball : v ∈ closedBall (0:H2) M := by simpa [mem_closedBall,dist_zero_right] using hv
+    have hcont : ContinuousOn (fun t => F (v,t)) (Icc (-d) d) :=
+      hF.comp ((continuous_const.prodMk continuous_id).continuousOn)
+        (fun _ ht => ⟨hball,ht⟩)
+    exact ⟨r172_translate_actual_mild x d hd v (fun t => F (v,t)) hcont (hsol v hball).2,
+      by rw [sub_self]; exact (hsol v hball).1⟩
+  obtain ⟨hleft,hleft₀⟩ := hext a (u a) hua
+  obtain ⟨hright,hright₀⟩ := hext b (u b) hub
+  have hal : a-d ≤ a := by linarith
+  have hbr : b ≤ b+d := by linarith
+  have hL := r173_mild_mono hleft (Icc_subset_Icc_right (by linarith : a ≤ a+d))
+  have hR := r173_mild_mono hright (Icc_subset_Icc_left (by linarith : b-d ≤ b))
+  obtain ⟨w₁,hw₁,_,he₁⟩ := r173_join_actual_flows (a-d) a b hal hab (fun t => F (u a,t-a)) u
+    hL hu hleft₀
+  have he₀ : w₁ b = F (u b,b-b) := (he₁ b ⟨hab,le_rfl⟩).trans hright₀.symm
+  obtain ⟨w,hw,he₂,_⟩ := r173_join_actual_flows (a-d) b (b+d) (hal.trans hab) hbr w₁
+    (fun t => F (u b,t-b)) hw₁ hR he₀
+  exact ⟨w,hw,fun t ht => (he₂ t ⟨hal.trans ht.1,ht.2⟩).trans (he₁ t ht)⟩
+
+#print axioms r173_join_actual_flows
+#print axioms r174_actual_uniform_closed_continuation
+end HBL.V7.Item50
+end
+
+/-! One subsequence for all compact restrictions of a terminal orbit,
+obtained in the countable product of their compact closures. -/
+noncomputable section
+open Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+theorem r177_countable_compact_restrictions
+    {E : ℕ → Type*} [∀ m, MetricSpace (E m)]
+    (g : ∀ m, ℕ → E m) (hg : ∀ m, IsCompact (closure (range (g m)))) :
+    ∃ (k : ℕ → ℕ) (f : ∀ m, E m), StrictMono k ∧
+      ∀ m, Tendsto (fun n => g m (k n)) atTop (𝓝 (f m)) := by
+  let K (m : ℕ) : Set (E m) := closure (range (g m))
+  let hcompact (m : ℕ) : CompactSpace (K m) := isCompact_iff_compactSpace.mp (hg m)
+  let G (n : ℕ) (m : ℕ) : K m := ⟨g m n,subset_closure (mem_range_self n)⟩
+  have hcomp : IsCompact (univ : Set (∀ m, K m)) := isCompact_univ
+  obtain ⟨z,_,k,hk,ht⟩ := hcomp.tendsto_subseq (fun n => mem_univ (G n))
+  refine ⟨k,fun m => z m,hk,fun m => ?_⟩
+  let p : (∀ m, K m) → E m := fun z => z m
+  have hp : Continuous p := continuous_subtype_val.comp (continuous_apply m)
+  exact hp.continuousAt.tendsto.comp ht
+
+/-- Compact restrictions may omit finitely many initial sequence members.
+The chosen subsequence still converges on each restriction eventually. -/
+theorem r177_eventual_compact_restrictions
+    {E : ℕ → Type*} [∀ m, MetricSpace (E m)]
+    (g : ∀ m, ℕ → E m) (N : ℕ → ℕ)
+    (hg : ∀ m, IsCompact (closure (g m '' Ici (N m)))) :
+    ∃ (k : ℕ → ℕ) (f : ∀ m, E m), StrictMono k ∧
+      ∀ m, Tendsto (fun n => g m (k n)) atTop (𝓝 (f m)) := by
+  have hfull (m : ℕ) : IsCompact (closure (range (g m))) := by
+    have he : range (g m) = (g m '' Iio (N m)) ∪ (g m '' Ici (N m)) := by
+      rw [← image_union,Iio_union_Ici,image_univ]
+    rw [he,closure_union]
+    have hfin : (g m '' Iio (N m)).Finite := (Set.finite_Iio (N m)).image _
+    exact hfin.isCompact.closure.union (hg m)
+  exact r177_countable_compact_restrictions g hfull
+
+#print axioms r177_countable_compact_restrictions
+#print axioms r177_eventual_compact_restrictions
+end HBL.V7.Item50
+end
+
+/-! Local uniform physical convergence on uniformly bounded H² sets
+determines the actual Hartree nonlinearity and its weak H² limit. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology NNReal ENNReal BoundedContinuousFunction
+namespace HBL.V7.Item50
+open HBL.Modulation.AffineTail HBL.RegularRadiation
+
+private theorem r178_quartic_integrable (v : H2) :
+    Integrable (quarticDensity (r77PhysicalContinuous v)) := by
+  refine (L1.integrable_coeFn (r86DensityL1 v)).congr ?_
+  filter_upwards [r86_densityL1_realizes v] with x hx
+  exact hx.trans (r86_density_realizes v x)
+
+private theorem r178_density_uniform (M : ℝ≥0) :
+    ∃ D ≥ 0, ∀ v : H2, ‖v‖ ≤ M →
+      (∫ y : Item14.X, ‖quarticDensity (r77PhysicalContinuous v) y‖) ≤ D := by
+  let R := ‖r77PhysicalContinuous‖*(M:ℝ)
+  let C := ‖r86PhysicalL2CLM‖*(M:ℝ)
+  let D := R^2*C^2
+  refine ⟨D,by dsimp [D]; positivity,?_⟩
+  intro v hv
+  let u := r77PhysicalContinuous v
+  let z := r76PhysicalL2 v
+  have hC : ‖z‖ ≤ C := by
+    rw [show z = r86PhysicalL2CLM v from (r86_physicalL2CLM_eq v).symm]
+    exact (r86PhysicalL2CLM.le_opNorm v).trans (mul_le_mul_of_nonneg_left hv (norm_nonneg _))
+  have hR (x : Item14.X) : ‖u x‖ ≤ R := (r77_physicalContinuous_bound v x).trans
+    (mul_le_mul_of_nonneg_left hv (norm_nonneg _))
+  have hz : Integrable (fun y : Item14.X => ‖z y‖^2) :=
+    (memLp_two_iff_integrable_sq_norm (Lp.memLp z).aestronglyMeasurable).1 (Lp.memLp z)
+  have hh : (∫ y : Item14.X, ‖z y‖^2) = ‖z‖^2 := lap_square z
+  calc
+    _ ≤ ∫ y : Item14.X, R^2*‖z y‖^2 := by
+      apply integral_mono_ae (r178_quartic_integrable v).norm (hz.const_mul _)
+      filter_upwards [r77_physicalContinuous_ae v] with y he
+      rw [quarticDensity,Complex.norm_real,Real.norm_of_nonneg (by positivity),
+        show z y = u y from he.symm]
+      calc
+        _ = ‖u y‖^2 * ‖u y‖^2 := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_right
+          (pow_le_pow_left₀ (norm_nonneg _) (hR y) 2) (sq_nonneg _)
+    _ ≤ D := by
+      rw [integral_const_mul,hh]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hC 2) (sq_nonneg _)
+
+theorem r178_actual_hartree_pointwise_of_local_uniform (M : ℝ≥0) (v : ℕ → H2) (u : H2)
+    (hv : ∀ n, ‖v n‖ ≤ M) (hu : ‖u‖ ≤ M)
+    (hL : ∀ L ε : ℝ, 0 < L → 0 < ε → ∀ᶠ n in atTop,
+      ∀ y ∈ closedBall (0:Item14.X) L,
+        ‖r77PhysicalContinuous (v n) y-r77PhysicalContinuous u y‖ ≤ ε)
+    (x : Item14.X) :
+    Tendsto (fun n => r77PhysicalContinuous (r86Hartree (v n)) x) atTop
+      (𝓝 (r77PhysicalContinuous (r86Hartree u) x)) := by
+  obtain ⟨D,hD,hBd⟩ := r178_density_uniform M
+  let A := ‖x‖
+  let R := ‖r77PhysicalContinuous‖*(M:ℝ)
+  have hR : 0 ≤ R := by dsimp [R]; positivity
+  have hB (w : H2) (hw : ‖w‖ ≤ M) (y : Item14.X) : ‖r77PhysicalContinuous w y‖ ≤ R :=
+    (r77_physicalContinuous_bound w y).trans (mul_le_mul_of_nonneg_left hw (norm_nonneg _))
+  have hm : 0 ≤ nearMass := by
+    unfold nearMass
+    apply integral_nonneg
+    intro y
+    unfold nearKernel kernel
+    exact indicator_nonneg (fun _ _ => by positivity) _
+  apply Metric.tendsto_nhds.mpr
+  intro ε hε
+  let E := |hartreeKappa| * (2*D*R^3)
+  have hE : 0 ≤ E := by dsimp [E]; positivity
+  let s := Real.sqrt (2*E/ε)+1
+  have hs : 0 < s := by dsimp [s]; positivity
+  let L := A+s
+  have hAL : A < L := by dsimp [L]; linarith
+  have hL0 : 0 < L := (norm_nonneg x).trans_lt hAL
+  have hTail : E*((L-A)^2)⁻¹ < ε/2 := by
+    have e : L-A = s := by dsimp [L]; ring
+    rw [e,← div_eq_mul_inv]
+    apply (div_lt_iff₀ (sq_pos_of_pos hs)).2
+    have hq : 0 ≤ 2*E/ε := by positivity
+    have hsq := Real.sq_sqrt hq
+    have hroot := Real.sqrt_nonneg (2*E/ε)
+    have ht : 2*E/ε < s^2 := by dsimp [s]; nlinarith only [hsq,hroot]
+    have hh := mul_lt_mul_of_pos_right ht hε
+    have hclear : (2*E/ε)*ε = 2*E := by field_simp [hε.ne']
+    rw [hclear] at hh
+    nlinarith
+  let S := |hartreeKappa| * ((nearMass+(volume : Measure Item14.X).real (closedBall 0 L))*
+    (4*R^3)*R^3+(nearMass*R^4+D)*(3*R^2))
+  have hS : 0 ≤ S := by dsimp [S]; positivity
+  let η := ε/(2*(S+1))
+  have hη : 0 < η := by dsimp [η]; positivity
+  have hSη : S*η ≤ ε/2 := by
+    dsimp [η]
+    rw [← mul_div_assoc]
+    apply (div_le_iff₀ (by positivity)).2
+    nlinarith only [hε]
+  filter_upwards [hL L η hL0 hη] with n hn
+  rw [dist_eq_norm,r86_hartree_realizes,r86_hartree_realizes]
+  have h := r109_local_hartree_difference (r77PhysicalContinuous (v n))
+    (r77PhysicalContinuous u) (r178_quartic_integrable _) (r178_quartic_integrable _)
+    R η A L hR hη.le hAL (hB (v n) (hv n)) (hB u hu) hn x le_rfl
+  have h1 := hBd (v n) (hv n)
+  have h2 := hBd u hu
+  dsimp only at h
+  apply h.trans_lt
+  have hEstimate :
+      |hartreeKappa| *
+          (((nearMass + (volume : Measure Item14.X).real (closedBall 0 L))*(4*R^3*η)+
+             ((L-A)^2)⁻¹*((∫ y, ‖quarticDensity (r77PhysicalContinuous (v n)) y‖)+
+               ∫ y, ‖quarticDensity (r77PhysicalContinuous u) y‖))*R^3+
+           (nearMass*R^4+∫ y, ‖quarticDensity (r77PhysicalContinuous u) y‖)*(3*R^2*η))
+        ≤ S*η+E*((L-A)^2)⁻¹ := by
+    calc
+      _ ≤ |hartreeKappa| *
+          (((nearMass + (volume : Measure Item14.X).real (closedBall 0 L))*(4*R^3*η)+
+              ((L-A)^2)⁻¹*(D+D))*R^3+(nearMass*R^4+D)*(3*R^2*η)) := by gcongr
+      _ = _ := by dsimp [S,E]; ring
+  exact hEstimate.trans_lt (by linarith)
+
+theorem r178_actual_nonlinear_weak_of_local_uniform (M : ℝ≥0) (v : ℕ → H2) (u : H2)
+    (hv : ∀ n, ‖v n‖ ≤ M) (hu : ‖u‖ ≤ M)
+    (hL : ∀ L ε : ℝ, 0 < L → 0 < ε → ∀ᶠ n in atTop,
+      ∀ y ∈ closedBall (0:Item14.X) L,
+        ‖r77PhysicalContinuous (v n) y-r77PhysicalContinuous u y‖ ≤ ε) :
+    ∀ L : H2 →L[ℂ] ℂ,
+      Tendsto (fun n => L (r87HartreeRhs (v n))) atTop (𝓝 (L (r87HartreeRhs u))) := by
+  let D : ℝ := R87BallEstimates.normBound r87_hartree_bounds M
+  have hBd (n : ℕ) : ‖r86Hartree (v n)‖ ≤ D := by
+    have hn : v n ∈ closedBall (0:H2) M := by simpa [mem_closedBall,dist_zero_right] using hv n
+    simpa only [r87HartreeRhs,norm_smul,Complex.norm_I,one_mul,D] using
+      R87BallEstimates.norm_le r87_hartree_bounds M (v n) hn
+  obtain ⟨w,_,hw,ht⟩ := r139_actual_weak_of_pointwise
+    (fun n => r86Hartree (v n)) D hBd (r77PhysicalContinuous (r86Hartree u))
+    (r178_actual_hartree_pointwise_of_local_uniform M v u hv hu hL)
+  have he : w = r86Hartree u := r80_physical_injective
+    (BoundedContinuousFunction.ext hw)
+  intro L
+  simpa only [r87HartreeRhs,map_smul,he] using tendsto_const_nhds.smul (ht L)
+
+#print axioms r178_actual_hartree_pointwise_of_local_uniform
+#print axioms r178_actual_nonlinear_weak_of_local_uniform
+end HBL.V7.Item50
+end
+
+/-! Extract a single genuine mild Hartree solution from local uniform
+physical convergence on a finite terminal slab. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology ENNReal NNReal BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+local instance : MeasurableSpace H2 := borel H2
+local instance : BorelSpace H2 := ⟨rfl⟩
+
+set_option maxHeartbeats 2200000 in
+theorem r179_actual_mild_limit_of_local_uniform
+    (a b : ℝ) (hab : a ≤ b) (U : ℕ → ℝ → H2) (F : ℝ → Item14.X → ℂ) (M : ℝ≥0)
+    (hU : ∀ n, r172ActualMildOn (Icc a b) (U n))
+    (hM : ∀ n t, t ∈ Icc a b → ‖U n t‖ ≤ M)
+    (hF : ∀ t ∈ Icc a b, ∀ L ε : ℝ, 0 < L → 0 < ε →
+      ∀ᶠ n in atTop, ∀ x ∈ closedBall (0:Item14.X) L,
+        ‖r77PhysicalContinuous (U n t) x-F t x‖ ≤ ε) :
+    ∃ v : ℝ → H2, r172ActualMildOn (Icc a b) v ∧
+      (∀ t ∈ Icc a b, ‖v t‖ ≤ M ∧ ∀ x, r77PhysicalContinuous (v t) x = F t x) ∧
+      ∀ t ∈ Icc a b, ∀ L : H2 →L[ℂ] ℂ,
+        Tendsto (fun n => L (U n t)) atTop (𝓝 (L (v t))) := by
+  classical
+  let J := Icc a b
+  have hJ : MeasurableSet J := measurableSet_Icc
+  have hp (t : J) (x : Item14.X) :
+      Tendsto (fun n => r77PhysicalContinuous (U n t) x) atTop (𝓝 (F t x)) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    filter_upwards [hF t t.property (‖x‖+1) (ε/2) (by positivity) (by positivity)] with n hn
+    have hx : x ∈ closedBall (0:Item14.X) (‖x‖+1) := by
+      simp only [mem_closedBall,dist_zero_right]
+      linarith
+    rw [dist_eq_norm]
+    exact (hn x hx).trans_lt (by linarith)
+  have hsel (t : J) :
+      ∃ v : H2, ‖v‖ ≤ M ∧ (∀ x, r77PhysicalContinuous v x = F t x) ∧
+        ∀ L : H2 →L[ℂ] ℂ, Tendsto (fun n => L (U n t)) atTop (𝓝 (L v)) :=
+    r139_actual_weak_of_pointwise (fun n => U n t) M (fun n => hM n t t.property) (F t) (hp t)
+  choose vJ hV hVf hVw using hsel
+  have : Fact ((2:ℝ≥0∞) ≠ ⊤) := ⟨by norm_num⟩
+  have hvMeas : Measurable vJ := by
+    apply r140_measurable_of_linear_tests
+    intro L
+    apply measurable_of_tendsto_metrizable (f := fun n (t : J) => L (U n t))
+    · intro n
+      exact (L.continuous.comp
+        (continuousOn_iff_continuous_domRestrict.mp (hU n).1)).measurable
+    · exact tendsto_pi_nhds.mpr fun t => hVw t L
+  obtain ⟨v,hvMeas',hvEq⟩ := (MeasurableEmbedding.subtype_coe hJ).exists_measurable_extend
+    hvMeas (fun _ => ⟨(0:H2)⟩)
+  have hv0 (t : J) : v t = vJ t := congrFun hvEq t
+  have hvb (t : ℝ) (ht : t ∈ J) : ‖v t‖ ≤ M := by
+    rw [hv0 ⟨t,ht⟩]
+    exact hV ⟨t,ht⟩
+  have hvf (t : ℝ) (ht : t ∈ J) (x : Item14.X) : r77PhysicalContinuous (v t) x = F t x := by
+    rw [hv0 ⟨t,ht⟩]
+    exact hVf ⟨t,ht⟩ x
+  have hvw (t : ℝ) (ht : t ∈ J) (L : H2 →L[ℂ] ℂ) :
+      Tendsto (fun n => L (U n t)) atTop (𝓝 (L (v t))) := by
+    rw [hv0 ⟨t,ht⟩]
+    exact hVw ⟨t,ht⟩ L
+  let D : ℝ := R87BallEstimates.normBound r87_hartree_bounds M
+  have hbd (x : H2) (hx : ‖x‖ ≤ M) : ‖r87HartreeRhs x‖ ≤ D :=
+    R87BallEstimates.norm_le r87_hartree_bounds M x (by simpa [mem_closedBall,dist_zero_right] using hx)
+  have hweakN (t : ℝ) (ht : t ∈ J) :
+      ∀ L : H2 →L[ℂ] ℂ,
+        Tendsto (fun n => L (r87HartreeRhs (U n t))) atTop
+          (𝓝 (L (r87HartreeRhs (v t)))) := by
+    apply r178_actual_nonlinear_weak_of_local_uniform M (fun n => U n t) (v t)
+      (fun n => hM n t ht) (hvb t ht)
+    intro R ε hR hε
+    filter_upwards [hF t ht R ε hR hε] with n hn x hx
+    rw [hvf t ht x]
+    exact hn x hx
+  have hvMild := r227_actual_mild_of_weak_interaction a b hab U v hvMeas' D hU
+    (fun t ht => ⟨hbd _ (hvb t ht),fun n => hbd _ (hM n t ht)⟩) hvw hweakN
+  exact ⟨v,hvMild,fun t ht => ⟨hvb t ht,hvf t ht⟩,hvw⟩
+
+#print axioms r179_actual_mild_limit_of_local_uniform
+end HBL.V7.Item50
+end
+
+/-! Return the exact interval and strong equation from a family of
+compatible physical restrictions. Relative norm estimates survive the
+weak limit on the same H² graph. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology RealInnerProductSpace
+namespace HBL.V7.Item50
+
+theorem r188_weak_physical_norm_bound (A : H2 →L[ℂ] H2)
+    (v : ℕ → H2) (u : H2) (B : ℝ) (hB : 0 ≤ B)
+    (hw : ∀ L : H2 →L[ℂ] ℂ, Tendsto (fun n => L (v n)) atTop (𝓝 (L u)))
+    (h : ∀ᶠ n in atTop, ‖A (v n)‖ ≤ B) : ‖A u‖ ≤ B := by
+  let q := A u
+  let L := (innerSL ℂ q).comp A
+  have ht := (continuous_norm.tendsto (L u)).comp (hw L)
+  have hb : ∀ᶠ n in atTop, ‖L (v n)‖ ≤ ‖q‖*B := by
+    filter_upwards [h] with n hn
+    change ‖inner ℂ q (A (v n))‖ ≤ _
+    exact (norm_inner_le_norm (𝕜 := ℂ) q _).trans
+      (mul_le_mul_of_nonneg_left hn (norm_nonneg _))
+  have hu : ‖inner ℂ q q‖ ≤ ‖q‖*B := le_of_tendsto ht hb
+  rw [inner_self_eq_norm_sq_to_K,norm_pow,RCLike.norm_ofReal,
+    abs_of_nonneg (norm_nonneg _)] at hu
+  change ‖q‖ ≤ B
+  rcases eq_or_lt_of_le (norm_nonneg q) with hq | hq
+  · simpa only [← hq] using hB
+  · exact (mul_le_mul_iff_right₀ hq).mp (by simpa only [pow_two,mul_comm] using hu)
+
+theorem r188_weak_relative_laplacian_bound (v : ℕ → H2) (u V : H2) (B : ℝ)
+    (hB : 0 ≤ B)
+    (hw : ∀ L : H2 →L[ℂ] ℂ, Tendsto (fun n => L (v n)) atTop (𝓝 (L u)))
+    (h : ∀ᶠ n in atTop, ‖r76LaplacianL2 (v n-V)‖ ≤ B) :
+    ‖r76LaplacianL2 (u-V)‖ ≤ B := by
+  apply r188_weak_physical_norm_bound r106LaplacianCLM (fun n => v n-V) (u-V) B hB
+  · intro L
+    simpa only [map_sub] using (hw L).sub tendsto_const_nhds
+  · simpa only [r106_laplacianCLM_eq] using h
+
+private theorem r188_actual_interaction_deriv (J : Set ℝ) (u : ℝ → H2)
+    (hu : r172ActualMildOn J u) (t : ℝ) (ht : t ∈ interior J) :
+    HasDerivAt (r172FlowInteraction u) (r172InteractionSource u t) t := by
+  let f := r172InteractionSource u
+  have hc : ContinuousOn f J := r172_interaction_source_cont J u hu.1
+  have hn : interior J ∈ 𝓝 t := isOpen_interior.mem_nhds ht
+  have hmeas := ContinuousAt.stronglyMeasurableAtFilter (μ := volume) isOpen_interior
+    (fun x hx => hc.continuousAt (mem_of_superset (isOpen_interior.mem_nhds hx) interior_subset))
+    t ht
+  have hfc : ContinuousAt f t := hc.continuousAt (mem_of_superset hn interior_subset)
+  have hD := (intervalIntegral.integral_hasDerivAt_right
+    (show IntervalIntegrable f volume t t from IntervalIntegrable.refl)
+    hmeas hfc).const_add (r172FlowInteraction u t)
+  apply hD.congr_of_eventuallyEq
+  filter_upwards [hn] with s hs
+  exact hu.2 t (interior_subset ht) s (interior_subset hs)
+
+theorem r188_actual_strong_on_mild_interior (J : Set ℝ) (u : ℝ → H2)
+    (hu : r172ActualMildOn J u) (t : ℝ) (ht : t ∈ interior J) :
+    HasDerivAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) t ∧
+      Complex.I • r89TimeDerivative (u t) + r76LaplacianL2 (u t) +
+        r76PhysicalL2 (r86Hartree (u t)) = 0 := by
+  let b := r172FlowInteraction u
+  have hFrame (x : ℝ) : r74Free x (b x) = u x :=
+    r172_free_interaction_cancel x (u x)
+  have hD : HasDerivAt b (r75Interaction r87HartreeRhs t (b t)) t := by
+    unfold r75Interaction
+    rw [hFrame]
+    exact r188_actual_interaction_deriv J u hu t ht
+  refine ⟨?_,?_⟩
+  · simpa only [hFrame,r89TimeDerivative] using r88_interaction_hartree_deriv b t hD
+  · rw [r89TimeDerivative,smul_smul,Complex.I_mul_I,neg_one_smul]
+    abel
+
+/-- The same physical limit selects a unique H² value at each time.
+Thus arbitrary cofinal compact slabs join to one exact mild solution. -/
+theorem r188_join_actual_terminal_slabs (a T : ℝ) (b : ℕ → ℝ)
+    (hb : ∀ n, b n < T) (hcover : ∀ t < T, ∃ n, t < b n)
+    (F : ℝ → Item14.X → ℂ) (V : ℕ → ℝ → H2)
+    (hm : ∀ n, r172ActualMildOn (Icc a (b n)) (V n))
+    (hF : ∀ n t, t ∈ Icc a (b n) → ∀ x, r77PhysicalContinuous (V n t) x = F t x) :
+    ∃ u : ℝ → H2, r172ActualMildOn (Ico a T) u ∧
+      ∀ n t, t ∈ Icc a (b n) → u t = V n t := by
+  classical
+  have hfind (t : ℝ) (ht : t ∈ Ico a T) : ∃ n, t ∈ Icc a (b n) := by
+    obtain ⟨n,hn⟩ := hcover t ht.2
+    exact ⟨n,ht.1,hn.le⟩
+  let u (t : ℝ) : H2 := if h : t ∈ Ico a T then V (Classical.choose (hfind t h)) t else 0
+  have he (n : ℕ) (t : ℝ) (ht : t ∈ Icc a (b n)) : u t = V n t := by
+    have ht' : t ∈ Ico a T := ⟨ht.1,ht.2.trans_lt (hb n)⟩
+    unfold u
+    rw [dite_eq_left ht']
+    apply r80_physical_injective
+    ext x
+    rw [hF _ t (Classical.choose_spec (hfind t ht')) x,hF n t ht x]
+  refine ⟨u,⟨?_,?_⟩,he⟩
+  · intro t ht
+    obtain ⟨n,hn⟩ := hcover t ht.2
+    have ht₁ : t ∈ Icc a (b n) := ⟨ht.1,hn.le⟩
+    have hsub : Icc a (b n) ∈ 𝓝[Ico a T] t := by
+      filter_upwards [self_mem_nhdsWithin,mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hn)] with x hx hx'
+      exact ⟨hx.1,hx'.le⟩
+    refine (((hm n).1 t ht₁).mono_of_mem_nhdsWithin hsub).congr_of_eventuallyEq
+      ?_ (he n t ht₁)
+    filter_upwards [hsub] with x hx
+    exact he n x hx
+  · intro s hs t ht
+    obtain ⟨n,hn⟩ := hcover (max s t) (max_lt hs.2 ht.2)
+    have hs' : s ∈ Icc a (b n) := ⟨hs.1,(le_max_left _ _).trans hn.le⟩
+    have ht' : t ∈ Icc a (b n) := ⟨ht.1,(le_max_right _ _).trans hn.le⟩
+    have hI : (∫ x in s..t, r172InteractionSource u x) =
+        ∫ x in s..t, r172InteractionSource (V n) x := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      unfold r172InteractionSource
+      rw [he n x (uIcc_subset_Icc hs' ht' hx)]
+    rw [hI]
+    unfold r172FlowInteraction
+    rw [he n s hs',he n t ht']
+    exact (hm n).2 s hs' t ht'
+
+#print axioms r188_weak_relative_laplacian_bound
+#print axioms r188_actual_strong_on_mild_interior
+#print axioms r188_join_actual_terminal_slabs
+end HBL.V7.Item50
+end
+
+/-! Weak terminal convergence retains the relative Laplacian estimate.
+The original coefficient is then read from the same physical model. -/
+noncomputable section
+open Set Filter
+open scoped Topology
+namespace HBL.V7.Item50
+
+theorem r191_actual_relative_rate_of_weak
+    (T : ℝ) (U : ℕ → ℝ → H2) (u V : ℝ → H2) (B : ℝ → ℝ)
+    (hB : ∀ t < T, 0 ≤ B t)
+    (hweak : ∀ t < T, ∀ L : H2 →L[ℂ] ℂ,
+      Tendsto (fun n => L (U n t)) atTop (𝓝 (L (u t))))
+    (hrel : ∀ t < T, ∀ᶠ n in atTop, ‖r76LaplacianL2 (U n t-V t)‖ ≤ B t)
+    (herr : Tendsto (fun t => (T-t)^2*B t) (𝓝[<] T) (𝓝 0))
+    (hV : Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (V t)‖)
+      (𝓝[<] T) (𝓝 (3*Real.sqrt 5*Real.pi/8))) :
+    Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (u t)‖)
+      (𝓝[<] T) (𝓝 (3*Real.sqrt 5*Real.pi/8)) := by
+  let f (t : ℝ) := (T-t)^2*‖r76LaplacianL2 (u t)‖
+  let g (t : ℝ) := (T-t)^2*‖r76LaplacianL2 (V t)‖
+  have hdist : ∀ᶠ t in 𝓝[<] T, dist (f t) (g t) ≤ (T-t)^2*B t := by
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    have h := r188_weak_relative_laplacian_bound (fun n => U n t) (u t) (V t) (B t)
+      (hB t ht) (hweak t ht) (hrel t ht)
+    change ‖r106LaplacianCLM (u t-V t)‖ ≤ B t at h
+    rw [map_sub,r106_laplacianCLM_eq,r106_laplacianCLM_eq] at h
+    change |(T-t)^2*‖r76LaplacianL2 (u t)‖-(T-t)^2*‖r76LaplacianL2 (V t)‖| ≤ _
+    rw [← mul_sub,abs_mul,abs_of_nonneg (sq_nonneg (T-t))]
+    exact mul_le_mul_of_nonneg_left ((abs_norm_sub_norm_le _ _).trans h) (sq_nonneg _)
+  have hz : Tendsto (fun t => dist (f t) (g t)) (𝓝[<] T) (𝓝 0) :=
+    squeeze_zero' (Eventually.of_forall fun _ => dist_nonneg) hdist herr
+  apply Metric.tendsto_nhds.mpr
+  intro ε hε
+  filter_upwards [Metric.tendsto_nhds.mp hz (ε/2) (by positivity),
+    Metric.tendsto_nhds.mp hV (ε/2) (by positivity)] with t hδ hG
+  have hδ' : dist (f t) (g t) < ε/2 := by
+    change dist (dist (f t) (g t)) 0 < ε/2 at hδ
+    rwa [Real.dist_eq,sub_zero,abs_of_nonneg dist_nonneg] at hδ
+  exact (dist_triangle (f t) (g t) _).trans_lt (by linarith)
+
+theorem r191_actual_fixed_rate_forces_blowup (T : ℝ) (u : ℝ → H2)
+    (hL : Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (u t)‖)
+      (𝓝[<] T) (𝓝 (3*Real.sqrt 5*Real.pi/8))) :
+    ¬ ContinuousWithinAt u (Iic T) T := by
+  intro h
+  have hA : ContinuousOn (fun v : H2 => ‖r76LaplacianL2 v‖) univ := by
+    change ContinuousOn (fun v : H2 => ‖r106LaplacianCLM v‖) univ
+    exact r106LaplacianCLM.continuous.norm.continuousOn
+  have hU := (hA (u T) (mem_univ _)).comp h (fun _ _ => mem_univ _)
+  have hsmall : Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (u t)‖)
+      (𝓝[<] T) (𝓝 0) := by
+    have h₀ : Tendsto (fun t : ℝ => (T-t)^2) (𝓝[<] T) (𝓝 ((T-T)^2)) :=
+      ((continuous_const.sub continuous_id).pow 2).continuousAt.continuousWithinAt
+    have h₁ := hU.mono (Iio_subset_Iic_self : Iio T ⊆ Iic T)
+    simpa only [sub_self,zero_pow (by decide : 2 ≠ 0),zero_mul,Function.comp_apply] using h₀.mul h₁
+  have he := tendsto_nhds_unique hL hsmall
+  exact (by positivity : 0 < 3*Real.sqrt 5*Real.pi/8).ne' he
+
+#print axioms r191_actual_relative_rate_of_weak
+#print axioms r191_actual_fixed_rate_forces_blowup
+end HBL.V7.Item50
+end
+
+/-! Solve the cutoff Hartree equation on the entire prescribed finite
+terminal segment. Inside the chosen physical H² ball the same paths solve
+the original equation, including the backward interval from terminal data. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped NNReal Topology
+namespace HBL.V7.Item50
+
+private def r200Cutoff (R : ℝ≥0) (v : H2) : ℝ :=
+  max 0 (min 1 ((R:ℝ)+1-‖v‖))
+
+private theorem r200_cutoff_lip (R : ℝ≥0) : LipschitzWith 1 (r200Cutoff R) := by
+  have h : LipschitzWith 1 (fun v : H2 => (R:ℝ)+1-‖v‖) := by
+    refine LipschitzWith.of_dist_le_mul (fun v w => ?_)
+    rw [Real.dist_eq,NNReal.coe_one,one_mul,dist_eq_norm,
+      show (R:ℝ)+1-‖v‖-((R:ℝ)+1-‖w‖)= -(‖v‖-‖w‖) by ring,abs_neg]
+    exact abs_norm_sub_norm_le v w
+  exact (h.const_min 1).const_max 0
+
+private theorem r200_cutoff_bounds (R : ℝ≥0) (v : H2) :
+    0 ≤ r200Cutoff R v ∧ r200Cutoff R v ≤ 1 :=
+  ⟨le_max_left _ _,max_le (by norm_num) (min_le_left _ _)⟩
+
+private theorem r200_cutoff_eq_one (R : ℝ≥0) (v : H2) (hv : ‖v‖ ≤ R) :
+    r200Cutoff R v = 1 := by
+  rw [r200Cutoff,min_eq_left (by linarith),max_eq_right (by norm_num)]
+
+private theorem r200_cutoff_eq_zero (R : ℝ≥0) (v : H2) (hv : (R:ℝ)+1 ≤ ‖v‖) :
+    r200Cutoff R v = 0 := by
+  rw [r200Cutoff,min_eq_right (by linarith),max_eq_left (by linarith)]
+
+def r200CutHartree (R : ℝ≥0) (v : H2) : H2 := r200Cutoff R v • r87HartreeRhs v
+
+private theorem r200_cutHartree_eq (R : ℝ≥0) (v : H2) (hv : ‖v‖ ≤ R) :
+    r200CutHartree R v = r87HartreeRhs v := by
+  rw [r200CutHartree,r200_cutoff_eq_one R v hv,one_smul]
+
+private theorem r200_cutHartree_bounds (R : ℝ≥0) :
+    ∃ L K : ℝ≥0, (∀ v, ‖r200CutHartree R v‖ ≤ L) ∧
+      LipschitzWith K (r200CutHartree R) := by
+  let A : ℝ≥0 := R+1
+  let L := R87BallEstimates.normBound r87_hartree_bounds A
+  let K := R87BallEstimates.lipBound r87_hartree_bounds A
+  have hL (v : H2) (hv : ‖v‖ ≤ A) : ‖r87HartreeRhs v‖ ≤ L :=
+    R87BallEstimates.norm_le r87_hartree_bounds A v (by simpa using hv)
+  have hK (v w : H2) (hv : ‖v‖ ≤ A) (hw : ‖w‖ ≤ A) :
+      ‖r87HartreeRhs v-r87HartreeRhs w‖ ≤ (K:ℝ)*‖v-w‖ := by
+    have h := (R87BallEstimates.lipschitzOn r87_hartree_bounds A).dist_le_mul
+      v (show v ∈ closedBall (0:H2) A by simpa using hv)
+      w (show w ∈ closedBall (0:H2) A by simpa using hw)
+    simpa only [dist_eq_norm] using h
+  have hzero (v : H2) (hv : ¬ ‖v‖ ≤ A) : r200Cutoff R v = 0 :=
+    r200_cutoff_eq_zero R v (by exact_mod_cast (lt_of_not_ge hv).le)
+  have hchi (v : H2) : ‖r200Cutoff R v‖ ≤ 1 := by
+    rw [Real.norm_of_nonneg (r200_cutoff_bounds R v).1]
+    exact (r200_cutoff_bounds R v).2
+  have hdiff (v w : H2) : ‖r200Cutoff R v-r200Cutoff R w‖ ≤ ‖v-w‖ := by
+    simpa only [dist_eq_norm,NNReal.coe_one,one_mul] using (r200_cutoff_lip R).dist_le_mul v w
+  refine ⟨L,L+K,?_,LipschitzWith.of_dist_le_mul ?_⟩
+  · intro v
+    by_cases hv : ‖v‖ ≤ A
+    · rw [r200CutHartree,norm_smul]
+      exact (mul_le_mul (hchi v) (hL v hv) (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
+    · rw [r200CutHartree,hzero v hv,zero_smul,norm_zero]
+      exact L.coe_nonneg
+  · intro v w
+    have hb (x y : H2) (hx : ‖x‖ ≤ A) :
+        ‖r200CutHartree R x-r200CutHartree R y‖ ≤ ((L+K:ℝ≥0):ℝ)*‖x-y‖ := by
+      let N := r87HartreeRhs
+      let χ := r200Cutoff R
+      have he : r200CutHartree R x-r200CutHartree R y =
+          (χ x-χ y) • N x+χ y • (N x-N y) := by
+        simp only [r200CutHartree,χ,N,sub_smul,smul_sub]
+        abel
+      have h₁ : ‖(χ x-χ y) • N x‖ ≤ (L:ℝ)*‖x-y‖ := by
+        rw [norm_smul,mul_comm (L:ℝ)]
+        exact mul_le_mul (hdiff x y) (hL x hx) (norm_nonneg _) (norm_nonneg _)
+      have h₂ : ‖χ y • (N x-N y)‖ ≤ (K:ℝ)*‖x-y‖ := by
+        by_cases hy : ‖y‖ ≤ A
+        · rw [norm_smul]
+          exact (mul_le_mul (hchi y) (hK x y hx hy) (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
+        · rw [show χ y = 0 from hzero y hy,zero_smul,norm_zero]
+          positivity
+      rw [he,NNReal.coe_add,add_mul]
+      exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
+    rw [dist_eq_norm,dist_eq_norm]
+    by_cases hv : ‖v‖ ≤ A
+    · exact hb v w hv
+    by_cases hw : ‖w‖ ≤ A
+    · simpa only [norm_sub_rev] using hb w v hw
+    · simp only [r200CutHartree,hzero v hv,hzero w hw,zero_smul,sub_self,norm_zero]
+      positivity
+
+theorem r200_actual_finite_terminal_family (R M : ℝ≥0) (d : ℝ) (hd : 0 < d) :
+    ∃ U : H2 × ℝ → H2, ContinuousOn U (closedBall (0:H2) M ×ˢ Icc (-d) d) ∧
+      ∀ v ∈ closedBall (0:H2) M, U (v,0) = v ∧
+        ∀ e ∈ Icc 0 d, (∀ t ∈ Icc (-e) 0, ‖U (v,t)‖ ≤ R) →
+          r172ActualMildOn (Icc (-e) 0) (fun t => U (v,t)) := by
+  obtain ⟨L,K,hL,hK⟩ := r200_cutHartree_bounds R
+  let A : ℝ≥0 := M+L*⟨d,hd.le⟩
+  have hsize : (L:ℝ)*d ≤ (A:ℝ)-(M:ℝ) := by
+    change (L:ℝ)*d ≤ (M:ℝ)+(L:ℝ)*d-M
+    linarith
+  obtain ⟨U,hUc,hU⟩ := r93_local_duhamel_family (r200CutHartree R) hK.continuous
+    A M L K d hd hsize hK.lipschitzOnWith (fun v _ => hL v)
+  refine ⟨U,hUc,fun v hv => ⟨(hU v hv).1,?_⟩⟩
+  intro e he hsmall
+  let J := Icc (-e) (0:ℝ)
+  let u : ℝ → H2 := fun t => U (v,t)
+  have hj : J ⊆ Icc (-d) d := fun t ht =>
+    ⟨(neg_le_neg he.2).trans ht.1,ht.2.trans hd.le⟩
+  have hcont : ContinuousOn u J := hUc.comp
+    (continuous_const.prodMk continuous_id).continuousOn (fun _ ht => ⟨hv,hj ht⟩)
+  have h0 : (0:ℝ) ∈ J := ⟨neg_nonpos.mpr he.1,le_rfl⟩
+  apply r172_mild_from_physical_anchor J u (convex_Icc _ _) hcont 0 h0
+  intro t ht
+  change U (v,t) = r74Free (t-0) (U (v,0))+
+    ∫ s in (0:ℝ)..t, r74Free (t-s) (r87HartreeRhs (U (v,s)))
+  rw [sub_zero,(hU v hv).1,(hU v hv).2 t (hj ht)]
+  congr 1
+  apply intervalIntegral.integral_congr
+  intro s hs
+  change r74Free (t-s) (r200CutHartree R (U (v,s))) = r74Free (t-s) (r87HartreeRhs (U (v,s)))
+  rw [r200_cutHartree_eq R _ (hsmall s (uIcc_subset_Icc h0 ht hs))]
+
+#print axioms r200_actual_finite_terminal_family
+end HBL.V7.Item50
+end
+
+/-! A single subsequence of the actual physical trajectories converges
+locally uniformly on all cofinal compact time slabs and spatial balls. -/
+noncomputable section
+open Set Filter Metric
+open scoped Topology BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+set_option maxHeartbeats 2500000 in
+theorem r202_actual_terminal_local_uniform (a T : ℝ) (b : ℕ → ℝ)
+    (hb : ∀ m, b m < T) (hmono : Monotone b)
+    (hcover : ∀ t < T, ∃ m, t < b m) (U : ℕ → ℝ → H2)
+    (M L : ℕ → ℝ) (hM₀ : ∀ m, 0 ≤ M m) (hL₀ : ∀ m, 0 ≤ L m)
+    (hM : ∀ m n, m ≤ n → ∀ t ∈ Icc a (b m), ‖U n t‖ ≤ M m)
+    (hL : ∀ m n, m ≤ n → ∀ t ∈ Icc a (b m), ∀ s ∈ Icc a (b m),
+      ‖r76PhysicalL2 (U n t)-r76PhysicalL2 (U n s)‖ ≤ L m*dist t s) :
+    ∃ (k : ℕ → ℕ) (F : ℝ → Item14.X → ℂ), StrictMono k ∧
+      ∀ m R ε, 0 < ε → ∀ᶠ n in atTop, ∀ t ∈ Icc a (b m),
+        ∀ x ∈ closedBall (0:Item14.X) R, ‖r77PhysicalContinuous (U (k n) t) x-F t x‖ < ε := by
+  classical
+  let J (m : ℕ) := Icc a (b m)
+  let K (m : ℕ) := closedBall (0:Item14.X) ((m:ℝ)+1)
+  have hJ (m : ℕ) : IsCompact (J m) := isCompact_Icc
+  have hK (m : ℕ) : IsCompact (K m) := isCompact_closedBall _ _
+  let hCJ (m : ℕ) : CompactSpace (J m) := isCompact_iff_compactSpace.mp (hJ m)
+  have he (m : ℕ) : ∃ f : ℕ → (J m × K m) →ᵇ ℂ,
+      (∀ n (p : J m × K m), f n p = r77PhysicalContinuous (U (max m n) p.1) p.2) ∧
+        IsCompact (closure (range f)) :=
+    r123_actual_cylinder_family_compact (J := ↥(J m)) (K m) (hK m) (fun n t => U (max m n) t)
+      (M m) (L m) (hM₀ m) (hL₀ m)
+      (fun n t => hM m (max m n) (le_max_left _ _) t t.property)
+      (fun n t s => hL m (max m n) (le_max_left _ _) t t.property s s.property)
+  choose g hg hgc using he
+  obtain ⟨k,f,hk,hf⟩ := r177_countable_compact_restrictions g hgc
+  have hlimit (m : ℕ) (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n in atTop, ∀ p : J m × K m,
+      ‖r77PhysicalContinuous (U (k n) p.1) p.2-f m p‖ < ε := by
+    filter_upwards [Metric.tendsto_nhds.mp (hf m) ε hε,
+      hk.tendsto_atTop.eventually (eventually_ge_atTop m)] with n hn hm p
+    rw [← max_eq_right hm,← hg m (k n) p]
+    rw [← dist_eq_norm]
+    exact (BoundedContinuousFunction.dist_coe_le_dist (f := g m (k n)) (g := f m) p).trans_lt hn
+  have hpoint (m : ℕ) (p : J m × K m) :
+      Tendsto (fun n => r77PhysicalContinuous (U (k n) p.1) p.2) atTop (𝓝 (f m p)) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    filter_upwards [hlimit m ε hε] with n hn
+    simpa only [dist_eq_norm] using hn p
+  have hfind (t : ℝ) (ht : t ∈ Ico a T) (x : Item14.X) : ∃ m, t ∈ J m ∧ x ∈ K m := by
+    obtain ⟨j,hj⟩ := hcover t ht.2
+    obtain ⟨n,hn⟩ := exists_nat_gt ‖x‖
+    let m := max j n
+    have hnm : (n:ℝ) ≤ m := by exact_mod_cast (le_max_right j n)
+    refine ⟨m,⟨ht.1,hj.le.trans (hmono (le_max_left j n))⟩,?_⟩
+    change dist x 0 ≤ (m:ℝ)+1
+    rw [dist_zero_right]
+    linarith
+  let F (t : ℝ) (x : Item14.X) : ℂ := if ht : t ∈ Ico a T then
+    f (Classical.choose (hfind t ht x))
+      (⟨t,(Classical.choose_spec (hfind t ht x)).1⟩,⟨x,(Classical.choose_spec (hfind t ht x)).2⟩)
+    else 0
+  have hF (m : ℕ) (t : ℝ) (ht : t ∈ J m) (x : Item14.X) (hx : x ∈ K m) :
+      F t x = f m (⟨t,ht⟩,⟨x,hx⟩) := by
+    have ht' : t ∈ Ico a T := ⟨ht.1,ht.2.trans_lt (hb m)⟩
+    unfold F
+    rw [dite_eq_left ht']
+    let q := Classical.choose (hfind t ht' x)
+    have hq := Classical.choose_spec (hfind t ht' x)
+    exact tendsto_nhds_unique (hpoint q (⟨t,hq.1⟩,⟨x,hq.2⟩)) (hpoint m (⟨t,ht⟩,⟨x,hx⟩))
+  refine ⟨k,F,hk,fun m R ε hε => ?_⟩
+  obtain ⟨n,hn⟩ := exists_nat_gt R
+  let j := max m n
+  have hjm : m ≤ j := le_max_left _ _
+  have hjn : (n:ℝ) ≤ j := by exact_mod_cast (le_max_right m n)
+  have hR : R ≤ (j:ℝ)+1 := by linarith
+  filter_upwards [hlimit j ε hε] with l hl t ht x hx
+  have ht' : t ∈ J j := ⟨ht.1,ht.2.trans (hmono hjm)⟩
+  have hx' : x ∈ K j := closedBall_subset_closedBall hR hx
+  rw [hF j t ht' x hx']
+  exact hl (⟨t,ht'⟩,⟨x,hx'⟩)
+
+#print axioms r202_actual_terminal_local_uniform
+end HBL.V7.Item50
+end
+
+/-! Uniformly bounded exact finite terminal trajectories have a single
+genuine mild limit on cofinal time slabs. Its radial symmetry and weak
+convergence in the physical H² graph are obtained along the same subsequence. -/
+noncomputable section
+open Set Filter MeasureTheory Metric
+open scoped Topology NNReal BoundedContinuousFunction
+namespace HBL.V7.Item50
+
+private theorem r203_actual_mild_time_bound (M : ℝ≥0) :
+    ∃ L ≥ (0:ℝ), ∀ a b, a ≤ b → ∀ u : ℝ → H2,
+      r172ActualMildOn (Icc a b) u → (∀ t ∈ Icc a b, ‖u t‖ ≤ M) →
+      ∀ t ∈ Icc a b, ∀ s ∈ Icc a b,
+        ‖r76PhysicalL2 (u t)-r76PhysicalL2 (u s)‖ ≤ L*dist t s := by
+  let C := R87BallEstimates.normBound r87_hartree_bounds M
+  let L : ℝ := ‖r106LaplacianCLM‖*M+‖r86PhysicalL2CLM‖*C
+  refine ⟨L,by dsimp only [L]; positivity,?_⟩
+  intro a b hab u hu hB t ht s hs
+  obtain ⟨d,hd,hcont⟩ := r174_actual_uniform_closed_continuation M
+  obtain ⟨w,hw,he⟩ := hcont a b hab u hu (hB a ⟨le_rfl,hab⟩) (hB b ⟨hab,le_rfl⟩)
+  have hD (x : ℝ) (hx : x ∈ Icc a b) :
+      HasDerivWithinAt (fun y => r76PhysicalL2 (u y)) (r89TimeDerivative (u x)) (Icc a b) x := by
+    have hx' : x ∈ interior (Icc (a-d) (b+d)) := by
+      rw [interior_Icc]
+      exact ⟨by linarith [hx.1],by linarith [hx.2]⟩
+    have h := (r188_actual_strong_on_mild_interior _ w hw x hx').1.hasDerivWithinAt (s := Icc a b)
+    rw [he x hx] at h
+    exact h.congr (fun y hy => congrArg r76PhysicalL2 (he y hy).symm)
+      (congrArg r76PhysicalL2 (he x hx).symm)
+  have hNorm (x : ℝ) (hx : x ∈ Icc a b) : ‖r89TimeDerivative (u x)‖ ≤ L := by
+    have hR := R87BallEstimates.norm_le r87_hartree_bounds M (u x)
+      (show u x ∈ closedBall (0:H2) M by simpa using hB x hx)
+    have hP : r89TimeDerivative (u x) = Complex.I • r106LaplacianCLM (u x)+
+        r86PhysicalL2CLM (r87HartreeRhs (u x)) := by
+      simp only [r89TimeDerivative,smul_add,r106_laplacianCLM_eq,
+        ← r86_physicalL2CLM_eq,r87HartreeRhs,map_smul]
+    rw [hP]
+    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [norm_smul,Complex.norm_I,one_mul]
+      exact (r106LaplacianCLM.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hB x hx) (norm_nonneg _))
+    · exact (r86PhysicalL2CLM.le_opNorm _).trans (mul_le_mul_of_nonneg_left hR (norm_nonneg _))
+  rw [dist_eq_norm]
+  exact (convex_Icc a b).norm_image_sub_le_of_norm_hasDerivWithin_le hD hNorm hs ht
+
+set_option maxHeartbeats 2500000 in
+theorem r203_actual_terminal_mild_limit (a T : ℝ) (b : ℕ → ℝ)
+    (hab : ∀ m, a ≤ b m) (hb : ∀ m, b m < T) (hmono : Monotone b)
+    (hcover : ∀ t < T, ∃ m, t < b m) (U : ℕ → ℝ → H2) (M : ℕ → ℝ≥0)
+    (hU : ∀ n, r172ActualMildOn (Icc a (b n)) (U n))
+    (hR : ∀ n t, t ∈ Icc a (b n) → r91IsRadial (U n t))
+    (hM : ∀ m n, m ≤ n → ∀ t ∈ Icc a (b m), ‖U n t‖ ≤ M m) :
+    ∃ (k : ℕ → ℕ) (u : ℝ → H2), StrictMono k ∧ r172ActualMildOn (Ico a T) u ∧
+      (∀ t ∈ Ico a T, r91IsRadial (u t)) ∧
+      ∀ t ∈ Ico a T, ∀ A : H2 →L[ℂ] ℂ,
+        Tendsto (fun n => A (U (k n) t)) atTop (𝓝 (A (u t))) := by
+  classical
+  have happ (m n : ℕ) (hmn : m ≤ n) : r172ActualMildOn (Icc a (b m)) (U n) :=
+    r173_mild_mono (hU n) (Icc_subset_Icc_right (hmono hmn))
+  choose L hL₀ hL using (fun m => r203_actual_mild_time_bound (M m))
+  obtain ⟨k,F,hk,hF⟩ := r202_actual_terminal_local_uniform a T b hb hmono hcover U
+    (fun m => (M m:ℝ)) L (fun m => (M m).coe_nonneg) hL₀ hM
+    (fun m n hmn => hL m a (b m) (hab m) (U n) (happ m n hmn) (hM m n hmn))
+  have hindex (m n : ℕ) : m ≤ k (max m n) := (le_max_left m n).trans (hk.id_le (max m n))
+  have hslabs (m : ℕ) : ∃ v : ℝ → H2, r172ActualMildOn (Icc a (b m)) v ∧
+      (∀ t ∈ Icc a (b m), ‖v t‖ ≤ M m ∧ ∀ x, r77PhysicalContinuous (v t) x = F t x) ∧
+        ∀ t ∈ Icc a (b m), ∀ A : H2 →L[ℂ] ℂ,
+          Tendsto (fun n => A (U (k (max m n)) t)) atTop (𝓝 (A (v t))) := by
+    apply r179_actual_mild_limit_of_local_uniform a (b m) (hab m) _ F (M m)
+      (fun n => happ m (k (max m n)) (hindex m n))
+      (fun n => hM m (k (max m n)) (hindex m n))
+    intro t ht R ε _ hε
+    filter_upwards [hF m R ε hε,eventually_ge_atTop m] with n hn hmn x hx
+    rw [max_eq_right hmn]
+    exact (hn t ht x hx).le
+  choose v hv hvF hvW using hslabs
+  obtain ⟨u,hu,he⟩ := r188_join_actual_terminal_slabs a T b hb hcover F v hv
+    (fun m t ht => (hvF m t ht).2)
+  have hfind (t : ℝ) (ht : t ∈ Ico a T) : ∃ m, t ∈ Icc a (b m) := by
+    obtain ⟨m,hm⟩ := hcover t ht.2
+    exact ⟨m,ht.1,hm.le⟩
+  refine ⟨k,u,hk,hu,?_,?_⟩
+  · intro t ht Q x
+    obtain ⟨m,hm⟩ := hfind t ht
+    rw [he m t hm,(hvF m t hm).2 (Q x),(hvF m t hm).2 x]
+    let R := max ‖Q x‖ ‖x‖+1
+    have hQ : Q x ∈ closedBall (0:Item14.X) R := by
+      rw [mem_closedBall,dist_zero_right]
+      exact (le_max_left _ _).trans (le_add_of_nonneg_right zero_le_one)
+    have hx : x ∈ closedBall (0:Item14.X) R := by
+      rw [mem_closedBall,dist_zero_right]
+      exact (le_max_right _ _).trans (le_add_of_nonneg_right zero_le_one)
+    have hlim (z : Item14.X) (hz : z ∈ closedBall (0:Item14.X) R) :
+        Tendsto (fun n => r77PhysicalContinuous (U (k n) t) z) atTop (𝓝 (F t z)) := by
+      apply Metric.tendsto_nhds.mpr
+      intro ε hε
+      filter_upwards [hF m R ε hε] with n hn
+      rw [dist_eq_norm]
+      exact hn t hm z hz
+    refine tendsto_nhds_unique ((hlim (Q x) hQ).congr' ?_) (hlim x hx)
+    filter_upwards [hk.tendsto_atTop.eventually (eventually_ge_atTop m)] with n hn
+    exact hR (k n) t ⟨hm.1,hm.2.trans (hmono hn)⟩ Q x
+  · intro t ht A
+    obtain ⟨m,hm⟩ := hfind t ht
+    rw [he m t hm]
+    apply (hvW m t hm A).congr'
+    filter_upwards [eventually_ge_atTop m] with n hn
+    rw [max_eq_right hn]
+
+#print axioms r203_actual_terminal_mild_limit
+end HBL.V7.Item50
+end
+
+/-! Return the physical strong solution, uniform critical norm and exact
+rate from the same convergent family of exact finite terminal orbits. -/
+noncomputable section
+open Set Filter MeasureTheory Metric FourierTransform
+open scoped Topology NNReal RealInnerProductSpace ENNReal
+namespace HBL.V7.Item50
+
+private def r205Direction (d : Item14.X) : H2 →L[ℂ] H2 :=
+  (fourierInvCLM ℂ H2).comp
+    ((ContinuousLinearMap.lsmul ℂ ℂ).holderL (volume : Measure Item14.X) ∞ 2 2
+      ((r104_directionalWeight_top d).toLp (r104DirectionalWeight d)))
+
+private theorem r205_direction_eq (d : Item14.X) (v : H2) :
+    r205Direction d v = r104DirectionalL2 d v := rfl
+
+private theorem r205_gradient_weak_bound (v : ℕ → H2) (u : H2) (B : ℝ) (hB : 0 ≤ B)
+    (hw : ∀ L : H2 →L[ℂ] ℂ, Tendsto (fun n => L (v n)) atTop (𝓝 (L u)))
+    (h : ∀ᶠ n in atTop, r104GradientNorm (v n) ≤ B) :
+    r104GradientNorm u ≤ Real.sqrt ((Module.finrank ℝ Item14.X : ℝ)*B^2) := by
+  let e := stdOrthonormalBasis ℝ Item14.X
+  have hD (i : Fin (Module.finrank ℝ Item14.X)) : ‖r104DirectionalL2 (e i) u‖ ≤ B := by
+    rw [← r205_direction_eq]
+    apply r188_weak_physical_norm_bound (r205Direction (e i)) v u B hB hw
+    filter_upwards [h] with n hn
+    rw [r205_direction_eq]
+    refine le_trans ?_ hn
+    unfold r104GradientNorm
+    have hsum : 0 ≤ ∑ j, ‖r104DirectionalL2 (e j) (v n)‖^2 :=
+      Finset.sum_nonneg (fun _ _ => sq_nonneg _)
+    have hle : ‖r104DirectionalL2 (e i) (v n)‖^2 ≤ ∑ j, ‖r104DirectionalL2 (e j) (v n)‖^2 :=
+      Finset.single_le_sum (f := fun j => ‖r104DirectionalL2 (e j) (v n)‖^2)
+        (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
+    exact (le_of_pow_le_pow_left₀ two_ne_zero (Real.sqrt_nonneg _) (by
+      rw [Real.sq_sqrt hsum]; exact hle))
+  unfold r104GradientNorm
+  apply Real.sqrt_le_sqrt
+  calc
+    _ ≤ ∑ _ : Fin (Module.finrank ℝ Item14.X), B^2 :=
+      Finset.sum_le_sum (fun i _ => pow_le_pow_left₀ (norm_nonneg _) (hD i) 2)
+    _ = _ := by simp
+
+private theorem r205_actual_strong_to_initial_endpoint (T : ℝ) (u : ℝ → H2)
+    (hu : r172ActualMildOn (Ico 0 T) u) (t : ℝ) (ht : t ∈ Ico 0 T) :
+    HasDerivWithinAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) (Ico 0 T) t ∧
+      Complex.I • r89TimeDerivative (u t) + r76LaplacianL2 (u t) +
+        r76PhysicalL2 (r86Hartree (u t)) = 0 := by
+  let b := (t+T)/2
+  have htb : t < b := by dsimp [b]; linarith [ht.2]
+  have hbT : b < T := by dsimp [b]; linarith [ht.2]
+  have hb : 0 ≤ b := ht.1.trans htb.le
+  have hsub : Icc 0 b ⊆ Ico 0 T := fun _ hx => ⟨hx.1,hx.2.trans_lt hbT⟩
+  let M : ℝ≥0 := ‖u 0‖₊+‖u b‖₊
+  obtain ⟨d,hd,hcont⟩ := r174_actual_uniform_closed_continuation M
+  have hM₀ : ‖u 0‖ ≤ M := by
+    simpa only [M,NNReal.coe_add,coe_nnnorm] using
+      (le_add_of_nonneg_right (norm_nonneg (u b)) : ‖u 0‖ ≤ ‖u 0‖+‖u b‖)
+  have hMb : ‖u b‖ ≤ M := by
+    simpa only [M,NNReal.coe_add,coe_nnnorm] using
+      (le_add_of_nonneg_left (norm_nonneg (u 0)) : ‖u b‖ ≤ ‖u 0‖+‖u b‖)
+  obtain ⟨w,hw,he⟩ := hcont 0 b hb u (r173_mild_mono hu hsub) hM₀ hMb
+  have ht' : t ∈ Icc 0 b := ⟨ht.1,htb.le⟩
+  have hti : t ∈ interior (Icc (0-d) (b+d)) := by
+    rw [interior_Icc]
+    exact ⟨by linarith [ht.1],by linarith⟩
+  have h := r188_actual_strong_on_mild_interior _ w hw t hti
+  have hnear : Icc 0 b ∈ 𝓝[Ico 0 T] t := by
+    filter_upwards [self_mem_nhdsWithin,mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htb)] with s hs hs'
+    exact ⟨hs.1,hs'.le⟩
+  refine ⟨?_,by simpa only [he t ht'] using h.2⟩
+  apply HasDerivWithinAt.mono_of_mem_nhdsWithin _ hnear
+  have hD := h.1.hasDerivWithinAt (s := Icc 0 b)
+  rw [he t ht'] at hD
+  exact hD.congr (fun s hs => congrArg r76PhysicalL2 (he s hs).symm)
+    (congrArg r76PhysicalL2 (he t ht').symm)
+
+/-- The exact physical conclusion. The time derivative is the actual
+strong L² velocity of the Fourier realization. -/
+def r205ActualPrescribedBlowup : Prop :=
+  ∃ (T : ℝ) (u : ℝ → H2), 0 < T ∧ r172ActualMildOn (Ico 0 T) u ∧
+    (∀ t ∈ Ico 0 T, r91IsRadial (u t)) ∧
+    ContinuousOn (fun t => r89TimeDerivative (u t)) (Ico 0 T) ∧
+    (∀ t ∈ Ico 0 T,
+      HasDerivWithinAt (fun s => r76PhysicalL2 (u s)) (r89TimeDerivative (u t)) (Ico 0 T) t ∧
+      Complex.I • r89TimeDerivative (u t) + r76LaplacianL2 (u t) +
+        r76PhysicalL2 (r86Hartree (u t)) = 0) ∧
+    (∃ C : ℝ, ∀ t ∈ Ico 0 T, r104GradientNorm (u t) ≤ C) ∧
+    Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (u t)‖) (𝓝[<] T)
+      (𝓝 (3*Real.sqrt 5*Real.pi/8))
+
+set_option maxHeartbeats 2400000 in
+theorem r205_return_prescribed_rate_from_exact_terminal_orbits (T : ℝ) (hT : 0 < T)
+    (b : ℕ → ℝ) (hb₀ : ∀ n, 0 ≤ b n) (hbT : ∀ n, b n < T) (hmono : Monotone b)
+    (hcover : ∀ t < T, ∃ m, t < b m) (U : ℕ → ℝ → H2) (M : ℕ → ℝ≥0)
+    (hU : ∀ n, r172ActualMildOn (Icc 0 (b n)) (U n))
+    (hR : ∀ n t, t ∈ Icc 0 (b n) → r91IsRadial (U n t))
+    (hM : ∀ m n, m ≤ n → ∀ t ∈ Icc 0 (b m), ‖U n t‖ ≤ M m)
+    (V : ℝ → H2) (B : ℝ → ℝ) (C : ℝ) (hC : 0 ≤ C)
+    (hB : ∀ t ∈ Ico 0 T, 0 ≤ B t)
+    (hG : ∀ t ∈ Ico 0 T, ∀ᶠ n in atTop, r104GradientNorm (U n t) ≤ C)
+    (hRel : ∀ t ∈ Ico 0 T, ∀ᶠ n in atTop, ‖r76LaplacianL2 (U n t-V t)‖ ≤ B t)
+    (herr : Tendsto (fun t => (T-t)^2*B t) (𝓝[<] T) (𝓝 0))
+    (hV : Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (V t)‖) (𝓝[<] T)
+      (𝓝 (3*Real.sqrt 5*Real.pi/8))) : r205ActualPrescribedBlowup := by
+  obtain ⟨k,u,hk,hu,hRad,hW⟩ := r203_actual_terminal_mild_limit 0 T b hb₀ hbT hmono hcover U M hU hR hM
+  refine ⟨T,u,hT,hu,hRad,r89_timeDerivative_continuous.comp_continuousOn hu.1,
+    r205_actual_strong_to_initial_endpoint T u hu,
+    ⟨Real.sqrt ((Module.finrank ℝ Item14.X : ℝ)*C^2),fun t ht => ?_⟩,?_⟩
+  · exact r205_gradient_weak_bound (fun n => U (k n) t) (u t) C hC (hW t ht)
+      (hk.tendsto_atTop.eventually (hG t ht))
+  · classical
+    let extend (v : ℝ → H2) (t : ℝ) : H2 := if 0 ≤ t then v t else 0
+    let B' (t : ℝ) : ℝ := if 0 ≤ t then B t else 0
+    have hzero : ∀ᶠ t in 𝓝[<] T, 0 ≤ t := by
+      filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hT)] with t ht
+      exact (show 0 < t from ht).le
+    have hbe (t : ℝ) (ht : t < T) : 0 ≤ B' t := by
+      by_cases h₀ : 0 ≤ t
+      · simpa only [B',h₀,if_true] using hB t ⟨h₀,ht⟩
+      · simp only [B',h₀,if_false,le_refl]
+    have hwe (t : ℝ) (ht : t < T) (A : H2 →L[ℂ] ℂ) :
+        Tendsto (fun n => A (extend (U (k n)) t)) atTop (𝓝 (A (extend u t))) := by
+      by_cases h₀ : 0 ≤ t
+      · simpa only [extend,h₀,if_true] using hW t ⟨h₀,ht⟩ A
+      · simpa only [extend,h₀,if_false] using (tendsto_const_nhds (x := A 0))
+    have hre (t : ℝ) (ht : t < T) : ∀ᶠ n in atTop,
+        ‖r76LaplacianL2 (extend (U (k n)) t-extend V t)‖ ≤ B' t := by
+      by_cases h₀ : 0 ≤ t
+      · simpa only [extend,B',h₀,if_true] using hk.tendsto_atTop.eventually (hRel t ⟨h₀,ht⟩)
+      · simp only [extend,B',h₀,if_false,sub_self,← r106_laplacianCLM_eq,map_zero,norm_zero,le_refl,
+          eventually_true]
+    have hE : Tendsto (fun t => (T-t)^2*B' t) (𝓝[<] T) (𝓝 0) := herr.congr' (by
+      filter_upwards [hzero] with t ht
+      simp only [B',ht,if_true])
+    have hVE : Tendsto (fun t => (T-t)^2*‖r76LaplacianL2 (extend V t)‖) (𝓝[<] T)
+        (𝓝 (3*Real.sqrt 5*Real.pi/8)) := hV.congr' (by
+      filter_upwards [hzero] with t ht
+      simp only [extend,ht,if_true])
+    refine (r191_actual_relative_rate_of_weak T (fun n => extend (U (k n))) (extend u) (extend V)
+      B' hbe hwe hre hE hVE).congr' ?_
+    filter_upwards [hzero] with t ht
+    simp only [extend,ht,if_true]
+
+#print axioms r205_return_prescribed_rate_from_exact_terminal_orbits
+end HBL.V7.Item50
+end
+
+/-! Recover a bounded Bessel coordinate on each preterminal slab from
+conserved physical mass and the relative Laplacian bound of the exact orbit. -/
+noncomputable section
+open Set Filter MeasureTheory Metric FourierTransform
+open scoped Topology NNReal RealInnerProductSpace ENNReal
+namespace HBL.V7.Item50
+
+private def r212BesselConst : ℝ := (4*Real.pi^2)⁻¹
+
+private theorem r212_bessel_symbol (x : Item14.X) :
+    r76BesselWeight x-(r212BesselConst:ℂ)*r76LaplacianWeight x = 1 := by
+  have hx : 0 < 1+‖x‖^2 := by positivity
+  unfold r76LaplacianWeight r74Frequency r76BesselWeight r212BesselConst
+  rw [show (-2:ℝ)/2 = -1 by norm_num,Real.rpow_neg hx.le,Real.rpow_one]
+  rw [← Complex.ofReal_mul,← Complex.ofReal_mul,← Complex.ofReal_sub,← Complex.ofReal_one]
+  congr 1
+  field_simp [hx.ne',Real.pi_ne_zero]
+  ring
+
+theorem r212_actual_H2_norm_from_mass_laplacian (v : H2) :
+    ‖v‖ ≤ ‖r76PhysicalL2 v‖+r212BesselConst*‖r76LaplacianL2 v‖ := by
+  let a := r76_besselWeight_top.toLp r76BesselWeight
+  let b := r76_laplacianWeight_top.toLp r76LaplacianWeight
+  let c : ℂ := r212BesselConst
+  let F := Lp.fourierTransformₗᵢ Item14.X ℂ
+  have hv : v = (a • v : H2)-c • (b • v : H2) := by
+    apply Lp.ext
+    filter_upwards [Lp.coeFn_sub (a • v : H2) (c • (b • v : H2)),Lp.coeFn_smul c (b • v : H2),
+      r134_frequency_multiplier_ae r76_besselWeight_top v,
+      r134_frequency_multiplier_ae r76_laplacianWeight_top v] with x hab hc ha hb
+    rw [hab,Pi.sub_apply,hc,Pi.smul_apply,smul_eq_mul,ha,hb,← mul_assoc,← sub_mul]
+    rw [show c = (r212BesselConst:ℂ) from rfl,r212_bessel_symbol,one_mul]
+  have hphys : F.symm v = r76PhysicalL2 v-c • r76LaplacianL2 v := by
+    change F.symm v = F.symm (a • v : H2)-c • F.symm (b • v : H2)
+    rw [← F.symm.map_smul,← F.symm.map_sub,← hv]
+  have hn : ‖c‖ = r212BesselConst := by
+    change ‖(r212BesselConst:ℂ)‖ = _
+    rw [Complex.norm_real,Real.norm_of_nonneg (by unfold r212BesselConst; positivity)]
+  calc
+    ‖v‖ = ‖F.symm v‖ := (F.symm.norm_map v).symm
+    _ ≤ _ := by
+      rw [hphys,← hn,← norm_smul]
+      exact norm_sub_le _ _
+
+theorem r212_actual_mass_on_closed_mild_slab (a b : ℝ) (u : ℝ → H2)
+    (hu : r172ActualMildOn (Icc a b) u) (t : ℝ) (ht : t ∈ Icc a b) :
+    ‖r76PhysicalL2 (u t)‖ = ‖r76PhysicalL2 (u b)‖ := by
+  by_cases he : t = b
+  · rw [he]
+  have htb := lt_of_le_of_ne ht.2 he
+  let M (s : ℝ) := ‖r76PhysicalL2 (u s)‖^2
+  have hc : ContinuousOn M (Icc t b) := by
+    change ContinuousOn (fun s => ‖r86PhysicalL2CLM (u s)‖^2) (Icc t b)
+    exact ((r86PhysicalL2CLM.continuous.comp_continuousOn hu.1).norm.pow 2).mono
+      (Icc_subset_Icc_left ht.1)
+  have hd (s : ℝ) (hs : s ∈ Ioo t b) : HasDerivAt M 0 s := by
+    have hs' : s ∈ interior (Icc a b) := by
+      rw [interior_Icc]
+      exact ⟨ht.1.trans_lt hs.1,hs.2⟩
+    exact r117_mass_derivative u s (r188_actual_strong_on_mild_interior _ u hu s hs').1
+  obtain ⟨s,_,hs⟩ := exists_hasDerivAt_eq_slope M (fun _ => 0) htb hc hd
+  have hsq : M b = M t :=
+    sub_eq_zero.mp ((div_eq_zero_iff.mp hs.symm).resolve_right (sub_ne_zero.mpr htb.ne'))
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq.symm
+
+theorem r212_actual_H2_bound_on_preterminal_slab (a b T : ℝ) (hb : b < T)
+    (u : ℝ → H2) (Cmass Clap : ℝ)
+    (hu : r172ActualMildOn (Icc a b) u) (hM : ‖r76PhysicalL2 (u b)‖ ≤ Cmass)
+    (hD : ∀ t ∈ Icc a b, (T-t)^2*‖r76LaplacianL2 (u t)‖ ≤ Clap) :
+    ∀ t ∈ Icc a b, ‖u t‖ ≤ Cmass+r212BesselConst*(Clap/(T-b)^2) := by
+  intro t ht
+  have hδ : 0 < T-b := sub_pos.mpr hb
+  have hδt : T-b ≤ T-t := sub_le_sub_left ht.2 T
+  have hsq := pow_le_pow_left₀ hδ.le hδt 2
+  have hL : ‖r76LaplacianL2 (u t)‖ ≤ Clap/(T-b)^2 :=
+    (le_div_iff₀ (pow_pos hδ 2)).2 (by
+      rw [mul_comm]
+      exact (mul_le_mul_of_nonneg_right hsq (norm_nonneg _)).trans (hD t ht))
+  have hm : ‖r76PhysicalL2 (u t)‖ ≤ Cmass := by
+    rw [r212_actual_mass_on_closed_mild_slab a b u hu t ht]
+    exact hM
+  exact (r212_actual_H2_norm_from_mass_laplacian (u t)).trans
+    (add_le_add hm (mul_le_mul_of_nonneg_left hL (by unfold r212BesselConst; positivity)))
+
+#print axioms r212_actual_H2_norm_from_mass_laplacian
+#print axioms r212_actual_mass_on_closed_mild_slab
+#print axioms r212_actual_H2_bound_on_preterminal_slab
 end HBL.V7.Item50
 end
