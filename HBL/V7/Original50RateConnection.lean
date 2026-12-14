@@ -8610,10 +8610,11 @@ private theorem r107_resonance_pos (r : ℝ) (hr : 0 < r) : 0 < resonanceMinus r
   positivity
 
 private theorem r107_accum_bound (f : ℝ → ℝ) (hf : Continuous f)
-    (M : ℝ) (hM : 0 ≤ M) (hb : ∀ r ≥ 0, |f r| ≤ M) (r : ℝ) (hr : 0 ≤ r) :
+    (M : ℝ) (_hM : 0 ≤ M) (hb : ∀ r ≥ 0, |f r| ≤ M) (r : ℝ) (hr : 0 ≤ r) :
     |r107PhaseAccum f r| ≤ M*(r^3/3) := by
   have hQ : Continuous resonanceMinus := by
-    simpa only [resonanceMinus_def] using continuous_id.mul bubble_contDiff_infty.continuous
+    change Continuous (id * bubble : ℝ → ℝ)
+    exact continuous_id.mul bubble_contDiff_infty.continuous
   let g : ℝ → ℝ := fun y => resonanceMinus y*y*f y
   have hg : Continuous g := (hQ.mul continuous_id).mul hf
   have h := r52_outer_primitive_bound (ContinuousLinearMap.id ℝ ℝ) g r 2 M hr (by norm_num)
@@ -8622,20 +8623,22 @@ private theorem r107_accum_bound (f : ℝ → ℝ) (hf : Continuous f)
       have hy0 : 0 ≤ y := hy.1
       have hb0 : 0 ≤ bubble y := bubble_nonneg y
       have hb1 := bubble_le_one y
-      rw [show g y = y*bubble y*y*f y by rw [resonanceMinus_def],Real.norm_eq_abs,
+      rw [show g y = y*bubble y*y*f y from rfl,Real.norm_eq_abs,
         abs_mul,abs_of_nonneg (by positivity : 0 ≤ y*bubble y*y)]
       calc
         _ ≤ (y*1*y)*M := by gcongr; exact hb y hy0
         _ = _ := by rw [Real.rpow_two]; ring)
   rw [r52OuterPrimitive,ContinuousLinearMap.id_apply,ContinuousLinearMap.norm_id,one_mul,
     show (2:ℝ)+1 = 3 by norm_num] at h
-  simpa only [r107PhaseAccum,r99Primitive,g,Real.norm_eq_abs,Real.rpow_natCast] using h
+  rw [show (3:ℝ) = ((3:ℕ):ℝ) by norm_num,Real.rpow_natCast] at h
+  simpa only [r107PhaseAccum,r99Primitive,g,Real.norm_eq_abs,Nat.cast_ofNat] using h
 
 private theorem r107_phaseSlope_continuous (f : ℝ → ℝ) (hf : Continuous f)
     (M : ℝ) (hM : 0 ≤ M) (hb : ∀ r ≥ 0, |f r| ≤ M) :
     Continuous (r107PhaseSlope f) := by
   have hQ : Continuous resonanceMinus := by
-    simpa only [resonanceMinus_def] using continuous_id.mul bubble_contDiff_infty.continuous
+    change Continuous (id * bubble : ℝ → ℝ)
+    exact continuous_id.mul bubble_contDiff_infty.continuous
   have hg : Continuous (fun y => resonanceMinus y*y*f y) := (hQ.mul continuous_id).mul hf
   have hI : Continuous (r107PhaseAccum f) := continuous_iff_continuousAt.mpr fun r =>
     (r99_primitive_deriv _ hg r).continuousAt
@@ -8654,16 +8657,18 @@ private theorem r107_phaseSlope_continuous (f : ℝ → ℝ) (hf : Continuous f)
       have hy' : y < 1 := hy
       rw [Real.norm_eq_abs]
       by_cases hy0 : 0 < y
-      · rw [r107PhaseSlope,ite_eq_left hy0,abs_div,abs_neg,abs_of_nonneg (sq_nonneg _),abs_of_pos hy0,hQsq]
+      · rw [r107PhaseSlope,ite_eq_left hy0,abs_div,abs_neg,
+          abs_of_nonneg (sq_nonneg (resonanceMinus y)),abs_of_pos hy0,hQsq]
         calc
           _ ≤ (M*(y^3/3))/(y^2/(1+y^2)) :=
             div_le_div_of_nonneg_right (r107_accum_bound f hf M hM hb y hy0.le) (by positivity)
-          _ = (M/3)*y*(1+y^2) := by field_simp [hy0.ne']; ring
+          _ = (M/3)*y*(1+y^2) := by field_simp [hy0.ne']
           _ ≤ _ := by
             have h2 : y^2 ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.mpr hy'.le) hy0.le]
-            have hh := mul_le_mul_of_nonneg_left (add_le_add le_rfl h2)
-              (show 0 ≤ (M/3)*y by positivity)
-            nlinarith only [hh]
+            have hsum : 1+y^2 ≤ (2:ℝ) := by linarith only [h2]
+            calc
+              _ ≤ (M/3)*y*2 := mul_le_mul_of_nonneg_left hsum (by positivity)
+              _ = _ := by ring
       · simp only [r107PhaseSlope, ite_eq_right hy0,abs_zero]
         positivity
     have hlim : Tendsto (fun y : ℝ => (2*M/3)*|y|) (𝓝 (0:ℝ)) (𝓝 0) := by
@@ -8674,7 +8679,7 @@ private theorem r107_phaseSlope_continuous (f : ℝ → ℝ) (hf : Continuous f)
   · have hden : (resonanceMinus r)^2 ≠ 0 := pow_ne_zero 2 (r107_resonance_pos r hr).ne'
     apply (hI.continuousAt.neg.div (hQ.continuousAt.pow 2) hden).congr
     filter_upwards [Ioi_mem_nhds hr] with y hy
-    simp only [r107PhaseSlope,ite_eq_left (show 0 < y from hy)]
+    simp only [r107PhaseSlope,ite_eq_left (show 0 < y from hy),Pi.div_apply,Pi.neg_apply,Pi.pow_apply]
 
 set_option maxHeartbeats 1700000 in
 theorem r107_actual_phase_inverse (f : ℝ → ℝ) (hf : Continuous f)
@@ -8697,7 +8702,7 @@ theorem r107_actual_phase_inverse (f : ℝ → ℝ) (hf : Continuous f)
     r99_primitive_deriv _ ((hcQ.mul continuous_id).mul hf) r
   refine ⟨hcQ.mul hS,by simp [r107PhaseCorrection],?_⟩
   intro r hr
-  have hQr := r107_resonance_pos r hr
+  have hQr : 0 < Q r := r107_resonance_pos r hr
   have hQd : HasDerivAt (deriv Q) (deriv (deriv Q) r) r := by
     change HasDerivAt (deriv resonanceMinus) (deriv (deriv resonanceMinus) r) r
     rw [resonanceMinus_second_deriv_closed,show deriv resonanceMinus = bubbleRadialEnergyDerivative
@@ -8754,12 +8759,16 @@ theorem r108_B_continuous : Continuous r97B := by
     rw [r97B,continuousAt_update_same]
     have ha0 : HasDerivAt Real.arctan 1 0 := by simpa using Real.hasDerivAt_arctan 0
     have ha : Tendsto (fun r : ℝ => Real.arctan r/r) (𝓝[≠] (0:ℝ)) (𝓝 1) := by
-      simpa only [slope_def_field,Real.arctan_zero,sub_zero,div_eq_mul_inv,mul_comm] using
-        (hasDerivAt_iff_tendsto_slope.mp ha0)
+      have he : slope Real.arctan 0 = fun r : ℝ => Real.arctan r/r := by
+        funext x
+        simp only [slope_def_field,Real.arctan_zero,sub_zero,div_eq_mul_inv,mul_comm]
+      rw [← he]
+      exact hasDerivAt_iff_tendsto_slope.mp ha0
     let g : ℝ → ℝ := fun x => x^2/4-x*Real.arctan x+Real.log (1+x^2)-1
     have hgc : ContinuousAt g 0 := by
+      have hA : ContinuousAt Real.arctan (0:ℝ) := ha0.continuousAt
       unfold g
-      fun_prop
+      fun_prop (discharger := first | assumption | positivity)
     have hg : Tendsto g (𝓝[≠] (0:ℝ)) (𝓝 (-1)) := by
       simpa [g,Real.arctan_zero,Real.log_one] using hgc.tendsto.mono_left nhdsWithin_le_nhds
     have hs : Tendsto r97BShape (𝓝[≠] (0:ℝ)) (𝓝 0) := by
@@ -8767,17 +8776,20 @@ theorem r108_B_continuous : Continuous r97B := by
         (show (fun x : ℝ => (2/3)*(g x+Real.arctan x/x)) =ᶠ[𝓝[≠] (0:ℝ)] r97BShape from
           Eventually.of_forall fun x => by unfold g r97BShape; rw [div_eq_mul_inv]; ring)
       simpa using h
-    have hw := bubble_contDiff_infty.continuous.continuousAt (x := 0) |>.tendsto.mono_left nhdsWithin_le_nhds
+    have hw : Tendsto bubble (𝓝[≠] (0:ℝ)) (𝓝 (bubble 0)) :=
+      bubble_contDiff_infty.continuous.continuousAt (x := 0) |>.tendsto.mono_left nhdsWithin_le_nhds
     have h := hw.mul hs
     simpa only [mul_zero] using h
   · have hs : ContinuousAt r97BShape r := by
+      have hA : ContinuousAt Real.arctan r := (Real.hasDerivAt_arctan r).continuousAt
       unfold r97BShape
-      fun_prop
+      fun_prop (discharger := first | assumption | positivity)
     have hb : ContinuousAt (fun x => bubble x*r97BShape x) r :=
       bubble_contDiff_infty.continuous.continuousAt.mul hs
     apply hb.congr
     filter_upwards [isOpen_compl_singleton.mem_nhds (show r ∈ ({0} : Set ℝ)ᶜ from hr)] with y hy
-    exact (Function.update_of_ne (show y ≠ 0 from hy) _ _).symm
+    change bubble y*r97BShape y = Function.update (fun x => bubble x*r97BShape x) 0 0 y
+    rw [Function.update_of_ne (show y ≠ 0 from hy)]
 
 theorem r108_B_linear_bound (r : ℝ) (hr : 0 ≤ r) :
     |r97B r| ≤ 2*(1+r) := by
@@ -8867,7 +8879,7 @@ theorem r109_local_hartree_difference (v w : Item14.Field)
     let R := (nearMass + (volume : Measure Item14.X).real (closedBall 0 L))*(4*M^3*δ) +
       ((L-A)^2)⁻¹*(Bv+Bw)
     ‖Item14.hartree v x - Item14.hartree w x‖ ≤
-      |hartreeKappa|*(R*M^3+(nearMass*M^4+Bw)*(3*M^2*δ)) := by
+      |hartreeKappa| * (R*M^3+(nearMass*M^4+Bw)*(3*M^2*δ)) := by
   let pv := potential (quarticDensity v) x
   let pw := potential (quarticDensity w) x
   have hρv (y : Item14.X) : ‖quarticDensity v y‖ ≤ M^4 := by
@@ -8883,7 +8895,10 @@ theorem r109_local_hartree_difference (v w : Item14.Field)
     calc
       _ ≤ (2*M^2)*(‖v y‖+‖w y‖)*‖v y-w y‖ :=
         HBL.RegularRadiation.quartic_difference _ _ M (hbv y) (hbw y)
-      _ ≤ (2*M^2)*(2*M)*δ := by gcongr; linarith [hbv y,hbw y]
+      _ ≤ (2*M^2)*(2*M)*δ := by
+        have hsum : ‖v y‖+‖w y‖ ≤ 2*M := by linarith [hbv y,hbw y]
+        exact mul_le_mul (mul_le_mul_of_nonneg_left hsum (by positivity))
+          (hlocal y hy) (norm_nonneg _) (by positivity)
       _ = _ := by ring
   have hp := r94_local_potential_difference (quarticDensity v) (quarticDensity w) hv hw
     (M^4) (4*M^3*δ) A L (by positivity) (by positivity) hL
@@ -8944,7 +8959,6 @@ private theorem r110_grad_scale (τ : ℝ) (f : Item14.Field)
   rw [h]
   change τ^5 • fderiv ℝ f (τ^2 • y) (τ^2 • d) = _
   rw [map_smul,smul_smul,← pow_add]
-  rfl
 
 theorem r110_gradient_squared_scaling (τ : ℝ) (hτ : 0 < τ) (f : Item14.Field)
     (hf : Differentiable ℝ f) (d : Item14.X) :
@@ -8953,24 +8967,27 @@ theorem r110_gradient_squared_scaling (τ : ℝ) (hτ : 0 < τ) (f : Item14.Fiel
   simp_rw [r110_grad_scale τ f hf]
   rw [r110_l2_power_scaling τ hτ 7 (fun x => fderiv ℝ f x d)]
   congr 1
-  field_simp [hτ.ne']; ring
+  field_simp [hτ.ne']
 
 private theorem r110_laplacian_scale (τ : ℝ) (hτ : 0 < τ) (f : Item14.Field)
     (hf : ContDiff ℝ 2 f) (y : Item14.X) :
     Laplacian.laplacian (r110RescaledResidual τ f) y =
       τ^9 • Laplacian.laplacian f (τ^2 • y) := by
   let g := Item14.scaled (τ^2) 0 f
+  let L : Item14.X →L[ℝ] Item14.X := τ^2 • ContinuousLinearMap.id ℝ Item14.X
   have hg : ContDiff ℝ 2 g := by
     unfold g Item14.scaled
-    exact contDiff_const.mul (hf.comp (contDiff_const.smul contDiff_id))
+    change ContDiff ℝ 2 (fun x => (Item14.phase 0 * (Real.sqrt (τ^2) : ℂ)) * f (L x))
+    exact contDiff_const.mul (hf.comp L.contDiff)
+  have hphase : Item14.phase 0 = 1 := by simp [Item14.phase]
   have he : r110RescaledResidual τ f = (τ^4:ℝ) • g := by
     funext x
-    simp only [r110RescaledResidual,g,Item14.scaled,Item14.phase,mul_zero,Complex.exp_zero,one_mul,
-      Real.sqrt_sq_eq_abs,abs_of_pos hτ,Pi.smul_apply,Complex.real_smul,
-      Complex.ofReal_pow]
+    simp only [r110RescaledResidual,g,Item14.scaled,hphase,one_mul,
+      Real.sqrt_sq_eq_abs,abs_of_pos hτ,Pi.smul_apply,Complex.real_smul,Complex.ofReal_pow]
     ring
-  rw [he,← Complex.coe_smul,laplacian_smul (τ^4 : ℂ) hg.contDiffAt,Item14.lap_scale _ _ _ hf]
-  simp only [Item14.phase,mul_zero,Complex.exp_zero,one_mul,Real.sqrt_sq_eq_abs,abs_of_pos hτ,smul_eq_mul,
+  rw [he,← Complex.coe_smul,InnerProductSpace.laplacian_smul ((τ^4:ℝ):ℂ) hg.contDiffAt,
+    Item14.lap_scale _ _ _ hf]
+  simp only [hphase,one_mul,Real.sqrt_sq_eq_abs,abs_of_pos hτ,smul_eq_mul,
     Complex.real_smul,Complex.ofReal_pow]
   ring
 
@@ -8981,7 +8998,7 @@ theorem r110_laplacian_squared_scaling (τ : ℝ) (hτ : 0 < τ) (f : Item14.Fie
   simp_rw [r110_laplacian_scale τ hτ f hf]
   rw [r110_l2_power_scaling τ hτ 9 (Laplacian.laplacian f)]
   congr 1
-  field_simp [hτ.ne']; ring
+  field_simp [hτ.ne']
 
 theorem r110_fixed_rate_residual_identity (T t : ℝ) (ht : t < T)
     (v : Item14.Flow) (y : Item14.X)
@@ -8991,17 +9008,17 @@ theorem r110_fixed_rate_residual_identity (T t : ℝ) (ht : t < T)
       Item14.normalizedResidual (3/2) 0 v (Item14.clock T (3/2) t) y := by
   let τ := T-t
   have hτ : 0 < τ := sub_pos.mpr ht
-  have hλ : Item14.scale T (3/2) t = (τ^2)⁻¹ := by
+  have hScale : Item14.scale T (3/2) t = (τ^2)⁻¹ := by
     unfold Item14.scale
     rw [show -(1/2+(3/2):ℝ) = -2 by norm_num,Real.rpow_neg hτ.le,Real.rpow_two]
   have hx : Item14.scale T (3/2) t • (τ^2 • y) = y := by
-    rw [hλ,inv_smul_smul₀ (pow_ne_zero 2 hτ.ne')]
+    rw [hScale,inv_smul_smul₀ (pow_ne_zero 2 hτ.ne')]
   change τ^5 • Item14.physicalResidual (Item14.lift T (3/2) 0 v) t (τ^2 • y) = _
+  have hphase : Item14.phase (Item14.angle T 0 t) = 1 := by simp [Item14.angle,Item14.phase]
   rw [Item14.residual_identity T (3/2) 0 t v _ (by norm_num) ht (by rwa [hx]) hv2,hx,
-    hλ,Item14.angle,zero_mul,Item14.phase,mul_zero,Complex.exp_zero,one_mul,
-    Real.sqrt_inv,Real.sqrt_sq_eq_abs,abs_of_pos hτ,Complex.real_smul]
+    hScale,hphase,one_mul,Real.sqrt_inv,Real.sqrt_sq_eq_abs,abs_of_pos hτ,Complex.real_smul]
   push_cast
-  field_simp [show (τ:ℂ) ≠ 0 by exact_mod_cast hτ.ne']; ring
+  field_simp [show (τ:ℂ) ≠ 0 by exact_mod_cast hτ.ne']
 
 #print axioms r110_gradient_squared_scaling
 #print axioms r110_laplacian_squared_scaling
@@ -9015,7 +9032,7 @@ noncomputable section
 open Set Metric MeasureTheory
 open scoped RealInnerProductSpace ContDiff Topology
 namespace HBL.V7.Item50
-open HBL.L2Kernel HBL.Modulation.Monopole HBL.V7.Original10 HBL.V7.Original10Physical
+open HBL.L2Kernel HBL.Modulation HBL.Modulation.Monopole HBL.V7.Original10 HBL.V7.Original10Physical
 
 theorem r111_negative_physical_trial :
     ∃ f : PhysicalGradientCore,
@@ -9165,12 +9182,12 @@ open scoped BoundedContinuousFunction
 namespace HBL.V7.Item50
 
 def r113RestrictPhysical (K : Set Item14.X) (v : H2) : K →ᵇ ℂ :=
-  (r77PhysicalContinuous v).comp Subtype.val (LipschitzWith.subtype_val K)
+  (r77PhysicalContinuous v).compContinuous ⟨Subtype.val,continuous_subtype_val⟩
 
 theorem r113_local_H2_compact (K : Set Item14.X) (hK : IsCompact K)
     (R : ℝ) (hR : 0 ≤ R) :
     IsCompact (closure (r113RestrictPhysical K '' closedBall (0:H2) R)) := by
-  letI : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  let : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let A := r113RestrictPhysical K '' closedBall (0:H2) R
   let B := ‖r77PhysicalContinuous‖*R
   have hvnorm (v : H2) (hv : v ∈ closedBall (0:H2) R) : ‖v‖ ≤ R := by
@@ -9189,12 +9206,11 @@ theorem r113_local_H2_compact (K : Set Item14.X) (hK : IsCompact K)
     refine ⟨δ,hδ,?_⟩
     intro x y hxy f
     obtain ⟨v,hv,he⟩ := f.property
-    change dist ((f : K →ᵇ ℂ) x) ((f : K →ᵇ ℂ) y) < ε
     rw [← he,dist_eq_norm]
     exact h v x y (hvnorm v hv) (by
       change dist (x : Item14.X) (y : Item14.X) < δ at hxy
       simpa only [dist_eq_norm] using hxy)
-  exact BoundedContinuousFunction.arzela_ascoli (closedBall (0:ℂ) B) isCompact_closedBall A
+  exact BoundedContinuousFunction.arzela_ascoli (closedBall (0:ℂ) B) (isCompact_closedBall _ _) A
     htarget hu.equicontinuous
 
 #print axioms r113_local_H2_compact
