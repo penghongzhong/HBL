@@ -62,4 +62,36 @@ jobs:
           lean --version
           lake env lean -j1 --trust=0 -DwarningAsError=true HBL/V7/Original50RateConnection.lean | tee r31.log
           ! grep -E 'sorryAx|error:' r31.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
 
+          lean = Path("HBL/V7/Original50RateConnection.lean").read_text(encoding="utf-8")
+          log = Path("r31.log").read_text(encoding="utf-8")
+          baseline = {"propext", "Classical.choice", "Quot.sound"}
+          spectrum = "r182_li_liu_tang_xu_prop_2_14_and_cor_2_17"
+          critical_duality = "r185_lieb_inverse_square_HLS"
+          approved = {
+              "r182_actual_radial_spectral_data": {spectrum},
+              "r182_actual_radial_hyperbolic_pair": {spectrum},
+              "r183_actual_hyperbolic_mode_in_H2": {spectrum},
+              "r185_actual_Hartree_critical_dual_bound": {critical_duality},
+              "r185_actual_H2_Hartree_critical_dual_bound": {critical_duality},
+          }
+          allowed_declarations = set().union(*approved.values())
+          declarations = set(re.findall(r"^\s*axiom\s+(\w+)", lean, re.MULTILINE))
+          if declarations - allowed_declarations:
+              raise SystemExit(f"Unexpected axiom declarations: {declarations - allowed_declarations}")
+          requested = [s.rsplit(".", 1)[-1] for s in re.findall(r"^#print axioms (\S+)", lean, re.MULTILINE)]
+          seen = re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)
+          actual = [name.rsplit(".", 1)[-1] for name, _ in seen]
+          if not requested or requested != actual:
+              raise SystemExit("Strict kernel query reports do not match the source order.")
+          for name, (qualified, report) in zip(requested, seen):
+              reported = {item.strip() for item in report.split(",")}
+              extra = reported - baseline
+              expected = approved.get(name, set()) & declarations
+              if extra != expected:
+                  raise SystemExit(f"Unexpected axiom dependencies for {qualified}: {sorted(reported)}")
+          print(f"Checked the declared axiom dependencies of {len(seen)} Lean queries.")
+          PY
