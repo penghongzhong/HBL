@@ -2,7 +2,7 @@
 
 ## 严格核验快照
 
-R231 严格编译通过。主文件的 229 条公理查询按源码顺序逐条匹配。224 条只使用 Lean 标准公理 `propext`、`Classical.choice`、`Quot.sound`，另外 5 条各使用下列一项外部输入。该次严格编译使用 Lean 4.35.0-rc3、固定 mathlib 提交、`--trust=0` 与警告即错误。严格日志中没有 `sorryAx`，主文件没有 `sorry` 或 `admit`。[主文件快照](https://github.com/penghongzhong/HBL/blob/790a24ac606db00b11a722157832805fb344f089/HBL/V7/Original50RateConnection.lean) · [严格 CI](https://github.com/penghongzhong/HBL/actions/runs/49257654407)
+R246 严格编译通过。主文件的 268 条公理查询按源码顺序逐条匹配。263 条只使用 Lean 标准公理 `propext`、`Classical.choice`、`Quot.sound`，另外 5 条各使用下列一项外部输入。该次严格编译使用 Lean 4.35.0-rc3、固定 mathlib 提交、`--trust=0` 与警告即错误。严格日志中没有 `sorryAx`，主文件没有 `sorry` 或 `admit`。[主文件快照](https://github.com/penghongzhong/HBL/blob/ef9dfb45263550cd0b50b2037bfca8f896dcf890/HBL/V7/Original50RateConnection.lean) · [严格 CI](https://github.com/penghongzhong/HBL/actions/runs/49266799556)
 
 ## 外部输入与传递使用
 
@@ -27,4 +27,4 @@ Lieb，*Sharp constants in the Hardy-Littlewood-Sobolev and related inequalities
 
 ## 主定理状态
 
-严格编译记录覆盖当前版本的已证声明。实际二型爆破解的存在性、指定速率及该主定理的传递公理审计仍待统一演化与终端极限闭合。
+真实有限终端解族的温和极限与指定速率回传已在统一先验界下通过严格编译，只使用 Lean 标准公理。实际总残差、统一先验界与射击仍待证明。最终存在性定理及其传递公理审计尚未闭合。
